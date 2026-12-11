@@ -1,0 +1,245 @@
+{
+ "assets": {
+  "bg/table.png": {
+   "source_sprite": "bg_table",
+   "size": [
+    1600,
+    900
+   ],
+   "bytes": 1922786
+  },
+  "bg/desktop.png": {
+   "source_sprite": "bg_os-desktop_colors",
+   "size": [
+    1600,
+    900
+   ],
+   "bytes": 861225
+  },
+  "bg/logo.png": {
+   "source_sprite": "logo-trans",
+   "size": [
+    640,
+    546
+   ],
+   "bytes": 50896
+  },
+  "bg/paper.png": {
+   "source_sprite": "bg_paper_checkered",
+   "size": [
+    512,
+    512
+   ],
+   "bytes": 4933
+  },
+  "bg/chat.png": {
+   "source_sprite": "bg_chat_small",
+   "size": [
+    512,
+    831
+   ],
+   "bytes": 121469
+  },
+  "icons/brush.png": {
+   "source_sprite": "ico_tool-draw_1",
+   "size": [
+    128,
+    124
+   ],
+   "bytes": 3123
+  },
+  "icons/eraser.png": {
+   "source_sprite": "ico_tool-erase_1",
+   "size": [
+    128,
+    113
+   ],
+   "bytes": 6369
+  },
+  "icons/fill.png": {
+   "source_sprite": "ico_tool-fill_1",
+   "size": [
+    128,
+    56
+   ],
+   "bytes": 1713
+  },
+  "icons/clear.png": {
+   "source_sprite": "ico_tool-delete_1",
+   "size": [
+    128,
+    143
+   ],
+   "bytes": 1497
+  },
+  "icons/undo.png": {
+   "source_sprite": "ico_tool_undo_1",
+   "size": [
+    128,
+    121
+   ],
+   "bytes": 2877
+  },
+  "icons/palette.png": {
+   "source_sprite": "ico_tool-palette",
+   "size": [
+    128,
+    128
+   ],
+   "bytes": 6201
+  },
+  "icons/weight.png": {
+   "source_sprite": "ico_tools-circle_lineweight",
+   "size": [
+    54,
+    54
+   ],
+   "bytes": 603
+  },
+  "icons/send.png": {
+   "source_sprite": "ico_send",
+   "size": [
+    128,
+    128
+   ],
+   "bytes": 4677
+  },
+  "icons/ready.png": {
+   "source_sprite": "ico_ready",
+   "size": [
+    128,
+    96
+   ],
+   "bytes": 1963
+  },
+  "icons/timer.png": {
+   "source_sprite": "ico_timer",
+   "size": [
+    124,
+    150
+   ],
+   "bytes": 1817
+  },
+  "icons/words.png": {
+   "source_sprite": "ico_words",
+   "size": [
+    128,
+    128
+   ],
+   "bytes": 3855
+  },
+  "icons/correct.png": {
+   "source_sprite": "ico_correct-guess",
+   "size": [
+    128,
+    128
+   ],
+   "bytes": 2969
+  },
+  "icons/plus.png": {
+   "source_sprite": "ico_plus",
+   "size": [
+    128,
+    128
+   ],
+   "bytes": 644
+  },
+  "avatars/avt_al4n_basic_head.png": {
+   "source_sprite": "avt_al4n_basic_head",
+   "size": [
+    160,
+    215
+   ],
+   "bytes": 44240
+  },
+  "avatars/avt_azrael_basic_head.png": {
+   "source_sprite": "avt_azrael_basic_head",
+   "size": [
+    160,
+    133
+   ],
+   "bytes": 20497
+  },
+  "avatars/avt_gustav_basic_head.png": {
+   "source_sprite": "avt_gustav_basic_head",
+   "size": [
+    160,
+    234
+   ],
+   "bytes": 47856
+  },
+  "avatars/avt_hachi_basic_head.png": {
+   "source_sprite": "avt_hachi_basic_head",
+   "size": [
+    160,
+    164
+   ],
+   "bytes": 33664
+  },
+  "avatars/avt_inx_basic_head.png": {
+   "source_sprite": "avt_inx_basic_head",
+   "size": [
+    160,
+    171
+   ],
+   "bytes": 34438
+  },
+  "avatars/avt_lucian_basic_head.png": {
+   "source_sprite": "avt_lucian_basic_head",
+   "size": [
+    160,
+    160
+   ],
+   "bytes": 28313
+  },
+  "avatars/avt_lyndel_basic_head.png": {
+   "source_sprite": "avt_lyndel_basic_head",
+   "size": [
+    160,
+    173
+   ],
+   "bytes": 39620
+  },
+  "avatars/avt_marina_basic_head.png": {
+   "source_sprite": "avt_marina_basic_head",
+   "size": [
+    160,
+    136
+   ],
+   "bytes": 33018
+  },
+  "avatars/avt_mei_basic_head.png": {
+   "source_sprite": "avt_mei_basic_head",
+   "size": [
+    160,
+    148
+   ],
+   "bytes": 29396
+  },
+  "avatars/avt_metissa_basic_head.png": {
+   "source_sprite": "avt_metissa_basic_head",
+   "size": [
+    160,
+    147
+   ],
+   "bytes": 34667
+  },
+  "avatars/avt_theo_basic_head.png": {
+   "source_sprite": "avt_theo_basic_head",
+   "size": [
+    160,
+    156
+   ],
+   "bytes": 38498
+  },
+  "avatars/avt_tomoko_basic_head.png": {
+   "source_sprite": "avt_tomoko_basic_head",
+   "size": [
+    160,
+    160
+   ],
+   "bytes": 38357
+  }
+ },
+ "missing": []
+}

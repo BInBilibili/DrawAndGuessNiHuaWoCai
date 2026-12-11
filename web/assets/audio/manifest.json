@@ -1,0 +1,164 @@
+{
+ "hover": {
+  "source": "Mouseover-general__10020.wav",
+  "seconds": 0.16,
+  "rate": 22050,
+  "bytes": 6956
+ },
+ "click": {
+  "source": "btn press 02 01__9973.wav",
+  "seconds": 0.21,
+  "rate": 22050,
+  "bytes": 9412
+ },
+ "toggle": {
+  "source": "toggle 01__9965.wav",
+  "seconds": 0.24,
+  "rate": 22050,
+  "bytes": 10520
+ },
+ "tab": {
+  "source": "tabMenuSwitching 01__10036.wav",
+  "seconds": 0.54,
+  "rate": 22050,
+  "bytes": 23728
+ },
+ "woosh": {
+  "source": "Woosh__16.wav",
+  "seconds": 0.32,
+  "rate": 22050,
+  "bytes": 14084
+ },
+ "right": {
+  "source": "Right__10066.wav",
+  "seconds": 0.01,
+  "rate": 22050,
+  "bytes": 556
+ },
+ "blip": {
+  "source": "blip__10097.wav",
+  "seconds": 0.08,
+  "rate": 22050,
+  "bytes": 3500
+ },
+ "correct": {
+  "source": "GuCorrect__2387.wav",
+  "seconds": 0.71,
+  "rate": 22050,
+  "bytes": 31504
+ },
+ "wrong": {
+  "source": "SyncIncorrect__1363.wav",
+  "seconds": 3.0,
+  "rate": 22050,
+  "bytes": 132344
+ },
+ "countdown": {
+  "source": "CountDownBeep__33.wav",
+  "seconds": 1.0,
+  "rate": 22050,
+  "bytes": 44128
+ },
+ "tick-high": {
+  "source": "TickHigh__2384.wav",
+  "seconds": 0.74,
+  "rate": 22050,
+  "bytes": 32636
+ },
+ "tick-low": {
+  "source": "TickLow__2385.wav",
+  "seconds": 0.77,
+  "rate": 22050,
+  "bytes": 33796
+ },
+ "victory": {
+  "source": "Victory__2620.wav",
+  "seconds": 1.8,
+  "rate": 22050,
+  "bytes": 79476
+ },
+ "loss": {
+  "source": "LossFanfare__2619.wav",
+  "seconds": 0.63,
+  "rate": 22050,
+  "bytes": 27784
+ },
+ "paper": {
+  "source": "PaperSlap__2622.wav",
+  "seconds": 0.34,
+  "rate": 22050,
+  "bytes": 14916
+ },
+ "receive-word": {
+  "source": "ReceiveWord__10102.wav",
+  "seconds": 0.22,
+  "rate": 22050,
+  "bytes": 9676
+ },
+ "levelup": {
+  "source": "LevelUp__10103.wav",
+  "seconds": 3.58,
+  "rate": 22050,
+  "bytes": 158068
+ },
+ "pen1": {
+  "source": "Pen1__10063.wav",
+  "seconds": 0.3,
+  "rate": 22050,
+  "bytes": 13064
+ },
+ "pen3": {
+  "source": "Pen3__10006.wav",
+  "seconds": 0.35,
+  "rate": 22050,
+  "bytes": 15502
+ },
+ "eraser": {
+  "source": "eraser 01__9988.wav",
+  "seconds": 0.35,
+  "rate": 22050,
+  "bytes": 15562
+ },
+ "fill": {
+  "source": "fill 01__10024.wav",
+  "seconds": 0.63,
+  "rate": 22050,
+  "bytes": 27974
+ },
+ "color": {
+  "source": "colourSelect 01__10057.wav",
+  "seconds": 0.31,
+  "rate": 22050,
+  "bytes": 13710
+ },
+ "clear": {
+  "source": "trashCan end 01__10041.wav",
+  "seconds": 0.77,
+  "rate": 22050,
+  "bytes": 34208
+ },
+ "slider": {
+  "source": "slider linear 01__9990.wav",
+  "seconds": 0.32,
+  "rate": 22050,
+  "bytes": 14228
+ },
+ "submit": {
+  "source": "msg submit 01__10072.wav",
+  "seconds": 0.27,
+  "rate": 22050,
+  "bytes": 11842
+ },
+ "message": {
+  "source": "msg received 01__10073.wav",
+  "seconds": 0.42,
+  "rate": 22050,
+  "bytes": 18428
+ },
+ "music-menu": {
+  "source": "Menu-Loop__10081.wav",
+  "seconds": 118.15,
+  "rate": 22050,
+  "bytes": 5210628
+ }
+}

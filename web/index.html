@@ -1,0 +1,546 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你画我猜 · 网页版</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="menu.css">
+</head>
+<body>
+
+<!-- ============================ 主菜单（还原游戏主页） ============================ -->
+<section class="screen screen-menu" id="screenMenu">
+  <div class="menu-fit" id="menuFit">
+    <div class="menu-stage">
+      <img class="stage-desk" src="assets/ui/desk.png" alt="">
+      <div class="menu-paper" aria-hidden="true"></div>
+      <div class="prop prop-brush1" aria-hidden="true"></div>
+      <div class="prop prop-brush2" aria-hidden="true"></div>
+      <div class="prop prop-notepad" aria-hidden="true"></div>
+      <div class="prop prop-cup" aria-hidden="true"><i></i></div>
+      <div class="prop prop-roll" aria-hidden="true"></div>
+
+      <h1 class="game-title">
+        <i class="dash"></i><span>你画我猜</span><i class="dash"></i>
+      </h1>
+
+      <button class="postit postit-left" data-menu="create" type="button">
+        <span class="tape"></span>
+        <img src="assets/ui/host-white.png" alt="">
+        <b>创建房间</b>
+      </button>
+      <button class="postit postit-right" data-menu="join" type="button">
+        <span class="tape"></span>
+        <img src="assets/ui/join-line.png" alt="">
+        <b>加入游戏</b>
+      </button>
+
+      <button class="linkbtn linkbtn-left" data-menu="artbook" type="button">
+        <span>佳作簿</span><img src="assets/ui/artbook-white.png" alt="">
+      </button>
+      <button class="linkbtn linkbtn-right" data-menu="wordlists" type="button">
+        <span>词库列表</span><img src="assets/ui/wordlists-white.png" alt="">
+      </button>
+
+      <button class="side-book gallery-book" data-menu="gallery" type="button">
+        <i class="cover"></i>
+        <img class="art" src="assets/ui/cat-samurai.png" alt="">
+        <b>画廊</b>
+      </button>
+
+      <button class="side-cards collection-cards" data-menu="collection" type="button">
+        <span class="card card-3"></span>
+        <span class="card card-2"></span>
+        <span class="card card-1">
+          <img src="assets/ui/collection-white.png" alt="">
+          <b>收藏簿</b>
+        </span>
+      </button>
+
+      <header class="menu-top">
+        <button class="profile-chip" data-menu="profile" type="button" title="个人资料">
+          <img src="assets/avatars/avt_al4n_basic_head.png" alt="">
+        </button>
+        <button class="activity-pill" data-menu="activity" type="button">
+          活动 <img src="assets/ui/event-white.png" alt="">
+        </button>
+        <div class="top-right">
+          <button class="icon-btn" data-menu="rank" type="button" title="排行榜">
+            <img src="assets/ui/leaderboard.png" alt="">
+          </button>
+          <button class="icon-btn" data-menu="friends" type="button" title="好友">
+            <img src="assets/ui/friends-white.png" alt="">
+          </button>
+          <button class="icon-btn" data-menu="settings" type="button" title="设置">
+            <img src="assets/ui/settings-white.png" alt="">
+          </button>
+          <button class="exit-btn" data-menu="exit" type="button">退出</button>
+        </div>
+      </header>
+
+      <footer class="menu-foot">
+        <button class="credits" data-menu="credits" type="button">制作团队</button>
+        <div class="brand-mark">
+          <img src="assets/bg/logo.png" alt="">
+          <span>D&amp;G</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 创建房间 / 房间设置（还原设置面板） ============================ -->
+<section class="screen screen-create" id="screenCreate" hidden>
+  <div class="settings-fit" id="settingsFit">
+    <div class="settings-paper">
+      <img class="settings-paper-bg" src="assets/ui/settings-paper.png" alt="">
+
+      <div class="mode-strip" id="modeStrip"></div>
+      <div class="mode-tip" id="modeTip" hidden><b id="modeTipName"></b><p id="modeTipText"></p></div>
+
+      <div class="settings-grid" id="settingsGrid"></div>
+
+      <div class="settings-foot">
+        <button class="ok-btn" id="createConfirm" type="button"><span>确认</span><img src="assets/ui/ok-white.png" alt=""></button>
+        <button class="cancel-btn" id="createCancel" type="button"><span>取消</span><img src="assets/ui/cancel-white.png" alt=""></button>
+      </div>
+
+      <div class="floaters">
+        <button class="floater floater-yellow" id="floaterOpts" type="button" title="更多选项"><img src="assets/ui/slider-icon.png" alt=""></button>
+        <button class="floater floater-blue" id="floaterHelp" type="button" title="说明"><img src="assets/ui/streaming-icon.png" alt=""></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 游戏本体 ============================ -->
+<div id="app" aria-hidden="true">
+  <div class="lounge-bar">
+    <button class="lounge-back" id="ltBack" type="button" title="返回"><img src="assets/ui/back-white.png" alt=""></button>
+    <button class="lounge-tab" id="ltRoom" type="button">房间</button>
+    <button class="lounge-tab is-on" id="ltLounge" type="button">茶绘</button>
+    <div class="lounge-icons">
+      <button class="lounge-ico" type="button" title="玩家"><img src="assets/ui/playercount.png" alt=""></button>
+      <button class="lounge-ico" type="button" title="存档"><img src="assets/icons/words.png" alt=""></button>
+      <button class="lounge-ico" id="ltLock" type="button" title="上锁"><img src="assets/ui/lock-off.png" alt=""></button>
+      <button class="lounge-ico" id="ltLeave" type="button" title="离开"><img src="assets/ui/leave-btn.png" alt=""></button>
+      <span class="lb-chip">4 - 16 <img src="assets/ui/playercount.png" alt=""></span>
+      <button class="lb-chip lb-code" id="ltCode" type="button"><b>WFJB</b><img src="assets/ui/copy.png" alt=""></button>
+      <button class="lounge-ico" type="button" data-menu="friends" title="好友"><img src="assets/ui/friends-white.png" alt=""></button>
+      <button class="lounge-ico" type="button" data-menu="activity" title="消息"><img src="assets/ui/message.png" alt=""><i class="lb-badge">1</i></button>
+      <button class="lounge-ico" type="button" data-menu="settings" title="设置"><img src="assets/ui/settings-white.png" alt=""></button>
+    </div>
+  </div>
+
+  <div class="lounge-badges">
+    <button class="lounge-chatbtn" id="loungeChatBtn" type="button" title="聊天"><img src="assets/ui/message.png" alt=""></button>
+    <span class="lounge-readybadge">0/1</span>
+  </div>
+
+  <div class="lounge-corner">
+    <button class="lounge-act" id="loungeUndo" type="button" title="撤销"><img src="assets/icons/undo.png" alt=""></button>
+    <button class="lounge-act" id="loungeRedo" type="button" title="重做" disabled><img src="assets/icons/undo.png" alt="" style="transform:scaleX(-1)"></button>
+    <button class="lounge-act" id="loungeClear" type="button" title="清空"><img src="assets/icons/clear.png" alt=""></button>
+  </div>
+
+  <div class="hud">
+    <header class="hud-top">
+      <div class="hud-meta">
+        <span class="hud-mode" id="modePill">接龙</span>
+        <span class="hud-round">第 <b id="roundNow">1</b> / <b id="roundTotal">5</b> 回合</span>
+        <span class="hud-drawer"><img id="drawerFace" src="assets/avatars/avt_al4n_basic_head.png" alt=""><b id="drawerName">—</b> 作画</span>
+      </div>
+      <div class="hud-clock">
+        <div class="hud-ring"><span id="clock">60</span><i>s</i></div>
+        <div class="hud-clockbar"><i id="clockBar"></i></div>
+      </div>
+      <div class="hud-actions">
+        <span class="hud-code" id="hudCode" title="房间码">ABCD</span>
+        <span class="hud-count" id="hudCount" title="人数">2/16</span>
+        <button class="hud-icon" id="hudLock" type="button" title="锁房"><img src="assets/ui/lock-off.png" alt=""></button>
+        <button class="hud-icon" id="hudBackLobby" type="button" title="回房间"><img src="assets/ui/back-white.png" alt=""></button>
+        <button class="hud-icon" id="soundBtn" type="button" title="音效开关"><img id="soundIcon" src="assets/ui/mute-off.png" alt=""></button>
+        <button class="hud-icon" id="toMenuBtn" type="button" title="返回主菜单"><img src="assets/ui/back-white.png" alt=""></button>
+      </div>
+    </header>
+
+    <div class="hud-word">
+      <div class="hud-word-main"><span>词语</span><b id="wordValue">•••</b></div>
+      <div class="hud-word-btns">
+        <button class="ghost" id="peekBtn" type="button">偷看</button>
+        <button class="ghost" id="hintBtn" type="button">提示 <b id="hintLeft">3</b></button>
+        <button class="ghost" id="skipBtn" type="button">换词 <b id="skipLeft">1</b></button>
+      </div>
+    </div>
+
+    <aside class="hud-players" id="playersBar"></aside>
+
+    <section class="hud-board">
+      <div class="board-frame">
+        <canvas id="board" width="1200" height="800"></canvas>
+        <div class="board-lock" id="boardLock" hidden><p>回合结束</p></div>
+      </div>
+      <div class="toolbar" role="toolbar" aria-label="画笔工具">
+        <button class="tool is-active" data-tool="brush" title="画笔 (B)"><img src="assets/icons/brush.png" alt=""><span>画笔</span></button>
+        <button class="tool" data-tool="eraser" title="橡皮 (E)"><img src="assets/icons/eraser.png" alt=""><span>橡皮</span></button>
+        <button class="tool" data-tool="fill" title="油漆桶 (F)"><img src="assets/icons/fill.png" alt=""><span>填充</span></button>
+        <button class="tool" id="undoBtn" title="撤销 (Z)"><img src="assets/icons/undo.png" alt=""><span>撤销</span></button>
+        <button class="tool" id="clearBtn" title="清空 (C)"><img src="assets/icons/clear.png" alt=""><span>清空</span></button>
+        <label class="weight" title="笔粗">
+          <img src="assets/icons/weight.png" alt="">
+          <input type="range" id="weight" min="2" max="48" value="10">
+          <output id="weightOut">10</output>
+        </label>
+        <label class="custom-color" title="自定义颜色">
+          <img src="assets/icons/palette.png" alt="">
+          <input type="color" id="colorPick" value="#232323">
+        </label>
+        <div class="swatches" id="swatches" aria-label="颜色"></div>
+      </div>
+    </section>
+
+    <aside class="hud-chat">
+      <div class="hud-chat-head"><img src="assets/icons/words.png" alt=""><span>猜词</span></div>
+      <div class="chatlog" id="chatlog" aria-live="polite"></div>
+      <form class="guess" id="guessForm" autocomplete="off">
+        <select id="guesserSel" class="guesser" aria-label="谁在猜"></select>
+        <input id="guessInput" type="text" placeholder="输入答案…" maxlength="40" disabled>
+        <button class="emote-toggle" id="emoteBtn" type="button" title="表情 / 快捷语"><img src="assets/ui/emote.png" alt=""></button>
+        <button id="guessBtn" type="submit" disabled><img src="assets/icons/send.png" alt=""><span>猜</span></button>
+      </form>
+      <div class="emote-panel" id="emotePanel" hidden></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============================ 大厅（玩家与头像） ============================ -->
+<section class="screen screen-lobby" id="screenSetup" hidden>
+  <div class="lobby-fit" id="lobbyFit">
+    <div class="lobby-stage">
+      <img class="lobby-desk" src="assets/ui/desk.png" alt="">
+      <div class="lobby-page" aria-hidden="true"></div>
+      <div class="lobby-rings" aria-hidden="true"></div>
+
+      <button class="lobby-back" id="lobbyBack" type="button" title="返回主菜单"><img src="assets/ui/back-white.png" alt=""></button>
+
+      <div class="lobby-tabs">
+        <img class="lobby-clip" src="assets/ui/paperclip.png" alt="">
+        <button class="lobby-tab is-on" id="tabRoom" type="button">房间</button>
+        <button class="lobby-tab" id="tabLounge" type="button">茶绘</button>
+      </div>
+
+      <div class="lobby-topright">
+        <button class="lb-square" id="lockBtn" type="button" title="锁定房间"><img id="lockIcon" src="assets/ui/lock-off.png" alt=""></button>
+        <button class="lb-square" id="leaveBtn" type="button" title="离开房间"><img src="assets/ui/leave-btn.png" alt=""></button>
+        <span class="lb-chip"><b id="lbCount">4 - 16</b><img src="assets/ui/playercount.png" alt=""></span>
+        <button class="lb-chip lb-code" id="lbCodeBtn" type="button" title="复制房间码"><b id="lbCode">NPcy</b><img src="assets/ui/copy.png" alt=""></button>
+        <button class="lb-icon" id="inviteBtn" type="button" title="邀请好友"><img src="assets/ui/friends-white.png" alt=""></button>
+      <button class="lb-icon" data-menu="friends" type="button" title="好友"><img src="assets/ui/friends-white.png" alt=""></button>
+        <button class="lb-icon" data-menu="activity" type="button" title="消息"><img src="assets/ui/message.png" alt=""><i class="lb-badge">1</i></button>
+        <button class="lb-icon" data-menu="settings" type="button" title="设置"><img src="assets/ui/settings-white.png" alt=""></button>
+      </div>
+
+      <div class="lobby-slots">
+        <div class="player-setup" id="playerSetup"></div>
+      <div class="lobby-topic" id="lobbyTopic" hidden>
+        <label class="lt-label" for="topicInput">自定义词（房间内输入，回车添加）</label>
+        <div class="lt-row">
+          <input id="topicInput" type="text" maxlength="24" placeholder="输入一个词…" autocomplete="off">
+          <button id="topicAdd" type="button">添加</button>
+        </div>
+        <div class="lt-chips" id="topicChips"></div>
+      </div>
+      </div>
+
+      <div class="lobby-board">
+        <img class="lobby-board-bg" src="assets/ui/clipboard.png" alt="">
+        <div class="lb-head">
+          <span class="lb-mode">
+            <img id="lbModeIcon" src="assets/ui/mode-chain.png" alt="">
+            <b id="lbModeName">接龙</b>
+          </span>
+          <dl class="lb-rows" id="lbRows"></dl>
+        </div>
+        <div class="lb-log" id="lobbyLog"></div>
+        <form class="lb-chat" id="lobbyChatForm" autocomplete="off">
+          <input id="lobbyChatInput" type="text" maxlength="60" placeholder="聊天">
+          <button type="submit" title="发送"><img src="assets/ui/message.png" alt=""></button>
+        </form>
+        <button class="lb-ready" id="lobbyReady" type="button"><span>准备就绪</span><img src="assets/ui/ok-white.png" alt=""></button>
+      </div>
+
+      <p class="lobby-summary" id="lobbySummary">接龙 · 3 回合 · 绘画 60 秒 · 简体中文</p>
+
+      <div class="sr-only">
+        <select id="rounds">
+          <option value="3">3 回合</option>
+          <option value="5" selected>5 回合</option>
+          <option value="8">8 回合</option>
+          <option value="12">12 回合</option>
+        </select>
+        <select id="seconds">
+          <option value="60">60 秒</option>
+          <option value="80" selected>80 秒</option>
+          <option value="120">120 秒</option>
+        </select>
+        <div id="wordlistInfo"></div>
+        <button id="addPlayer" type="button">加一位</button>
+        <button id="removePlayer" type="button">减一位</button>
+        <button id="startBtn" type="button">开始游戏</button>
+        <button id="backToMenuBtn" type="button">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 竞猜选词（3 选 1） ============================ -->
+<section class="screen screen-wordpick" id="screenWordPick" hidden>
+  <div class="pickfit" id="wordPickStage">
+    <div class="pick-panel">
+      <h2 id="wordPickRound">第 1 回合</h2>
+      <p class="hint" id="wordPickSub">选一个词来画</p>
+      <div class="pick-choices" id="wordPickChoices"></div>
+      <p class="page-note">只有画手能看到，选完立即开始作画。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 交接词卡 -->
+<section class="screen" id="screenHandover" hidden>
+  <div class="panel narrow">
+    <h2 id="handoverTitle">第 1 回合</h2>
+    <p class="hint" id="handoverSub">把屏幕交给作画的人，看完词再开始。</p>
+    <div class="reveal-word" id="revealWord">—</div>
+    <p class="hint">其他人请勿偷看 👀</p>
+    <button class="primary" id="beginBtn" type="button">记住了，开始画</button>
+  </div>
+</section>
+
+<!-- 回合结束 -->
+<section class="screen" id="screenRoundEnd" hidden>
+  <div class="panel narrow">
+    <h2 id="roundEndTitle">猜对了！</h2>
+    <div class="reveal-word small" id="roundEndWord">—</div>
+    <p class="hint" id="roundEndDetail"></p>
+    <div class="score-table" id="roundEndScores"></div>
+    <button class="primary" id="nextRoundBtn" type="button">下一回合</button>
+  </div>
+</section>
+
+<!-- 总结算 -->
+<section class="screen screen-final" id="screenFinal" hidden>
+  <div class="ending">
+    <div class="ending-stage" id="endingRoot"></div>
+    <div class="ending-actions">
+      <button class="primary" id="againBtn" type="button">再来一局</button>
+      <button class="ghost" id="backSetupBtn" type="button">回大厅</button>
+      <button class="ghost" id="endingMenuBtn" type="button">主菜单</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 佳作簿（还原截图：摊开的画册） ============================ -->
+<section class="screen screen-artbook" id="screenArtbook" hidden>
+  <div class="artbook-fit" id="artbookFit">
+    <div class="artbook">
+      <img class="artbook-bg" src="assets/ui/artbook-book.png" alt="">
+      <button class="ab-back" id="abBack" type="button" title="返回"><img src="assets/ui/back-white.png" alt=""></button>
+      <img class="ab-clip" src="assets/ui/paperclip.png" alt="">
+      <div class="ab-tabs">
+        <button class="ab-tab is-on" data-tab="works" type="button">佳作</button>
+        <button class="ab-tab" data-tab="comps" type="button">比赛</button>
+      </div>
+      <div class="ab-topright">
+        <span class="ab-counter" id="abCounter">1/1</span>
+        <button class="icon-btn" data-menu="friends" type="button" title="好友"><img src="assets/ui/friends-white.png" alt=""></button>
+        <button class="icon-btn" data-menu="settings" type="button" title="设置"><img src="assets/ui/settings-white.png" alt=""></button>
+      </div>
+      <div class="ab-pages" id="abPages"></div>
+      <div class="ab-actions">
+        <div class="ab-left">
+          <button class="ab-btn ab-primary" id="abCreate" type="button">创建 ＋</button>
+          <button class="ab-btn" id="abClone" type="button">克隆 ⧉</button>
+          <button class="ab-btn" id="abEdit" type="button">编辑 ✎</button>
+        </div>
+        <div class="ab-right">
+          <button class="ab-btn" id="abSvg" type="button">svg ⤓</button>
+          <button class="ab-btn" id="abPng" type="button">png ⤓</button>
+          <button class="ab-btn" id="abDelete" type="button">删除 ⌫</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- 好友侧边栏 -->
+<aside class="friends-panel" id="friendsPanel" hidden>
+  <header class="fp-head">
+    <img src="assets/ui/friends-white.png" alt="">
+    <b>好友</b>
+    <button class="fp-close" id="fpClose" type="button" title="关闭">✕</button>
+  </header>
+  <div class="fp-body" id="fpBody"></div>
+  <div class="fp-chat" id="fpChat" hidden></div>
+  <footer class="fp-foot">
+    <button class="fp-add" id="fpAdd" type="button">添加好友 <img src="assets/ui/friends-white.png" alt=""></button>
+    <span class="fp-status" title="在线"></span>
+  </footer>
+</aside>
+
+<!-- ============================ 收藏簿（角色收集册，两页 3×3） ============================ -->
+<section class="screen screen-collection" id="screenCollection" hidden>
+  <div class="collection-fit">
+    <div class="collection-stage" id="collectionStage">
+      <img class="collection-bg" src="assets/ui/desk.png" alt="">
+      <div class="collection-book">
+        <button class="col-back" id="collectBack" type="button" title="返回"><img src="assets/ui/back-white.png" alt=""></button>
+        <button class="col-tab" type="button">收藏簿</button>
+        <button class="col-ico" type="button" data-menu="friends" title="好友"><img src="assets/ui/friends-white.png" alt=""></button>
+        <button class="col-ico col-ico-gear" type="button" data-menu="settings" title="设置"><img src="assets/ui/settings-white.png" alt=""></button>
+        <div class="col-rings" aria-hidden="true"></div>
+        <button class="col-close" id="collectClose" type="button" title="关闭">✕</button>
+        <div class="col-hint">在进行游戏时通过叠加界面访问 Skin Collection</div>
+        <div class="col-book">
+          <img class="col-cover" src="assets/ui/collection-plate.png" alt="">
+          <div class="col-page col-page-l" id="collectPageL"></div>
+          <div class="col-page col-page-r" id="collectPageR"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 画廊 / 收藏簿（整页，木质展示架） ============================ -->
+<section class="screen screen-gallery" id="screenGallery" hidden>
+  <div class="gallery-fit">
+    <div class="gstage">
+      <img class="gstage-bg" src="assets/ui/gallery-board.png" alt="">
+
+      <button class="gb-back" id="galleryBack" type="button" title="返回"><img src="assets/ui/back-white.png" alt=""></button>
+      <button class="gb-tab is-on" data-gtab="gallery" type="button">画廊</button>
+
+      <div class="gb-tools">
+        <button class="gb-sort is-on" data-sort="new" type="button">最新 <img src="assets/ui/sparks.png" alt=""></button>
+        <button class="gb-sort" data-sort="hot" type="button">热门 <img src="assets/ui/hotness.png" alt=""></button>
+        <button class="gb-icon" id="gbFav" type="button" title="收藏"><img src="assets/ui/like-icon.png" alt=""></button>
+        <button class="gb-icon" type="button" title="筛选"><img src="assets/ui/controls.png" alt=""></button>
+        <button class="gb-icon" data-menu="friends" type="button" title="好友"><img src="assets/ui/friends-white.png" alt=""></button>
+        <button class="gb-icon" data-menu="settings" type="button" title="设置"><img src="assets/ui/settings-white.png" alt=""></button>
+      </div>
+
+      <div class="shelf-frame">
+        <div class="gb-shelf" id="gbShelf"></div>
+        <div class="gb-grid" id="gbGrid" hidden></div>
+        <span class="gb-count" id="gbCount">最新</span>
+      </div>
+
+      <div class="gb-detail" id="gbDetail" hidden></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 设置（整页） ============================ -->
+<section class="screen screen-pages" id="screenSettings" hidden>
+  <div class="page-fit">
+    <div class="page-stage">
+      <img class="page-desk" src="assets/ui/desk.png" alt="">
+      <div class="page-sheet">
+        <div class="page-sheet-bg" aria-hidden="true"></div>
+        <header class="page-head">
+          <h2>设置</h2>
+          <button class="page-close" data-close="screenSettings" type="button" title="关闭">✕</button>
+        </header>
+        <nav class="page-nav">
+          <button class="page-nav-btn is-on" data-stab="sound" type="button"><img src="assets/ui/mute-on.png" alt="">音效</button>
+          <button class="page-nav-btn" data-stab="video" type="button"><img src="assets/ui/controls.png" alt="">画面</button>
+          <button class="page-nav-btn" data-stab="lang" type="button"><img src="assets/ui/languages.png" alt="">语言</button>
+          <button class="page-nav-btn" data-stab="keys" type="button"><img src="assets/ui/words.png" alt="">控制</button>
+        </nav>
+        <div class="page-body" id="settingsBody"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 活动（整页） ============================ -->
+<section class="screen screen-pages" id="screenActivity" hidden>
+  <div class="page-fit">
+    <div class="page-stage">
+      <img class="page-desk" src="assets/ui/desk.png" alt="">
+      <div class="page-sheet page-sheet-wide">
+        <div class="page-sheet-bg" aria-hidden="true"></div>
+        <header class="page-head">
+          <h2>活动</h2>
+          <button class="page-close" data-close="screenActivity" type="button" title="关闭">✕</button>
+        </header>
+        <img class="act-banner" src="assets/ui/event-banner.png" alt="">
+        <div class="act-list" id="activityList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 个人资料（整页） ============================ -->
+<section class="screen screen-pages" id="screenProfile" hidden>
+  <div class="page-fit">
+    <div class="page-stage">
+      <img class="page-desk" src="assets/ui/desk.png" alt="">
+      <div class="page-sheet">
+        <div class="page-sheet-bg" aria-hidden="true"></div>
+        <header class="page-head">
+          <h2>个人资料</h2>
+          <button class="page-close" data-close="screenProfile" type="button" title="关闭">✕</button>
+        </header>
+        <div class="prof-wrap" id="profileRoot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 排行榜 / 任务（整页） ============================ -->
+<section class="screen screen-pages" id="screenRank" hidden>
+  <div class="page-fit">
+    <div class="page-stage">
+      <img class="page-desk" src="assets/ui/desk.png" alt="">
+      <div class="page-sheet page-sheet-rank">
+        <div class="page-sheet-bg" aria-hidden="true"></div>
+        <header class="page-head">
+          <h2>排行榜</h2>
+          <nav class="rank-tabs">
+            <button class="rank-tab is-on" data-rtab="board" type="button">排行榜</button>
+            <button class="rank-tab" data-rtab="br" type="button">大逃杀榜</button>
+        <button class="rank-tab" data-rtab="tasks" type="button">任务</button>
+          </nav>
+          <button class="page-close" data-close="screenRank" type="button" title="关闭">✕</button>
+        </header>
+        <div class="rank-wrap" id="rankRoot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 通用弹窗 -->
+<section class="screen modal-screen" id="modal" hidden>
+  <div class="modal-panel">
+    <h2 id="modalTitle">标题</h2>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="row-actions">
+      <button class="ghost" id="modalClose" type="button">关闭</button>
+    </div>
+  </div>
+</section>
+
+<script src="sound.js"></script>
+<script src="assets/words.js"></script>
+<script src="assets/wordlists.js"></script>
+<script src="assets/mode-text.js"></script>
+<script src="assets/accolades.js"></script>
+<script src="app.js"></script>
+<script src="menu.js"></script>
+<script src="artbook.js"></script>
+<script src="assets/skins.js"></script>
+<script src="collection.js"></script>
+<script src="gallery.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

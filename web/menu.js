@@ -1,0 +1,1383 @@
+/* 主菜单 / 创建房间 / 画廊 / 词库浏览器
+ * 界面按游戏原版截图复刻；数据（词库、头像、素材）来自反编译产物。
+ */
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  function sfx(name, opts) { if (window.DG_Sound) { window.DG_Sound.play(name, opts); } }
+
+  var SCREENS = ['screenMenu', 'screenCreate', 'screenSetup', 'screenHandover', 'screenRoundEnd',
+    'screenFinal', 'screenWordPick', 'screenCollection', 'screenArtbook', 'screenGallery', 'screenSettings', 'screenActivity', 'screenProfile', 'screenRank'];
+
+  function show(id) {
+    SCREENS.forEach(function (s) {
+      var el = document.getElementById(s);
+      if (el) { el.hidden = s !== id; }
+    });
+    if (id === 'screenMenu' && window.DG_Sound) { window.DG_Sound.music(); }
+  }
+
+  function inGame(on) {
+    var app = document.getElementById('app');
+    if (app) { app.setAttribute('aria-hidden', on ? 'false' : 'true'); }
+  }
+
+  function fit() {
+    var menuScale = Math.min(window.innerWidth / 1694, window.innerHeight / 960);
+    var setScale = Math.min(window.innerWidth / (1180 + 160), window.innerHeight / (1044 + 40), 1);
+    var lobbyScale = Math.min(window.innerWidth / 1694, window.innerHeight / 936);
+    document.documentElement.style.setProperty('--menu-scale', menuScale);
+    document.documentElement.style.setProperty('--settings-scale', setScale);
+    document.documentElement.style.setProperty('--lobby-scale', lobbyScale);
+  }
+
+  function modal(title, bodyHTML, onOpen) {
+    var t = document.getElementById('modalTitle');
+    if (t) { t.textContent = title; }
+    var body = document.getElementById('modalBody');
+    if (body) { body.innerHTML = bodyHTML; }
+    var m = document.getElementById('modal');
+    if (m) { m.hidden = false; }
+    sfx('woosh', { volume: 0.6 });
+    if (onOpen) { onOpen(body); }
+    return body;
+  }
+
+  function closeModal() {
+    var m = document.getElementById('modal');
+    if (m) { m.hidden = true; }
+  }
+
+  var MODES = [
+    { id: 'chain', name: '接龙', players: '4 - 16', icon: 'mode-chain.png' },
+    { id: 'comic', name: '漫画', players: '2 - 16', icon: 'mode-comic.png' },
+    { id: 'guess', name: '竞猜', players: '2 - 16', icon: 'mode-guess.png' },
+    { id: 'robot', name: '机器眼', players: '1 - 16', icon: 'mode-robot.png' },
+    { id: 'lounge', name: '茶绘', players: '1 - 16', icon: 'mode-lounge.png' },
+    { id: 'battle', name: '大逃杀', players: '1 - 16', icon: 'mode-battle.png' }
+  ];
+
+  // 取值数组直接照搬反编译结果：
+  // TimeSettings.cs  AvailableRoundTimeSecondsForDropdown = {15,30,60,90,120,180,300,900,9001,9001}
+  //                  RoundCount 1..5，ChainLength -6..6
+  // ComicSettings_D.cs AvailableConventionTimeSecondsForDropdown = {10,20,30,45,60,90,120,180,180}
+  //                  PanelCount 2..8
+  var TIME_OPTIONS = [15, 30, 60, 90, 120, 180, 300, 900, 9001, 9001];
+  var CONVENTION_OPTIONS = [10, 20, 30, 45, 60, 90, 120, 180, 180];
+  var CHAIN_OPTIONS = (function () {
+    var out = [];
+    for (var i = -6; i <= 6; i++) { out.push(i); }
+    return out;
+  })();
+
+  function chainText(val) {
+    if (val < 0) { return '最多可以为 ' + (8 + val) + ' 次'; }
+    if (val === 0) { return '默认'; }
+    return '最多超出 ' + val + ' 环';
+  }
+
+  var SLIDERS = {
+    drawTime: {
+      label: '绘画时间', values: TIME_OPTIONS, unit: ' 秒', def: 2,
+      text: function (v) { return v + ' 秒'; }
+    },
+    guessTime: {
+      label: '猜测时间', values: TIME_OPTIONS, unit: ' 秒', def: 1,
+      text: function (v) { return v + ' 秒'; }
+    },
+    rounds: {
+      label: '回合', values: [1, 2, 3, 4, 5], unit: '', def: 2,
+      text: function (v) { return String(v); }
+    },
+    chainCount: {
+      label: '接龙次数', values: CHAIN_OPTIONS, unit: '', def: 6,
+      text: chainText
+    },
+    comicPanels: {
+      label: '漫画格数', values: [2, 3, 4, 5, 6, 7, 8], unit: ' 格', def: 2,
+      text: function (v) { return v + ' 格'; }
+    },
+    comicPickTime: {
+      label: '每位玩家的选择时间', values: CONVENTION_OPTIONS, unit: ' 秒', def: 1,
+      text: function (v) { return v + ' 秒'; }
+    },
+    pixelGrain: {
+      label: '像素艺术颗粒度', values: ['精细', '一般', '粗糙', '极粗'], unit: '', def: 1,
+      text: function (v) { return String(v); }
+    }
+  };
+
+  var CONFIG = {
+    mode: 'guess',
+    drawTime: 60,
+    guessTime: 30,
+    rounds: 3,
+    chainCount: 0,
+    comicPanels: 4,
+    comicPickTime: 20,
+    comicDirection: 'lr',
+    disableTTS: false,
+    comicShowTitle: false,
+    comicShowAll: false,
+    skipTransitions: false,
+    modifier: 'none',
+    pixelGrain: 1,
+    wordlist: 'ZN',
+    provideOwnWords: false,
+    customWords: [],
+    fastShow: false,
+    anonVote: false,
+    brush: 'adjustable',
+    color: 'rgb'
+  };
+
+  window.DG_CFG = CONFIG;
+
+  var WORDLISTS = window.DG_WORDLISTS || {};
+
+  var AVA = [
+    'avt_al4n_basic_head', 'avt_azrael_basic_head', 'avt_gustav_basic_head',
+    'avt_hachi_basic_head', 'avt_inx_basic_head', 'avt_lucian_basic_head',
+    'avt_lyndel_basic_head', 'avt_marina_basic_head', 'avt_mei_basic_head',
+    'avt_metissa_basic_head', 'avt_theo_basic_head', 'avt_tomoko_basic_head'
+  ].map(function (n) { return 'assets/avatars/' + n + '.png'; });
+
+  function showModeTip(card, key) {
+    var info = (window.DG_MODE_TEXT || {})[key];
+    if (!info) { return; }
+    var tip = $('#modeTip');
+    var paper = $('.settings-paper').getBoundingClientRect();
+    var rect = card.getBoundingClientRect();
+    var scale = paper.width / 1180 || 1;
+    $('#modeTipName').textContent = info.name;
+    $('#modeTipText').textContent = info.hint;
+    tip.hidden = false;
+    var w = 520;
+    var left = (rect.left - paper.left) / scale + rect.width / (2 * scale) - w / 2;
+    var top = (rect.top - paper.top) / scale + rect.height / scale + 12;
+    left = Math.max(12, Math.min(1180 - w - 12, left));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+
+  function hideModeTip() {
+    $('#modeTip').hidden = true;
+  }
+
+  function openWordlistPicker() {
+    var favs = favWordlists();
+    var codes = Object.keys(WORDLISTS).sort(function (a, b) {
+      var fa = favs.indexOf(a) !== -1 ? 0 : 1;
+      var fb = favs.indexOf(b) !== -1 ? 0 : 1;
+      return fa - fb;
+    });
+    var list = codes.map(function (code) {
+      var w = WORDLISTS[code];
+      var fav = favs.indexOf(code) !== -1;
+      return '<div class="picker-item' + (code === CONFIG.wordlist ? ' is-on' : '') + '" data-code="' + code + '">' +
+        '<span class="picker-name">' + w.label + '<small>' + code + ' · ' + w.words.length + ' 词</small></span>' +
+        '<button class="picker-star' + (fav ? ' is-on' : '') + '" type="button" data-fav="' + code + '" title="收藏">★</button>' +
+        '</div>';
+    }).join('');
+    modal('选择词库', '<input id="wordlistSearch" class="picker-search" placeholder="搜索词库…" autocomplete="off">' +
+      '<div class="picker-grid">' + list + '</div>', function (body) {
+      $('#wordlistSearch').addEventListener('input', function () {
+        var q = this.value.trim().toLowerCase();
+        $$('.picker-item', body).forEach(function (el) {
+          var t = el.textContent.toLowerCase();
+          el.hidden = q && t.indexOf(q) === -1;
+        });
+      });
+      $$('.picker-item', body).forEach(function (b) {
+        b.addEventListener('click', function (ev) {
+          if (ev.target.dataset && ev.target.dataset.fav) { return; }
+          CONFIG.wordlist = b.dataset.code;
+          renderSettings();
+          syncLobbySummary();
+          closeModal();
+        });
+      });
+      $$('.picker-star', body).forEach(function (star) {
+        star.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          toggleFavWordlist(star.dataset.fav);
+          sfx('toggle');
+          openWordlistPicker();
+        });
+      });
+    });
+  }
+
+  function openCustomWords() {
+    var saved = '';
+    try { saved = (JSON.parse(localStorage.getItem('dg_custom_words') || '[]') || []).join('、'); } catch (e) { saved = ''; }
+    modal('自己出题', '<p class="empty-note">用逗号或换行分隔，至少 3 个词。</p>' +
+      '<textarea id="customWordsInput" style="width:100%;height:180px;border-radius:12px;border:2px solid #ddd;padding:10px;font:inherit;">' +
+      saved + '</textarea>');
+    var btn = document.createElement('button');
+    btn.className = 'primary';
+    btn.style.marginTop = '12px';
+    btn.textContent = '使用这些词';
+    btn.addEventListener('click', function () {
+      var words = ($('#customWordsInput').value || '').split(/[,，\n\r、]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+      if (words.length < 3) { alert('至少 3 个词'); return; }
+      CONFIG.customWords = words;
+      CONFIG.wordlist = 'custom';
+      try { localStorage.setItem('dg_custom_words', JSON.stringify(words)); } catch (e) {}
+      renderSettings();
+      syncLobbySummary();
+      closeModal();
+    });
+    $('#modalBody').appendChild(btn);
+  }
+
+  var MODIFIERS = { none: '无', invisible: '隐形', gravity: '重力', pixel: '像素艺术' };
+  var DIRECTION_OPTIONS = [['lr', '左 > 右'], ['rl', '右 > 左'], ['tb', '上 > 下'], ['bt', '下 > 上']];
+  var BRUSH_OPTIONS = [['adjustable', '可调节'], ['fixed', '固定']];
+  var COLOR_OPTIONS = [['rgb', 'RGB'], ['hsv', 'HSV']];
+
+  // 每种模式的设置面板结构（跟原版一致：不同模式 block 不同）
+  var MODE_SCHEMAS = {
+    guess: {
+      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'fastShow'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
+      bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
+      bottomRight: [{ title: '工具', items: ['tools'] }]
+    },
+    chain: {
+      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'chainCount', 'fastShow'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
+      bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
+      bottomRight: [{ title: '工具', items: ['tools'] }]
+    },
+    comic: {
+      topLeft: [{ title: '通用', items: ['drawTime', 'comicPanels', 'comicPickTime', 'comicDirection'] }],
+      topRight: [{ title: '特殊效果', items: ['fxLight'] }],
+      bottomLeft: [{ title: '高级', items: ['tts', 'comicTitle', 'comicShowAll', 'skipTransitions'] }],
+      bottomRight: [{ title: '工具', items: ['tools'] }]
+    },
+    robot: {
+      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'fastShow'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
+      bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
+      bottomRight: [{ title: '工具', items: ['tools'] }]
+    },
+    lounge: {
+      topLeft: [{ title: '通用', items: ['drawTime', 'fastShow'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain'] }],
+      bottomLeft: [{ title: '工具', items: ['tools'] }],
+      bottomRight: null
+    },
+    battle: {
+      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'fastShow'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
+      bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
+      bottomRight: [{ title: '工具', items: ['tools'] }]
+    }
+  };
+
+  function buildModeStrip() {
+    var strip = $('#modeStrip');
+    strip.innerHTML = '';
+    var selected = MODES.filter(function (m) { return m.id === CONFIG.mode; })[0] || MODES[0];
+    var rest = MODES.filter(function (m) { return m.id !== selected.id; });
+    var ordered = [selected].concat(rest);
+    ordered.forEach(function (m, index) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mode-card' + (m.id === CONFIG.mode ? ' is-selected' : '');
+      b.dataset.mode = m.id;
+      b.innerHTML = '<img src="assets/ui/' + m.icon + '" alt=""><b>' + m.name +
+        '</b><small>' + m.players + '</small>';
+      var text = (window.DG_MODE_TEXT || {})[m.id];
+      if (text) {
+        b.addEventListener('mouseenter', function () { showModeTip(b, m.id); });
+        b.addEventListener('mouseleave', hideModeTip);
+      }
+      b.addEventListener('click', function () {
+        if (CONFIG.mode !== m.id) { sfx('tab'); }
+        hideModeTip();
+        CONFIG.mode = m.id;
+        buildModeStrip();
+        renderSettings();
+        syncLobbySummary();
+      });
+      strip.appendChild(b);
+      if (index === 0) {
+        var sep = document.createElement('i');
+        sep.className = 'mode-sep';
+        strip.appendChild(sep);
+      }
+    });
+  }
+
+  function srow(key) {
+    var cfg = SLIDERS[key];
+    if (!CONFIG.customTime) { CONFIG.customTime = {}; }
+    if (key === 'pixelGrain') {
+      var gIdx = Number(CONFIG.pixelGrain);
+      if (!isFinite(gIdx) || gIdx < 0 || gIdx >= cfg.values.length) { gIdx = cfg.def; }
+      CONFIG.pixelGrain = gIdx;
+    }
+    var editable = ['drawTime', 'guessTime', 'comicPickTime'].indexOf(key) !== -1;
+    var isCustom = editable && !!CONFIG.customTime[key];
+
+    if (editable) {
+      if (!isCustom && cfg.values.indexOf(CONFIG[key]) === -1) {
+        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) {
+          CONFIG[key] = cfg.values[cfg.def];
+        }
+      }
+      if (isCustom) {
+        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) {
+          CONFIG[key] = 86400;
+        }
+      }
+    } else if (cfg.values.indexOf(CONFIG[key]) === -1) {
+      CONFIG[key] = cfg.values[cfg.def];
+    }
+
+    var row = document.createElement('div');
+    row.className = 'srow' + (key === 'pixelGrain' && CONFIG.modifier !== 'pixel' ? ' is-dim' : '');
+    row.dataset.key = key;
+
+    var grainIdxEarly = key === 'pixelGrain'
+      ? (typeof CONFIG.pixelGrain === 'number' ? CONFIG.pixelGrain : Math.max(0, cfg.values.indexOf(CONFIG.pixelGrain)))
+      : 0;
+    if (!CONFIG.idx) { CONFIG.idx = {}; }
+    if (typeof CONFIG.idx[key] !== 'number') {
+      CONFIG.idx[key] = key === 'pixelGrain' ? grainIdxEarly : cfg.values.indexOf(CONFIG[key]);
+      if (CONFIG.idx[key] < 0) { CONFIG.idx[key] = cfg.def; }
+    }
+    var grainIdx = key === 'pixelGrain'
+      ? (typeof CONFIG.pixelGrain === 'number' ? CONFIG.pixelGrain : Math.max(0, cfg.values.indexOf(CONFIG.pixelGrain)))
+      : 0;
+    var selIdx = key === 'pixelGrain' ? grainIdx : CONFIG.idx[key];
+
+    var head = document.createElement('div');
+    head.className = 'srow-head';
+    var label = document.createElement('span');
+    label.textContent = cfg.label;
+    head.appendChild(label);
+
+    if (isCustom) {
+      var maxBox = document.createElement('div');
+      maxBox.className = 'srow-max';
+      var num = document.createElement('input');
+      num.type = 'number';
+      num.min = '10';
+      num.max = '86400';
+      num.value = CONFIG[key];
+      var commit = function () {
+        var v = parseInt(num.value, 10);
+        if (!isFinite(v)) { return; }
+        v = Math.max(10, Math.min(86400, v));
+        CONFIG[key] = v;
+        CONFIG.customTime[key] = true;
+        num.value = v;
+        sfx('slider');
+        renderSettings();
+        syncLobbySummary();
+      };
+      num.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); commit(); this.blur(); }
+      });
+      num.addEventListener('change', commit);
+      var unit = document.createElement('span');
+      unit.className = 'srow-max-unit';
+      unit.textContent = '秒';
+      maxBox.appendChild(num);
+      maxBox.appendChild(unit);
+      head.appendChild(maxBox);
+      row.classList.add('has-max');
+    } else {
+      var value = document.createElement('b');
+      var current = key === 'pixelGrain'
+        ? (typeof CONFIG.pixelGrain === 'number' ? cfg.values[CONFIG.pixelGrain] : CONFIG.pixelGrain)
+        : CONFIG[key];
+      value.textContent = cfg.text ? cfg.text(current) : String(current) + cfg.unit;
+      head.appendChild(value);
+    }
+
+    var dots = document.createElement('div');
+    dots.className = 'dots';
+    cfg.values.forEach(function (v, i) {
+      var on = !isCustom && (key === 'pixelGrain' ? i === grainIdx : i === selIdx);
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'dot' + (on ? ' is-on' : '');
+      d.title = cfg.text ? cfg.text(v) : String(v) + cfg.unit;
+      d.addEventListener('click', function () {
+        sfx('slider');
+        CONFIG.idx[key] = i;
+        if (key === 'pixelGrain') { CONFIG.pixelGrain = i; } else { CONFIG[key] = v; }
+        if (editable) { CONFIG.customTime[key] = false; }
+        renderSettings();
+        syncLobbySummary();
+      });
+      dots.appendChild(d);
+    });
+
+    if (!editable && key !== 'pixelGrain') {
+      var square = document.createElement('span');
+      square.className = 'dot-slot is-square';
+      dots.appendChild(square);
+      dots.classList.add('has-max');
+    }
+    if (editable) {
+      var slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = 'dot-slot' + (isCustom ? ' is-dot is-on' : ' is-square');
+      slot.title = isCustom ? '自定义时间' : '自定义最大值';
+      slot.addEventListener('click', function () {
+        sfx('slider');
+        CONFIG.customTime[key] = true;
+        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) {
+          CONFIG[key] = 86400;
+        }
+        renderSettings();
+        syncLobbySummary();
+      });
+      dots.appendChild(slot);
+      dots.classList.add('has-max');
+    }
+
+    row.appendChild(head);
+    row.appendChild(dots);
+    return row;
+  }
+
+  function checkRow(key, text) {
+    var label = document.createElement('label');
+    label.className = 'checkline';
+    var span = document.createElement('span');
+    span.textContent = text;
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'sr-only';
+    input.checked = !!CONFIG[key];
+    input.addEventListener('change', function () {
+      CONFIG[key] = input.checked;
+      sfx('click');
+    });
+    var box = document.createElement('i');
+    box.className = 'box';
+    label.appendChild(span);
+    label.appendChild(input);
+    label.appendChild(box);
+    return label;
+  }
+
+  function selectRow(key, text, options) {
+    var line = document.createElement('div');
+    line.className = 'selectline';
+    var span = document.createElement('span');
+    span.textContent = text;
+    var sel = document.createElement('select');
+    options.forEach(function (o) {
+      var opt = document.createElement('option');
+      opt.value = o[0];
+      opt.textContent = o[1];
+      if (String(CONFIG[key]) === o[0]) { opt.selected = true; }
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function () { CONFIG[key] = sel.value; sfx('click'); });
+    line.appendChild(span);
+    line.appendChild(sel);
+    return line;
+  }
+
+  function fxGroup(light) {
+    var wrap = document.createElement('div');
+    wrap.className = 'radio-group';
+    var keys = light ? ['none', 'invisible'] : ['none', 'invisible', 'gravity', 'pixel'];
+    if (keys.indexOf(CONFIG.modifier) === -1) { CONFIG.modifier = 'none'; }
+    keys.forEach(function (k) {
+      var label = document.createElement('label');
+      var span = document.createElement('span');
+      span.textContent = MODIFIERS[k];
+      var input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'modifier';
+      input.className = 'sr-only';
+      input.value = k;
+      input.checked = CONFIG.modifier === k;
+      input.addEventListener('change', function () {
+        CONFIG.modifier = k;
+        sfx('toggle');
+        renderSettings();
+      });
+      var dot = document.createElement('i');
+      dot.className = 'dot';
+      label.appendChild(span);
+      label.appendChild(input);
+      label.appendChild(dot);
+      wrap.appendChild(label);
+    });
+    return wrap;
+  }
+
+  function wordlistBlock() {
+    var wrap = document.createElement('div');
+
+    // 行 1：允许玩家自己出题 + 单选
+    var own = document.createElement('label');
+    own.className = 'radio-line';
+    var ownText = document.createElement('span');
+    ownText.textContent = '允许玩家自己出题';
+    var ownInput = document.createElement('input');
+    ownInput.type = 'radio';
+    ownInput.name = 'wordlistMode';
+    ownInput.className = 'sr-only';
+    ownInput.checked = !!CONFIG.provideOwnWords;
+    ownInput.addEventListener('change', function () {
+      sfx('toggle');
+      CONFIG.provideOwnWords = true;
+      renderSettings();
+      syncLobbySummary();
+    });
+    var ownDot = document.createElement('i');
+    ownDot.className = 'dot' + (CONFIG.provideOwnWords ? ' is-on' : '');
+    own.appendChild(ownText);
+    own.appendChild(ownInput);
+    own.appendChild(ownDot);
+    wrap.appendChild(own);
+
+    // 行 2：词库条 + 单选（自己出题时变灰、未选中）
+    var line = document.createElement('div');
+    line.className = 'wordlist-line';
+
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'wordlist-chip' + (CONFIG.provideOwnWords ? ' is-disabled' : '');
+    var name = document.createElement('span');
+    name.textContent = wordlistLabel(CONFIG.wordlist);
+    var listIcon = document.createElement('img');
+    listIcon.src = 'assets/ui/wordlists-white.png';
+    listIcon.alt = '';
+    chip.appendChild(name);
+    chip.appendChild(listIcon);
+    chip.addEventListener('click', function () {
+      sfx('click');
+      CONFIG.provideOwnWords = false;
+      openWordlistPicker();
+      renderSettings();
+    });
+    line.appendChild(chip);
+
+    var listRadio = document.createElement('label');
+    listRadio.className = 'radio-line radio-line-tight';
+    var listInput = document.createElement('input');
+    listInput.type = 'radio';
+    listInput.name = 'wordlistMode';
+    listInput.className = 'sr-only';
+    listInput.checked = !CONFIG.provideOwnWords;
+    listInput.addEventListener('change', function () {
+      sfx('toggle');
+      CONFIG.provideOwnWords = false;
+      renderSettings();
+      syncLobbySummary();
+    });
+    var listDot = document.createElement('i');
+    listDot.className = 'dot' + (!CONFIG.provideOwnWords ? ' is-on' : '');
+    listRadio.appendChild(listInput);
+    listRadio.appendChild(listDot);
+    line.appendChild(listRadio);
+
+    wrap.appendChild(line);
+    return wrap;
+  }
+
+  function toolsBlock() {
+    var wrap = document.createElement('div');
+    wrap.appendChild(selectRow('brush', '笔刷', BRUSH_OPTIONS));
+    wrap.appendChild(selectRow('color', '颜色', COLOR_OPTIONS));
+    return wrap;
+  }
+
+  function renderItem(item) {
+    if (item === 'fxAll') { return fxGroup(false); }
+    if (item === 'fxLight') { return fxGroup(true); }
+    if (item === 'wordlist') { return wordlistBlock(); }
+    if (item === 'tools') { return toolsBlock(); }
+    if (item === 'fastShow') { return checkRow('fastShow', '加快画作展示环节'); }
+    if (item === 'anonVote') { return checkRow('anonVote', '匿名投票'); }
+    if (item === 'tts') { return checkRow('disableTTS', '禁用文本转语音功能'); }
+    if (item === 'comicTitle') { return checkRow('comicShowTitle', '在第一格漫画之后仍显示标题'); }
+    if (item === 'comicShowAll') { return checkRow('comicShowAll', '始终显示所有已完成的漫画格'); }
+    if (item === 'skipTransitions') { return checkRow('skipTransitions', '跳过过渡动画'); }
+    if (item === 'comicDirection') { return selectRow('comicDirection', '阅览方向', DIRECTION_OPTIONS); }
+    if (SLIDERS[item]) { return srow(item); }
+    return null;
+  }
+
+  function makeBlock(group) {
+    if (!group) { return null; }
+    var sec = document.createElement('section');
+    sec.className = 'block';
+    var h = document.createElement('h3');
+    h.className = 'chip';
+    h.textContent = group.title;
+    sec.appendChild(h);
+    group.items.forEach(function (item) {
+      var el = renderItem(item);
+      if (el) { sec.appendChild(el); }
+    });
+    return sec;
+  }
+
+  function renderSettings() {
+    var grid = $('#settingsGrid');
+    if (!grid) { return; }
+    var schema = MODE_SCHEMAS[CONFIG.mode] || MODE_SCHEMAS.guess;
+    grid.innerHTML = '';
+    [schema.topLeft, schema.topRight, schema.bottomLeft, schema.bottomRight].forEach(function (groups) {
+      if (!groups || !groups.length) { return; }
+      groups.forEach(function (group) {
+        var sec = makeBlock(group);
+        if (sec) { grid.appendChild(sec); }
+      });
+    });
+  }
+
+  function favWordlists() {
+    try { return JSON.parse(localStorage.getItem('dg_wordlist_favs') || '[]') || []; } catch (e) { return []; }
+  }
+
+  function toggleFavWordlist(code) {
+    var favs = favWordlists();
+    var i = favs.indexOf(code);
+    if (i === -1) { favs.push(code); } else { favs.splice(i, 1); }
+    try { localStorage.setItem('dg_wordlist_favs', JSON.stringify(favs)); } catch (e) {}
+    return favs;
+  }
+
+  function wordlistLabel(code) {
+    var w = WORDLISTS[code];
+    return 'default - ' + (w ? w.label : code);
+  }
+
+  function buildWordlistChip() { renderSettings(); }
+
+  /* ------------------------------------------------------------------ 房间页 */
+  var ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  function randomCode() {
+    var out = '';
+    for (var i = 0; i < 4; i++) {
+      out += ROOM_CODE_CHARS.charAt(Math.floor(Math.random() * ROOM_CODE_CHARS.length));
+    }
+    return out.charAt(0) + out.slice(1).toLowerCase();
+  }
+
+  // 照搬 EstimatedTimeSync.cs 的计算公式
+  function chainTurns(players) {
+    var cl = CONFIG.chainCount;
+    if (cl >= 0) { return cl === 0 ? players : players + cl * 2; }
+    return Math.min(players, 16 + cl * 2);
+  }
+
+  function estimateMinutes() {
+    var players = 2;
+    if (window.DG_App && window.DG_App.state && window.DG_App.state.players) {
+      players = window.DG_App.state.players.length;
+    }
+    var R = CONFIG.rounds;
+    var st = CONFIG.drawTime;
+    var sg = CONFIG.guessTime;
+    var secs;
+    if (CONFIG.mode === 'chain') {
+      var T = chainTurns(players);
+      var base = 15 * R;
+      var turns = st * T / 2 + sg * T / 2;
+      secs = (base + turns * R + players * T * (CONFIG.fastShow ? 5 : 15) * R) * 0.8;
+    } else if (CONFIG.mode === 'robot') {
+      secs = R * st + R * players * 10;
+    } else if (CONFIG.mode === 'comic') {
+      secs = 45 + CONFIG.comicPanels * st + players * CONFIG.comicPanels * 9 +
+        players * (10 + CONFIG.comicPanels + 3) + players * CONFIG.comicPickTime + 20;
+    } else if (CONFIG.mode === 'lounge') {
+      secs = 0;
+    } else {
+      secs = R * players * st * 0.75;
+    }
+    var minutes = Math.ceil(secs / 60);
+    return minutes > 0 ? '~' + minutes + ' 分钟' : '—';
+  }
+
+  function saveCustomWords() {
+    try { localStorage.setItem('dg_custom_words', JSON.stringify(CONFIG.customWords)); } catch (e) {}
+  }
+
+  function renderTopicPanel() {
+    var panel = $('#lobbyTopic');
+    if (!panel) { return; }
+    var on = CONFIG.wordlist === 'custom';
+    panel.hidden = !on;
+    var screenEl = $('#screenSetup');
+    if (screenEl) { screenEl.classList.toggle('has-topic', on); }
+    if (!on) { return; }
+    var chips = $('#topicChips');
+    chips.innerHTML = '';
+    CONFIG.customWords.forEach(function (w, i) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'lt-chip';
+      chip.innerHTML = '<span>' + w + '</span><i>✕</i>';
+      chip.title = '移除';
+      chip.addEventListener('click', function () {
+        CONFIG.customWords.splice(i, 1);
+        saveCustomWords();
+        renderTopicPanel();
+        syncLobbySummary();
+      });
+      chips.appendChild(chip);
+    });
+    $('#topicInput').placeholder = CONFIG.customWords.length
+      ? '已添加 ' + CONFIG.customWords.length + ' 个词，继续输入…'
+      : '输入一个词…';
+  }
+
+  function addTopicWord() {
+    var input = $('#topicInput');
+    if (!input) { return; }
+    var v = input.value.trim();
+    if (v.length < 1 || v.length > 24) { return; }
+    if (CONFIG.customWords.indexOf(v) === -1) { CONFIG.customWords.push(v); }
+    input.value = '';
+    saveCustomWords();
+    sfx('submit', { volume: 0.5 });
+    syncLobbySummary();
+  }
+
+  function bindTopic() {
+    if (!$('#topicAdd')) { return; }
+    $('#topicAdd').addEventListener('click', addTopicWord);
+    $('#topicInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); addTopicWord(); }
+    });
+  }
+
+  function renderLobby() {
+    var mode = MODES.filter(function (m) { return m.id === CONFIG.mode; })[0] || MODES[0];
+    var modeIcon = $('#lbModeIcon');
+    var modeName = $('#lbModeName');
+    if (modeIcon) { modeIcon.src = 'assets/ui/' + mode.icon; }
+    if (modeName) { modeName.textContent = mode.name; }
+
+    var count = $('#lbCount');
+    if (count) { count.textContent = mode.players; }
+    if (!CONFIG.roomCode) { CONFIG.roomCode = randomCode(); }
+    var code = $('#lbCode');
+    if (code) { code.textContent = CONFIG.roomCode; }
+    var lock = $('#lockIcon');
+    if (lock) { lock.src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png'; }
+
+    var rows = [
+      ['特殊效果', MODIFIERS[CONFIG.modifier] || '无'],
+      ['绘画时间', CONFIG.drawTime + ' 秒'],
+      [CONFIG.mode === 'comic' ? '漫画格数' : '回合', String(CONFIG.mode === 'comic' ? CONFIG.comicPanels : CONFIG.rounds)],
+      ['预估时长', estimateMinutes()],
+      ['词库列表', CONFIG.wordlist === 'custom' ? '玩家自己出题' : wordlistLabel(CONFIG.wordlist)]
+    ];
+    var dl = $('#lbRows');
+    if (dl) {
+      dl.innerHTML = '';
+      rows.forEach(function (row) {
+        var line = document.createElement('div');
+        line.className = 'lb-row';
+        var key = document.createElement('span');
+        key.textContent = row[0] + '：';
+        line.appendChild(key);
+        if (row[0] === '词库列表') {
+          var chip = document.createElement('span');
+          chip.className = 'lb-wordlist';
+          chip.innerHTML = '<img src="assets/ui/wordlists.png" alt="">' + row[1];
+          line.appendChild(chip);
+        } else {
+          var val = document.createElement('b');
+          val.textContent = row[1];
+          line.appendChild(val);
+        }
+        if (row[0] === '词库列表') {
+          var eye = document.createElement('button');
+          eye.type = 'button';
+          eye.className = 'lb-eye';
+          eye.title = '查看词库';
+          eye.addEventListener('click', function () { sfx('tab'); openWordlistPicker(); });
+          line.appendChild(eye);
+        }
+        dl.appendChild(line);
+      });
+    }
+
+    var log = $('#lobbyLog');
+    if (log && !log.childElementCount) {
+      lobbyLine(mode.name + '房间已创建 · 模式 ' + mode.name + ' · ' + estimateMinutes());
+      lobbyLine('把房间码 ' + CONFIG.roomCode + ' 发给朋友，或者直接开局。');
+    }
+    syncLobbySummary();
+  }
+
+  function buildLobbyQuick() {
+    var board = $('.lobby-board');
+    if (!board || $('#lobbyQuick')) { return; }
+    var row = document.createElement('div');
+    row.className = 'lb-quick';
+    row.id = 'lobbyQuick';
+    ['准备好了吗？', '好画！', '笑死', '换我画', '快开始吧'].forEach(function (text) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.addEventListener('click', function () { sfx('click'); lobbySay(text); });
+      row.appendChild(b);
+    });
+    board.appendChild(row);
+  }
+
+  function lobbyLine(text) {
+    var log = $('#lobbyLog');
+    if (!log) { return; }
+    var line = document.createElement('div');
+    line.className = 'lb-line';
+    line.textContent = text;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function lobbySay(preset) {
+    var input = $('#lobbyChatInput');
+    var text = typeof preset === 'string' ? preset : (input.value || '').trim();
+    if (!text) { return; }
+    input.value = '';
+    var who = '我';
+    if (window.DG_App && window.DG_App.state && window.DG_App.state.players[0]) {
+      who = window.DG_App.state.players[0].name;
+    }
+    var log = $('#lobbyLog');
+    if (!log) { return; }
+    var line = document.createElement('div');
+    line.className = 'lb-line';
+    var b = document.createElement('b');
+    b.textContent = who + '：';
+    line.appendChild(b);
+    line.appendChild(document.createTextNode(text));
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+    sfx('message', { volume: 0.6 });
+  }
+
+  function toast(text) {
+    var tip = document.getElementById('lobbyToast');
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.id = 'lobbyToast';
+      tip.className = 'lobby-toast';
+      document.body.appendChild(tip);
+    }
+    tip.innerHTML = '<i class="tick">✓</i><span>' + text + '</span>';
+    tip.classList.add('is-on');
+    clearTimeout(tip._t);
+    tip._t = setTimeout(function () { tip.classList.remove('is-on'); }, 1600);
+  }
+
+  function copyRoomCode() {
+    var code = CONFIG.roomCode || '';
+    sfx('right');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function () { toast('已添加到剪贴板'); },
+        function () { toast('房间码 ' + code); });
+    } else {
+      toast('房间码 ' + code);
+    }
+  }
+
+  function syncLobbySummary() {
+    var mode = MODES.filter(function (m) { return m.id === CONFIG.mode; })[0] || MODES[0];
+    var wl = CONFIG.wordlist === 'custom'
+      ? '自定义 ' + CONFIG.customWords.length + ' 词'
+      : (WORDLISTS[CONFIG.wordlist] ? WORDLISTS[CONFIG.wordlist].label : CONFIG.wordlist);
+    $('#lobbySummary').textContent = CONFIG.mode === 'comic'
+      ? mode.name + ' · ' + CONFIG.comicPanels + ' 格 · 绘画 ' + CONFIG.drawTime + ' 秒 · ' + wl
+      : mode.name + ' · ' + CONFIG.rounds + ' 回合 · 绘画 ' + CONFIG.drawTime + ' 秒 · 猜 ' + CONFIG.guessTime + ' 秒 · ' + wl;
+    $('#modePill').textContent = mode.name;
+    $('#wordlistInfo').textContent = wl + ' · ' + wordPoolSize() + ' 个词';
+    var hidden = $('#lobbySummary');
+    if (hidden) { hidden.textContent = mode.name + ' · ' + wl; }
+  }
+
+  function wordPoolSize() {
+    if (CONFIG.wordlist === 'custom') { return CONFIG.customWords.length; }
+    return WORDLISTS[CONFIG.wordlist] ? WORDLISTS[CONFIG.wordlist].words.length : 0;
+  }
+
+  /* --------------------------------------------------------------- 创建流程 */
+  function openCreate() {
+    if (window.DG_App && window.DG_App.refreshSetup) { window.DG_App.refreshSetup(); }
+    buildModeStrip();
+    renderSettings();
+    fit();
+    show('screenCreate');
+    inGame(false);
+  }
+
+  function applyConfig() {
+    window.DG_CONFIG = {
+      mode: CONFIG.mode,
+    provideOwnWords: !!CONFIG.provideOwnWords,
+    roomCode: CONFIG.roomCode || (CONFIG.roomCode = randomCode()),
+      rounds: CONFIG.rounds,
+      seconds: CONFIG.drawTime,
+      guessTime: CONFIG.guessTime,
+      wordlist: CONFIG.wordlist,
+      customWords: CONFIG.customWords,
+      modifier: CONFIG.modifier,
+      pixelGrain: [48, 24, 12, 6][CONFIG.pixelGrain],
+      comicPanels: CONFIG.comicPanels,
+      comicPickTime: CONFIG.comicPickTime,
+      comicDirection: CONFIG.comicDirection,
+      fastShow: CONFIG.fastShow,
+      anonVote: CONFIG.anonVote,
+      brush: CONFIG.brush,
+      color: CONFIG.color
+    };
+    renderLobby();
+    show('screenSetup');
+    inGame(false);
+  }
+
+  /* ----------------------------------------------------------------- 画廊 */
+  function savedDrawings() {
+    try { return JSON.parse(localStorage.getItem('dg_drawings') || '[]') || []; } catch (e) { return []; }
+  }
+
+  function openGallery(title) {
+    var items = savedDrawings();
+    if (!items.length) {
+      modal(title, '<p class="empty-note">还没有画作。完成一局后，每回合的画会自动收进这里。</p>');
+      return;
+    }
+    var html = '<div class="gallery-grid">' + items.map(function (it) {
+      return '<div class="gallery-item"><img src="' + it.img + '" alt=""><time>' +
+        new Date(it.t).toLocaleString('zh-CN') + ' · ' + (it.word || '') + '</time></div>';
+    }).join('') + '</div>';
+    modal(title + '（' + items.length + '）', html);
+  }
+
+  /* ------------------------------------------------------------- 其它弹窗 */
+  function openFriendChat(item) {
+    var chat = $('#fpChat');
+    if (!chat) { return; }
+    chat.hidden = false;
+    var msgs = [{ me: false, t: '在吗？来一局？' }];
+    function paint() {
+      chat.innerHTML = '<div class="fpc-head"><button id="fpcBack" type="button">‹</button><b>' + item.n + '</b></div>' +
+        '<div class="fpc-body">' + msgs.map(function (m) {
+          return '<div class="fpc-msg' + (m.me ? ' is-me' : '') + '">' + m.t + '</div>';
+        }).join('') + '</div>' +
+        '<form class="fpc-form" id="fpcForm"><input id="fpcInput" placeholder="发消息…" autocomplete="off"><button type="submit">发送</button></form>';
+      $('#fpcBack').addEventListener('click', function () { chat.hidden = true; });
+      $('#fpcForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var v = $('#fpcInput').value.trim();
+        if (!v) { return; }
+        msgs.push({ me: true, t: v });
+        $('#fpcInput').value = '';
+        paint();
+      });
+    }
+    paint();
+  }
+
+  function openFriends() {
+    var body = $('#fpBody');
+    var online = [];
+    var offline = [
+      { a: AVA[1], n: '雨果' }, { a: AVA[4], n: '小满' }, { a: AVA[7], n: '老周' }
+    ];
+    function row(item, isOnline) {
+      return '<button class="fp-row" type="button" data-friend="' + item.n + '"><img src="' + item.a + '" alt=""><span>' + item.n +
+        '</span><i class="dot' + (isOnline ? '' : ' off') + '"></i></button>';
+    }
+    body.innerHTML =
+      '<div class="fp-group"><div class="fp-group-title">在线（' + online.length + '）</div>' +
+      (online.length ? online.map(function (i) { return row(i, true); }).join('') : '<p class="fp-empty">暂时没有好友在线</p>') +
+      '</div>' +
+      '<div class="fp-group"><div class="fp-group-title">离线（' + offline.length + '）</div>' +
+      offline.map(function (i) { return row(i, false); }).join('') + '</div>';
+    $('#friendsPanel').hidden = false;
+    var chat = $('#fpChat');
+    if (chat) { chat.hidden = true; }
+    $$('.fp-row', body).forEach(function (b) {
+      var name = b.dataset.friend;
+      var src = b.querySelector('img').getAttribute('src');
+      b.addEventListener('click', function () { openFriendChat({ n: name, a: src }); });
+    });
+    sfx('woosh', { volume: 0.6 });
+  }
+
+  function closeFriends() {
+    $('#friendsPanel').hidden = true;
+    sfx('click');
+  }
+
+  function openInvite() {
+    var friends = [
+      { a: AVA[1], n: '雨果' }, { a: AVA[4], n: '小满' }, { a: AVA[7], n: '老周' }
+    ];
+    modal('邀请好友', '<div class="invite-list">' + friends.map(function (f, i) {
+      return '<div class="invite-row"><img src="' + f.a + '" alt=""><b>' + f.n + '</b>' +
+        '<button class="page-btn" type="button" data-invite="' + i + '">邀请</button></div>';
+    }).join('') + '</div>', function (body) {
+      $$('[data-invite]', body).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var f = friends[parseInt(b.dataset.invite, 10)];
+          b.textContent = '已邀请';
+          b.disabled = true;
+          sfx('right');
+          if (typeof lobbyLine === 'function') { lobbyLine('已邀请 ' + f.n + ' 加入房间 ' + (CONFIG.roomCode || '')); }
+        });
+      });
+    });
+  }
+
+  function openActivity() {
+    modal('活动', [
+      '<div class="score-row"><img src="' + AVA[3] + '" alt=""><span>冬季创作祭</span><span class="pts">进行中</span></div>',
+      '<div class="score-row"><img src="' + AVA[6] + '" alt=""><span>本周主题词库：食物</span><span class="pts">4 天</span></div>',
+      '<div class="score-row"><img src="' + AVA[9] + '" alt=""><span>排行榜重置</span><span class="pts">周日</span></div>'
+    ].join(''));
+  }
+
+  function openGameSettings() {
+    var st = window.DG_Sound ? window.DG_Sound.state : { sound: true, music: true, volume: 0.8 };
+    modal('设置', [
+      '<div class="selectline"><span>音效</span><select id="optSound"><option value="1">开</option><option value="0">关</option></select></div>',
+      '<div class="selectline"><span>音乐</span><select id="optMusic"><option value="1">开</option><option value="0">关</option></select></div>',
+      '<div class="selectline"><span>音量</span><input id="optVolume" type="range" min="0" max="100" step="5" style="width:240px;accent-color:#3fa9f5"></div>',
+      '<div class="selectline"><span>试听</span><button class="ghost" id="testSfx" type="button">播放界面音</button></div>',
+      '<div class="selectline"><span>语言</span><select><option>简体中文</option><option>繁體中文</option><option>English</option></select></div>',
+      '<div class="selectline"><span>显示帧率</span><select><option>关</option><option>开</option></select></div>',
+      '<p class="empty-note" style="margin-top:10px">音效与背景音乐来自游戏原版 AudioClip（26 个音效 + 菜单循环曲）。语言 / 帧率仅为界面还原。</p>'
+    ].join(''), function () {
+      var s = $('#optSound');
+      var m = $('#optMusic');
+      var v = $('#optVolume');
+      s.value = st.sound ? '1' : '0';
+      m.value = st.music ? '1' : '0';
+      v.value = String(Math.round(st.volume * 100));
+      s.addEventListener('change', function () {
+        if (window.DG_Sound) { window.DG_Sound.setSound(s.value === '1'); }
+        sfx('click');
+      });
+      m.addEventListener('change', function () {
+        if (window.DG_Sound) { window.DG_Sound.setMusic(m.value === '1'); }
+        sfx('click');
+      });
+      v.addEventListener('input', function () {
+        if (window.DG_Sound) { window.DG_Sound.setVolume(v.value / 100); }
+      });
+      v.addEventListener('change', function () { sfx('right'); });
+      $('#testSfx').addEventListener('click', function () { sfx('right'); });
+    });
+  }
+
+  function openProfile() {
+    var grid = '<div class="picker-grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">' +
+      AVA.map(function (a) { return '<button class="picker-item" data-ava="' + a + '" style="text-align:center"><img src="' + a + '" style="width:56px;height:56px;border-radius:50%"></button>'; }).join('') + '</div>';
+    modal('个人资料', grid, function (body) {
+      $$('[data-ava]', body).forEach(function (b) {
+        b.addEventListener('click', function () {
+          $('.profile-chip img').src = b.dataset.ava;
+          closeModal();
+        });
+      });
+    });
+  }
+
+  function openCredits() {
+    modal('制作团队', [
+      '<p><b>你画我猜 / Draw &amp; Guess</b> — Acureus</p>',
+      '<p class="empty-note">本网页版由反编译产物重建：素材、词库、界面文案均来自 Steam 版游戏文件，' +
+      '代码为同机静态分析与重写。仅供个人学习研究。</p>',
+      '<p class="empty-note">素材版权归 Acureus 所有。</p>'
+    ].join(''));
+  }
+
+  function openJoin() {
+    modal('加入游戏', [
+      '<p class="empty-note">输入房间码（网页版没有联机，输入任意码即可进入本机房间）。</p>',
+      '<input id="joinCode" maxlength="8" placeholder="房间码" style="width:100%;padding:12px 14px;border-radius:12px;border:2px solid #ddd;font:inherit;text-transform:uppercase;letter-spacing:3px;">'
+    ].join(''), function () {
+      $('#joinCode').focus();
+    });
+    var btn = document.createElement('button');
+    btn.className = 'primary';
+    btn.style.marginTop = '12px';
+    btn.textContent = '加入';
+    btn.addEventListener('click', function () {
+      var code = ($('#joinCode').value || '').trim().toUpperCase() || 'LOCAL';
+      closeModal();
+      syncLobbySummary();
+      show('screenSetup');
+      $('#lobbySummary').textContent = '已加入房间 ' + code + ' · ' + $('#lobbySummary').textContent;
+    });
+    $('#modalBody').appendChild(btn);
+  }
+
+  function openExit() {
+    modal('退出游戏', '<p>确定要退出到桌面吗？</p>', null);
+    var btn = document.createElement('button');
+    btn.className = 'primary';
+    btn.style.marginTop = '12px';
+    btn.textContent = '确认退出';
+    btn.addEventListener('click', function () {
+      closeModal();
+      var veil = document.createElement('div');
+      veil.style.cssText = 'position:fixed;inset:0;z-index:99;background:#0d0c0b;color:#e8e2d6;display:grid;place-items:center;font:700 20px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;text-align:center;';
+      veil.innerHTML = '<div><div style="font-size:34px;margin-bottom:10px">已退出</div>' +
+        '<div style="font-weight:500;opacity:.75">网页版无法关闭窗口，请直接关掉标签页。</div>' +
+        '<button id="veilBack" style="margin-top:22px;padding:12px 26px;border:none;border-radius:12px;background:#f0616b;color:#fff;font:inherit;cursor:pointer">回到主菜单</button></div>';
+      document.body.appendChild(veil);
+      veil.querySelector('#veilBack').addEventListener('click', function () {
+        veil.remove();
+        show('screenMenu');
+      });
+    });
+    $('#modalBody').appendChild(btn);
+  }
+
+  function bindLounge() {
+    if ($('#tabLounge')) {
+      $('#tabLounge').addEventListener('click', function () {
+        CONFIG.mode = 'lounge';
+        window.DG_CONFIG = window.DG_CONFIG || {};
+        window.DG_CONFIG.mode = 'lounge';
+        window.DG_CONFIG.rounds = 1;
+        sfx('right');
+        if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
+        inGame(true);
+        $('#screenSetup').hidden = true;
+        $('#startBtn').click();
+      });
+    }
+    if ($('#ltRoom')) {
+      $('#ltRoom').addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+        var app = document.getElementById('app');
+        if (app) { app.classList.remove('is-lounge'); }
+        CONFIG.mode = 'guess';
+        renderLobby();
+        show('screenSetup');
+        inGame(false);
+      });
+    }
+    if ($('#ltBack')) {
+      $('#ltBack').addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+        var appEl = document.getElementById('app');
+        if (appEl) { appEl.classList.remove('is-lounge'); }
+        CONFIG.mode = 'guess';
+        renderLobby();
+        show('screenSetup');
+        inGame(false);
+      });
+    }
+    if ($('#ltLeave')) {
+      $('#ltLeave').addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+        show('screenSetup');
+        inGame(false);
+      });
+    }
+    if ($('#ltLock')) {
+      $('#ltLock').addEventListener('click', function () {
+        CONFIG.locked = !CONFIG.locked;
+        sfx('toggle');
+        $('#ltLock img').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png';
+      });
+    }
+    if ($('#ltCode')) {
+      $('#ltCode').addEventListener('click', copyRoomCode);
+    }
+    if ($('#loungeChatBtn')) {
+      $('#loungeChatBtn').addEventListener('click', function () {
+        var chat = $('.hud-chat');
+        if (chat) { chat.classList.toggle('is-open'); }
+        sfx('tab', { volume: 0.5 });
+      });
+    }
+    if ($('#loungeUndo')) {
+      $('#loungeUndo').addEventListener('click', function () { $('#undoBtn').click(); });
+    }
+    if ($('#loungeClear')) {
+      $('#loungeClear').addEventListener('click', function () { $('#clearBtn').click(); });
+    }
+  }
+
+  /* ------------------------------------------------------------------ 绑定 */
+  function bind() {
+    $$('[data-menu]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var action = btn.dataset.menu;
+        sfx(action === 'exit' ? 'toggle' : 'click');
+        if (action === 'create') { openCreate(); }
+        else if (action === 'join') { openJoin(); }
+        else if (action === 'gallery' && window.DG_Gallery) { window.DG_Gallery.open('gallery'); }
+        else if (action === 'collection' && window.DG_Collection) { window.DG_Collection.open(); }
+        else if (action === 'gallery') { openGallery('画廊'); }
+        else if (action === 'collection') { openGallery('收藏簿'); }
+        else if (action === 'artbook' && window.DG_Artbook) { window.DG_Artbook.open(); }
+        else if (action === 'artbook') { openGallery('佳作簿'); }
+        else if (action === 'wordlists') { openWordlistPicker(); }
+        else if (action === 'rank' && window.DG_Pages && window.DG_Pages.rank) { window.DG_Pages.rank(); }
+        else if (action === 'friends') { openFriends(); }
+        else if (action === 'activity' && window.DG_Pages) { window.DG_Pages.activity(); }
+        else if (action === 'activity') { openActivity(); }
+        else if (action === 'settings' && window.DG_Pages) { window.DG_Pages.settings(); }
+        else if (action === 'settings') { openGameSettings(); }
+        else if (action === 'profile' && window.DG_Pages && window.DG_Pages.profile) { window.DG_Pages.profile(); }
+        else if (action === 'profile') { openProfile(); }
+        else if (action === 'credits') { openCredits(); }
+        else if (action === 'exit') { openExit(); }
+      });
+    });
+
+    $('#modalClose').addEventListener('click', function () { sfx('click'); closeModal(); });
+    if ($('#fpClose')) { $('#fpClose').addEventListener('click', closeFriends); }
+    if ($('#inviteBtn')) { $('#inviteBtn').addEventListener('click', openInvite); }
+    if ($('#fpAdd')) {
+      $('#fpAdd').addEventListener('click', function () {
+        sfx('click');
+        modal('添加好友', '<p class="empty-note">网页版没有联机服务，这里只还原界面：真实好友系统在游戏里走 PlayFab。</p>');
+      });
+    }
+    $('#modal').addEventListener('click', function (ev) { if (ev.target === $('#modal')) { closeModal(); } });
+
+    $('#createConfirm').addEventListener('click', function () { sfx('right'); applyConfig(); });
+    $('#createCancel').addEventListener('click', function () { sfx('click'); show('screenMenu'); });
+    $('#floaterOpts').addEventListener('click', function () { openGameSettings(); });
+    $('#floaterHelp').addEventListener('click', function () {
+      modal('玩法说明', '<p>接龙：每人画上一张的猜词，传给下一位继续猜。<br>竞猜：一人画，其他人抢答。<br>本网页版以「竞猜」规则运行，其余模式界面已还原。</p>');
+    });
+
+
+
+
+    if ($('#lobbyBack')) {
+      $('#lobbyBack').addEventListener('click', function () { sfx('click'); show('screenMenu'); inGame(false); });
+    }
+    if ($('#leaveBtn')) {
+      $('#leaveBtn').addEventListener('click', function () { sfx('click'); show('screenMenu'); inGame(false); });
+    }
+    if ($('#lockBtn')) {
+      $('#lockBtn').addEventListener('click', function () {
+        CONFIG.locked = !CONFIG.locked;
+        sfx('toggle');
+        $('#lockIcon').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png';
+        lobbyLine(CONFIG.locked ? '房间已上锁，只有房间码能加入' : '房间已解锁');
+      });
+    }
+    if ($('#lbCodeBtn')) {
+      $('#lbCodeBtn').addEventListener('click', copyRoomCode);
+    }
+    if ($('#tabRoom')) {
+      $('#tabRoom').addEventListener('click', function () {
+        if (CONFIG.mode === 'lounge') { CONFIG.mode = 'guess'; }
+        $('#tabRoom').classList.add('is-on');
+        $('#tabLounge').classList.remove('is-on');
+        sfx('tab');
+        renderLobby();
+      });
+    }
+    if ($('#tabLounge')) {
+      $('#tabLounge').addEventListener('click', function () {
+        CONFIG.mode = 'lounge';
+        $('#tabLounge').classList.add('is-on');
+        $('#tabRoom').classList.remove('is-on');
+        sfx('tab');
+        renderLobby();
+      });
+    }
+    if ($('#lobbyChatForm')) {
+      $('#lobbyChatForm').addEventListener('submit', function (ev) { ev.preventDefault(); lobbySay(); });
+    }
+    if ($('#lobbyReady')) {
+      $('#lobbyReady').addEventListener('click', function () {
+        sfx('right');
+        inGame(true);
+        $('#screenSetup').hidden = true;
+        $('#startBtn').click();
+      });
+    }
+    $('#startBtn').addEventListener('click', function () {
+      // app.js 的 startGame 会自己弹出交接词卡，这里只收起大厅
+      sfx('right');
+      if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
+      inGame(true);
+      $('#screenSetup').hidden = true;
+    });
+    $('#backToMenuBtn').addEventListener('click', function () {
+      show('screenMenu');
+      inGame(false);
+    });
+    $('#toMenuBtn').addEventListener('click', function () {
+      sfx('click');
+      if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+      show('screenMenu');
+      inGame(false);
+    });
+    $('#soundBtn').addEventListener('click', function () {
+      if (!window.DG_Sound) { return; }
+      var on = window.DG_Sound.toggleMute();
+      $('#soundIcon').src = on ? 'assets/ui/mute-off.png' : 'assets/ui/mute-on.png';
+      $('#soundBtn').title = on ? '音效：开' : '音效：关';
+    });
+    $('#backSetupBtn').addEventListener('click', function () {
+      show('screenSetup');
+      inGame(false);
+    });
+    if ($('#endingMenuBtn')) {
+      $('#endingMenuBtn').addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+        show('screenMenu');
+        inGame(false);
+      });
+    }
+
+    document.addEventListener('mouseover', function (ev) {
+      var hit = ev.target && ev.target.closest ? ev.target.closest('button, .dot, .picker-item, .mode-card') : null;
+      if (hit && window.DG_Sound) { window.DG_Sound.hover(); }
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        if (!$('#modal').hidden) { closeModal(); return; }
+        if (!$('#screenCreate').hidden) { show('screenMenu'); }
+      }
+    });
+
+    window.addEventListener('resize', fit);
+  }
+
+  /* -------------------------------------------------------------------- 启动 */
+  window.DG_Menu = {
+    openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }
+  };
+
+  fit();
+  bind();
+  bindTopic();
+  bindLounge();
+  syncLobbySummary();
+  show('screenMenu');
+  if (window.DG_Sound) { window.DG_Sound.music(); }
+  window.DG_MENU = { openCreate: openCreate, openGallery: openGallery, config: CONFIG };
+})();

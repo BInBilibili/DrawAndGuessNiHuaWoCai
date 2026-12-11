@@ -1,0 +1,2101 @@
+/* 你画我猜 · 网页版
+ * 纯静态：双击 index.html 即可玩（素材与词库均来自 Steam 版反编译产物）
+ */
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  function sfx(name, opts) { if (window.DG_Sound) { window.DG_Sound.play(name, opts); } }
+  var DATA = window.DG_WORDS || { words: [], titles: [] };
+  var WORDS = (DATA.words || []).slice();
+
+  var AVATARS = [
+    'avt_al4n_basic_head', 'avt_azrael_basic_head', 'avt_gustav_basic_head',
+    'avt_hachi_basic_head', 'avt_inx_basic_head', 'avt_lucian_basic_head',
+    'avt_lyndel_basic_head', 'avt_marina_basic_head', 'avt_mei_basic_head',
+    'avt_metissa_basic_head', 'avt_theo_basic_head', 'avt_tomoko_basic_head'
+  ].map(function (n) { return 'assets/avatars/' + n + '.png'; });
+
+  // 皮肤页选中的角色会换成对局里玩家1的头像
+  // 称号：按徽章进度给一个（原版称号是成就/任务奖励）
+  function myStats() {
+    try { return JSON.parse(localStorage.getItem('dg_play_stats') || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  function myTitle() {
+    var st = myStats();
+    var games = st.games || 0;
+    if (games >= 15) { return '常客'; }
+    if (games >= 5) { return '老手'; }
+    if (games >= 1) { return '初来乍到'; }
+    return '新人';
+  }
+
+  function myFrameLevel() {
+    var st = myStats();
+    return 1 + Math.floor((st.games || 0) / 3);
+  }
+
+  function selectedSkinAvatar() {
+    var skin = '';
+    try {
+      var st = JSON.parse(localStorage.getItem('dg_skins') || '{}') || {};
+      skin = st.current || '';
+    } catch (e) { skin = ''; }
+    if (!skin) { return ''; }
+    var name = String(skin).replace(/^full-/, '');
+    var idx = AVATARS.indexOf('assets/avatars/avt_' + name + '_basic_head.png');
+    return idx === -1 ? '' : AVATARS[idx];
+  }
+
+  var COLORS = ['#232323', '#ffffff', '#e74c3c', '#f39c12', '#f1c40f', '#2ecc71',
+    '#16a085', '#3498db', '#7c5cbf', '#e84393', '#8b5e34', '#95a5a6'];
+
+  var S = {
+    players: [],
+    rounds: 5,
+    seconds: 80,
+    round: 0,
+    drawer: 0,
+    word: '',
+    revealed: [],
+    hints: 0,
+    skips: 1,
+    deadline: 0,
+    total: 80,
+    tick: null,
+    running: false,
+    recent: [],
+    peekTimer: null
+  };
+
+  /* ------------------------------------------------------------------ canvas */
+  var canvas = $('#board');
+  var ctx = canvas.getContext('2d', { willReadFrequently: true });
+  var tool = 'brush';
+  var color = COLORS[0];
+  var weight = 10;
+  var drawing = false;
+  var lastPt = null;
+  var undoStack = [];
+  var UNDO_MAX = 8;
+
+  function fitCanvas() {
+    var rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) { return; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var w = Math.round(rect.width * dpr);
+    var h = Math.round(rect.height * dpr);
+    if (w === canvas.width && h === canvas.height) { return; }
+
+    var keep = null;
+    if (canvas.width > 1 && canvas.height > 1) {
+      keep = document.createElement('canvas');
+      keep.width = canvas.width;
+      keep.height = canvas.height;
+      keep.getContext('2d').drawImage(canvas, 0, 0);
+    }
+    canvas.width = w;
+    canvas.height = h;
+    ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (keep) { ctx.drawImage(keep, 0, 0, keep.width, keep.height, 0, 0, w, h); }
+    undoStack = [];
+  }
+
+  function scaleFactor() {
+    var rect = canvas.getBoundingClientRect();
+    return rect.width > 0 ? canvas.width / rect.width : 1;
+  }
+
+  function pushUndo() {
+    try {
+      undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      if (undoStack.length > UNDO_MAX) { undoStack.shift(); }
+    } catch (e) { /* canvas too big for the browser: undo silently disabled */ }
+  }
+
+  function undo() {
+    var shot = undoStack.pop();
+    if (!shot) { return; }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.putImageData(shot, 0, 0);
+  }
+
+  function clearBoard() {
+    pushUndo();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function pointOf(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var x = (ev.clientX - rect.left) * canvas.width / rect.width;
+    var y = (ev.clientY - rect.top) * canvas.height / rect.height;
+    if (S.grid > 1) {              // 像素艺术：坐标吸附到网格
+      x = Math.round(x / S.grid) * S.grid;
+      y = Math.round(y / S.grid) * S.grid;
+    }
+    return { x: x, y: y };
+  }
+
+  // 商店里买的墨水：给笔迹加光晕（原版 Ink 会改绘制表现）
+  var INK_STYLES = {
+    '金色墨': { glow: 'rgba(242, 176, 30, .9)', blur: 16 },
+    '霓虹墨': { glow: 'rgba(63, 169, 245, .95)', blur: 20 },
+    '樱花墨': { glow: 'rgba(240, 98, 146, .85)', blur: 14 },
+    '翡翠墨': { glow: 'rgba(46, 204, 113, .85)', blur: 14 }
+  };
+
+  function currentInk() {
+    try {
+      var w = JSON.parse(localStorage.getItem('dg_wallet') || '{}') || {};
+      return w.inkSelected || '';
+    } catch (e) { return ''; }
+  }
+
+  function applyStrokeStyle() {
+    var k = scaleFactor();
+    ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1, weight * k);
+    var ink = tool === 'eraser' ? null : INK_STYLES[currentInk()];
+    if (ink) {
+      ctx.shadowColor = ink.glow;
+      ctx.shadowBlur = ink.blur * k;
+    } else {
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = 'transparent';
+    }
+  }
+
+  function stamp(pt) {
+    applyStrokeStyle();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function hexToRgb(hex) {
+    var m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    if (!m) { return [35, 35, 35]; }
+    return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+  }
+
+  function floodFill(pt) {
+    var w = canvas.width;
+    var h = canvas.height;
+    var sx = Math.floor(pt.x);
+    var sy = Math.floor(pt.y);
+    if (sx < 0 || sy < 0 || sx >= w || sy >= h) { return; }
+
+    var img = ctx.getImageData(0, 0, w, h);
+    var d = img.data;
+    var start = (sy * w + sx) * 4;
+    var tr = d[start], tg = d[start + 1], tb = d[start + 2], ta = d[start + 3];
+    var fill = hexToRgb(color);
+    var tol = 42;
+
+    function same(i) {
+      return Math.abs(d[i] - tr) <= tol && Math.abs(d[i + 1] - tg) <= tol &&
+        Math.abs(d[i + 2] - tb) <= tol && Math.abs(d[i + 3] - ta) <= tol;
+    }
+    if (same(start) && tr === fill[0] && tg === fill[1] && tb === fill[2] && ta === 255) { return; }
+
+    var stack = [[sx, sy]];
+    while (stack.length) {
+      var p = stack.pop();
+      var x = p[0], y = p[1];
+      var row = y * w;
+      if (x < 0 || y < 0 || x >= w || y >= h) { continue; }
+      var i = (row + x) * 4;
+      if (!same(i)) { continue; }
+
+      var left = x, right = x;
+      while (left > 0 && same((row + left - 1) * 4)) { left--; }
+      while (right < w - 1 && same((row + right + 1) * 4)) { right++; }
+
+      for (var cx = left; cx <= right; cx++) {
+        var ci = (row + cx) * 4;
+        d[ci] = fill[0]; d[ci + 1] = fill[1]; d[ci + 2] = fill[2]; d[ci + 3] = 255;
+      }
+      for (var nx = left; nx <= right; nx++) {
+        if (y > 0) { var up = ((y - 1) * w + nx) * 4; if (same(up)) { stack.push([nx, y - 1]); } }
+        if (y < h - 1) { var dn = ((y + 1) * w + nx) * 4; if (same(dn)) { stack.push([nx, y + 1]); } }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function setTool(next) {
+    tool = next;
+    Array.prototype.forEach.call(document.querySelectorAll('.tool[data-tool]'), function (btn) {
+      btn.classList.toggle('is-active', btn.dataset.tool === next);
+    });
+  }
+
+  /* ------------------------------------------------------------------- timer */
+  function clockEl() { return $('.hud') || $('.clock-wrap'); }
+
+  function startTimer() {
+    stopTimer();
+    S.lastTick = 0;
+    S.total = S.seconds;
+    S.deadline = performance.now() + S.seconds * 1000;
+    paintTimer();
+    S.tick = setInterval(paintTimer, 100);
+  }
+
+  function stopTimer() {
+    if (S.tick) { clearInterval(S.tick); S.tick = null; }
+  }
+
+  function paintTimer() {
+    var left = Math.max(0, S.deadline - performance.now()) / 1000;
+    $('#clock').textContent = Math.ceil(left);
+    $('#clockBar').style.width = Math.max(0, Math.min(100, left / S.total * 100)) + '%';
+    var clockBox = clockEl();
+    if (clockBox) { clockBox.classList.toggle('is-low', left <= 15); }
+    var secs = Math.ceil(left);
+    if (secs > 0 && secs <= 5 && secs !== S.lastTick) {
+      S.lastTick = secs;
+      sfx(secs % 2 ? 'tick-high' : 'tick-low', { volume: 0.6 });
+    }
+    if (left <= 0) { endRound(false, null); }
+  }
+
+  /* -------------------------------------------------------------- game state */
+  function playerName(i) { return S.players[i] ? S.players[i].name : ''; }
+
+  function makePlayer(i) {
+    var skinAvatar = i === 0 ? selectedSkinAvatar() : '';
+    return { name: '玩家' + (i + 1), avatar: skinAvatar || AVATARS[i % AVATARS.length], score: 0 };
+  }
+
+  function fullAvatarFor(avatar) {
+    var map = {
+      'avt_al4n_basic_head': 'full-al4n', 'avt_azrael_basic_head': 'full-azrael',
+      'avt_gustav_basic_head': 'full-gustav', 'avt_hachi_basic_head': 'full-hachi',
+      'avt_inx_basic_head': 'full-inx', 'avt_lucian_basic_head': 'full-lucian',
+      'avt_lyndel_basic_head': 'full-lyndel', 'avt_marina_basic_head': 'full-marina',
+      'avt_mei_basic_head': 'full-mei', 'avt_metissa_basic_head': 'full-metissa',
+      'avt_theo_basic_head': 'full-theo', 'avt_tomoko_basic_head': 'full-tomoko'
+    };
+    var key = String(avatar || '').split('/').pop().replace('.png', '');
+    return 'assets/ui/' + (map[key] || 'full-al4n') + '.png';
+  }
+
+  function openReport(idx) {
+    var target = S.players[idx];
+    var reasons = ['不当昵称或头像', '消极游戏 / 挂机', '作弊或第三方工具', '其他问题'];
+    var box = document.createElement('div');
+    box.className = 'skin-detail';
+    box.id = 'reportBox';
+    box.innerHTML = '<div class="sd-card report-card">' +
+      '<b>举报 ' + target.name + '</b>' +
+      reasons.map(function (r, i) {
+        return '<label class="report-opt"><input type="radio" name="reportReason" value="' + i + '">' + r + '</label>';
+      }).join('') +
+      '<div class="report-foot"><button class="sd-use" type="button" id="reportSend">提交举报</button>' +
+      '<button class="page-btn" type="button" id="reportCancel">取消</button></div></div>';
+    document.body.appendChild(box);
+    $('#reportCancel').addEventListener('click', function () { box.remove(); });
+    $('#reportSend').addEventListener('click', function () {
+      sfx('right');
+      box.remove();
+      log('sys', null, '已提交对 ' + target.name + ' 的举报，感谢反馈');
+    });
+  }
+
+  function openTileMenu(idx) {
+    var old = document.getElementById('tileMenu');
+    if (old) { old.remove(); }
+    var menu = document.createElement('div');
+    menu.id = 'tileMenu';
+    menu.className = 'tile-menu';
+    var target = S.players[idx];
+    menu.innerHTML = '<b>' + target.name + '</b>' +
+      '<button type="button" data-act="host">转让房主</button>' +
+      '<button type="button" data-act="kick">踢出房间</button>' +
+      '<button type="button" data-act="report">举报玩家</button>';
+    document.body.appendChild(menu);
+    var rect = document.querySelectorAll('.player-tile')[idx].getBoundingClientRect();
+    menu.style.left = Math.min(window.innerWidth - 220, rect.left + rect.width / 2 - 100) + 'px';
+    menu.style.top = (rect.top + rect.height / 2) + 'px';
+    menu.addEventListener('click', function (ev) {
+      var act = ev.target.dataset && ev.target.dataset.act;
+      if (!act) { return; }
+      if (act === 'host') {
+        var p = S.players.splice(idx, 1)[0];
+        S.players.unshift(p);
+        log('sys', null, p.name + ' 成为新房主');
+      } else if (act === 'report') {
+        menu.remove();
+        openReport(idx);
+        return;
+      } else if (act === 'kick') {
+        if (S.players.length <= 2) { log('sys', null, '至少保留 2 名玩家'); menu.remove(); return; }
+        var gone = S.players.splice(idx, 1)[0];
+        S.drawer = Math.min(S.drawer, S.players.length - 1);
+        log('sys', null, gone.name + ' 被移出房间');
+      }
+      sfx('click');
+      menu.remove();
+      renderPlayerSetup();
+    });
+    setTimeout(function () {
+      document.addEventListener('click', function close(e) {
+        if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', close); }
+      });
+    }, 0);
+  }
+
+  function renderPlayerSetup() {
+    var box = $('#playerSetup');
+    box.innerHTML = '';
+    S.players.forEach(function (p, i) {
+      var tile = document.createElement('div');
+      tile.className = 'player-tile' + (i === 0 ? ' is-host' : '');
+
+      var art = document.createElement('div');
+      art.className = 'pt-art';
+      var img = document.createElement('img');
+      img.src = fullAvatarFor(p.avatar);
+      img.alt = '角色';
+      img.title = '点击换角色';
+      img.addEventListener('click', function () {
+        var idx = AVATARS.indexOf(p.avatar);
+        p.avatar = AVATARS[(idx + 1) % AVATARS.length];
+        img.src = fullAvatarFor(p.avatar);
+      });
+      art.appendChild(img);
+      tile.appendChild(art);
+
+      if (i === 0) {
+        var crown = document.createElement('span');
+        crown.className = 'pt-crown';
+        crown.innerHTML = '<img src="assets/ui/host-crown.png" alt="房主">';
+        tile.appendChild(crown);
+      }
+
+      if (i === 0) {
+        var frame = document.createElement('span');
+        frame.className = 'pt-frame lv-' + Math.min(5, myFrameLevel());
+        tile.appendChild(frame);
+        var title = document.createElement('span');
+        title.className = 'pt-title';
+        title.textContent = myTitle();
+        tile.appendChild(title);
+      }
+
+      var input = document.createElement('input');
+      input.className = 'pt-name';
+      input.value = p.name;
+      input.maxLength = 8;
+      input.setAttribute('aria-label', '玩家' + (i + 1) + '名字');
+      input.addEventListener('input', function () {
+        p.name = input.value.trim() || ('玩家' + (i + 1));
+      });
+      tile.appendChild(input);
+
+      if (i > 0) {
+        var more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'pt-more';
+        more.textContent = '⋯';
+        more.title = '房主操作';
+        more.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          openTileMenu(i);
+        });
+        tile.appendChild(more);
+      }
+      box.appendChild(tile);
+    });
+
+    var minSlots = Math.max(4, S.players.length);
+    for (var k = S.players.length; k < minSlots; k++) {
+      var empty = document.createElement('button');
+      empty.type = 'button';
+      empty.className = 'player-tile is-empty';
+      empty.textContent = '+';
+      empty.title = '加一位玩家';
+      empty.addEventListener('click', function () { $('#addPlayer').click(); });
+      box.appendChild(empty);
+    }
+
+    $('#removePlayer').disabled = S.players.length <= 2;
+    $('#addPlayer').disabled = S.players.length >= 8;
+  }
+
+  function renderHud() {
+    var bar = $('#playersBar');
+    bar.innerHTML = '';
+    S.players.forEach(function (p, i) {
+      var chip = document.createElement('div');
+      chip.className = 'score-chip' + (i === S.drawer ? ' is-turn' : '');
+      var img = document.createElement('img');
+      img.src = p.avatar;
+      img.alt = '';
+      var name = document.createElement('em');
+      name.textContent = p.name;
+      name.style.fontStyle = 'normal';
+      if (i === 0) {
+        var ttl = document.createElement('small');
+        ttl.className = 'chip-title';
+        ttl.textContent = myTitle();
+        chip.appendChild(ttl);
+      }
+      var pts = document.createElement('span');
+      pts.textContent = p.score;
+      chip.appendChild(img);
+      chip.appendChild(name);
+      chip.appendChild(pts);
+      var isGuessMode = S.mode === 'guess' || S.mode === 'battle';
+      if (S.running && isGuessMode) {
+        var poss = document.createElement('i');
+        poss.className = 'possible-points';
+        var idx = S.players.indexOf(p);
+        var isDrawer = idx === S.drawer;
+        var done = (S.correct || []).indexOf(idx) !== -1;
+        poss.textContent = isDrawer ? '可 +' + callerPossible() : (done ? '已猜中' : '可 +' + guesserPossible());
+        chip.appendChild(poss);
+      }
+      bar.appendChild(chip);
+    });
+    var drawer = S.players[S.drawer];
+    if (drawer) {
+      $('#drawerFace').src = drawer.avatar;
+      $('#drawerName').textContent = drawer.name;
+    }
+    $('#roundNow').textContent = Math.max(1, S.round);
+    $('#roundTotal').textContent = S.rounds;
+  }
+
+  function renderGuesserSelect() {
+    var sel = $('#guesserSel');
+    sel.innerHTML = '';
+    S.players.forEach(function (p, i) {
+      if (i === S.drawer || S.out.indexOf(i) !== -1) { return; }
+      var opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    });
+    if (sel.options.length) {
+      sel.selectedIndex = 0;
+    }
+  }
+
+  function log(kind, player, text) {
+    var box = $('#chatlog');
+    var row = document.createElement('div');
+    row.className = 'msg ' + kind;
+    if (player) {
+      var img = document.createElement('img');
+      img.src = player.avatar;
+      img.alt = '';
+      row.appendChild(img);
+    }
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    if (kind === 'emote' && player) {
+      var eimg = document.createElement('img');
+      eimg.className = 'emote-img';
+      eimg.src = text;
+      eimg.alt = '表情';
+      bubble.appendChild(eimg);
+    } else if (player) {
+      var who = document.createElement('b');
+      who.textContent = player.name;
+      bubble.appendChild(who);
+      bubble.appendChild(document.createTextNode(text));
+    } else {
+      bubble.textContent = text;
+    }
+    row.appendChild(bubble);
+    box.appendChild(row);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function resetLog() { $('#chatlog').innerHTML = ''; }
+
+  function masked() {
+    return S.word.split('').map(function (ch, i) {
+      return S.revealed[i] ? ch : '＿';
+    }).join('');
+  }
+
+  function pickWord() {
+    if (!WORDS.length) { return '苹果'; }
+    for (var tries = 0; tries < 60; tries++) {
+      var w = WORDS[Math.floor(Math.random() * WORDS.length)];
+      if (S.recent.indexOf(w) === -1) {
+        S.recent.push(w);
+        if (S.recent.length > 40) { S.recent.shift(); }
+        return w;
+      }
+    }
+    return WORDS[Math.floor(Math.random() * WORDS.length)];
+  }
+
+  function lockBoard(locked) {
+    $('#boardLock').hidden = !locked;
+    canvas.style.cursor = locked ? 'default' : 'crosshair';
+    S.boardLocked = locked;
+  }
+
+  function setInputEnabled(on) {
+    $('#guessInput').disabled = !on;
+    $('#guessBtn').disabled = !on;
+    $('#guesserSel').disabled = !on;
+    $('#peekBtn').disabled = !on;
+    $('#hintBtn').disabled = !on;
+    $('#skipBtn').disabled = !on;
+  }
+
+  function normalize(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[\s\u3000]/g, '')
+      .replace(/[\p{P}\p{S}]/gu, '');
+  }
+
+  function matches(guess, word) {
+    var g = normalize(guess);
+    var w = normalize(word);
+    if (!g) { return false; }
+    if (g === w) { return true; }
+    if (g.length >= 2 && w.indexOf(g) !== -1) { return true; }
+    return false;
+  }
+
+  /* ------------------------------------------------------------------- rounds */
+  var MODES = {
+    guess: { name: '竞猜', players: '2 - 16' },
+    chain: { name: '接龙', players: '4 - 16' },
+    comic: { name: '漫画', players: '2 - 16' },
+    robot: { name: '机器眼', players: '1 - 16' },
+    lounge: { name: '茶绘', players: '1 - 16' },
+    battle: { name: '大逃杀', players: '1 - 16' }
+  };
+  var ROBOT = { name: '机器眼', avatar: 'assets/ui/mode-robot.png', score: 0, bot: true };
+
+  function modeName() { return (MODES[S.mode] || MODES.guess).name; }
+  function activePlayers() {
+    return S.players.filter(function (p, i) { return S.out.indexOf(i) === -1; });
+  }
+
+  function startGame() {
+    S.totals = { strokes: 0, correct: 0, best: null };
+    var codeEl = document.getElementById('hudCode');
+    if (codeEl) { codeEl.textContent = (window.DG_CONFIG && window.DG_CONFIG.roomCode) || 'ABCD'; }
+    var countEl = document.getElementById('hudCount');
+    if (countEl) { countEl.textContent = S.players.length + '/' + (S.maxPlayers || 16); }
+    var skinA = selectedSkinAvatar();
+    if (skinA && S.players[0]) { S.players[0].avatar = skinA; }
+    var cfg = window.DG_CONFIG || {};
+    S.mode = MODES[cfg.mode] ? cfg.mode : 'guess';
+    S.rounds = cfg.rounds || parseInt($('#rounds').value, 10) || 5;
+    S.seconds = cfg.seconds || parseInt($('#seconds').value, 10) || 80;
+    S.modifier = cfg.modifier || 'none';
+    S.grid = cfg.modifier === 'pixel' ? (cfg.pixelGrain || 24) : 0;
+    useWordPool(cfg);
+
+    // 各模式的回合数由模式规则决定
+    if (S.mode === 'comic') { S.rounds = cfg.comicPanels || S.players.length; }
+    if (S.mode === 'chain') { S.rounds = S.players.length * 2; }
+    if (S.mode === 'battle') { S.rounds = Math.max(2, S.players.length - 1); }
+    S.mlDrawings = [];
+    S.mlIdx = 0;
+    if (S.mode === 'lounge') { S.rounds = 1; }
+
+    S.players.forEach(function (p) { p.score = 0; });
+    S.recent = [];
+    S.panels = [];
+    S.chain = [];
+    S.votes = {};
+    S.voteOrder = [];
+    S.out = [];
+    S.round = 1;
+    S.drawer = 0;
+    S.phase = 'draw';
+    S.stats = S.players.map(function () { return { messages: 0, correct: 0, fastest: null, strokes: 0, draws: 0, eraser: 0, undos: 0, clears: 0, colors: {}, guesses: 0, exclaims: 0, dots: 0 }; });
+    S.correct = [];
+    S.peekWord = false;
+    S.wordChoices = [];
+    ROBOT.score = 0;
+
+    $('#app').setAttribute('aria-hidden', 'false');
+    $('#app').classList.toggle('is-lounge', S.mode === 'lounge');
+    $('#screenSetup').hidden = true;
+    resetLog();
+    renderHud();
+    prepareRound();
+    log('sys', null, '游戏模式：' + modeName());
+    if (S.modifier === 'invisible') { log('sys', null, '特殊效果：隐形 —— 笔迹会慢慢淡去，画快一点'); }
+    if (S.modifier === 'gravity') { log('sys', null, '特殊效果：重力（原作效果，本机预览未实装）'); }
+  }
+
+  function useWordPool(cfg) {
+    if (cfg.wordlist === 'custom' && cfg.customWords && cfg.customWords.length > 2) {
+      WORDS = cfg.customWords.slice();
+      return;
+    }
+    if (cfg.wordlist && window.DG_WORDLISTS && window.DG_WORDLISTS[cfg.wordlist]) {
+      WORDS = window.DG_WORDLISTS[cfg.wordlist].words.slice();
+    }
+  }
+
+  function resetRoundUi() {
+    S.running = false;
+    stopTimer();
+    stopFade();
+    stopRobot();
+    setInputEnabled(false);
+    lockBoard(true);
+    $('#screenRoundEnd').hidden = true;
+    $('#screenFinal').hidden = true;
+    $('#guessForm').hidden = false;
+    renderHud();
+  }
+
+  function prepareRound() {
+    S.hints = 0;
+    S.correct = [];
+    S.peekWord = false;
+    S.skips = 1;
+    clearBoard();
+    resetRoundUi();
+    if (S.mode === 'robot') { return prepareML(); }
+    if (S.mode === 'lounge') { return prepareLounge(); }
+    if (S.mode === 'comic') { return prepareComic(); }
+    if (S.mode === 'chain') { return prepareChain(); }
+    return prepareGuess();
+  }
+
+  /* ------------------------------------------------- 竞猜：选词 / 计分 / 提示 */
+  function guesserCount() {
+    return S.players.filter(function (p, i) { return i !== S.drawer; }).length;
+  }
+
+  function currentTimeBonus() {
+    if (!S.deadline) { return 0; }
+    var remain = Math.max(0, (S.deadline - performance.now()) / 1000);
+    var elapsed = Math.max(0, (S.total || 0) - remain);
+    return Math.max(0, 6 - Math.floor(elapsed / 10));
+  }
+
+  // SyncRoundManager.CurrentScoreGuesser
+  function guesserPossible() {
+    var done = (S.correct || []).length;
+    return Math.max(1, guesserCount() - done + 1 + currentTimeBonus());
+  }
+
+  // SyncRoundManager.CurrentScoreCaller
+  function callerPossible() {
+    var done = (S.correct || []).length;
+    return done > 0 ? 3 + done : 0;
+  }
+
+  // 提示 = ReduceGuessTimerInState：剩余 > 15 秒就砍到 10 秒
+  function cutGuessTimer() {
+    var remain = Math.max(0, (S.deadline - performance.now()) / 1000);
+    if (remain > 15) {
+      S.deadline = performance.now() + 10000;
+      S.total = Math.max(S.total || 0, 10);
+      log('sys', null, '有玩家猜中，剩余时间缩短到 10 秒');
+    }
+  }
+
+  function maskedWord() {
+    var n = (S.correct || []).length;
+    var out = '';
+    var k = 0;
+    String(S.word || '').split('').forEach(function (ch) {
+      if (ch === ' ') { out += ' '; return; }
+      out += k < n ? ch : '＿';
+      k += 1;
+    });
+    return out || '＿＿＿';
+  }
+
+  function showOwnWordInput(onDone) {
+    $('#wordPickRound').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 回合 · ' + modeName();
+    $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（2–12 字），其他人看不到。';
+    var box = $('#wordPickChoices');
+    box.innerHTML = '<div class="own-word">' +
+      '<input id="ownWordInput" maxlength="12" placeholder="输入一个词…" autocomplete="off">' +
+      '<button id="ownWordGo" type="button">用这个词</button></div>';
+    fitPick();
+    $('#screenWordPick').hidden = false;
+    sfx('paper', { volume: 0.6 });
+    var go = function () {
+      var v = ($('#ownWordInput').value || '').trim();
+      if (v.length < 2) { sfx('wrong', { volume: 0.5 }); return; }
+      $('#screenWordPick').hidden = true;
+      onDone(v);
+    };
+    $('#ownWordGo').addEventListener('click', go);
+    $('#ownWordInput').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); go(); }
+    });
+    $('#ownWordInput').focus();
+  }
+
+  function showWordPicker(onPick) {
+    S.pickCallback = onPick || null;
+    var words = [];
+    var guard = 0;
+    while (words.length < 3 && guard < 60) {
+      var w = pickWord();
+      if (w && words.indexOf(w) === -1) { words.push(w); }
+      guard += 1;
+    }
+    S.wordChoices = words;
+    var box = $('#wordPickChoices');
+    box.innerHTML = '';
+    words.forEach(function (w) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wordpick-btn';
+      b.textContent = w;
+      b.addEventListener('click', function () { chooseWord(w); });
+      box.appendChild(b);
+    });
+    $('#wordPickSub').textContent = S.players[S.drawer].name + '，从下面 3 个词里选一个来画。';
+    $('#wordPickRound').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 回合 · ' + modeName();
+    fitPick();
+    $('#screenWordPick').hidden = false;
+    sfx('paper', { volume: 0.6 });
+  }
+
+  function chooseWord(w) {
+    S.word = w;
+    S.correct = [];
+    S.revealed = w.split('').map(function () { return false; });
+    $('#screenWordPick').hidden = true;
+    S.handoverDone = true;
+    var cb = S.pickCallback;
+    S.pickCallback = null;
+    if (cb) { cb(w); return; }
+    // 竞猜：选完词直接进入作画
+    renderWordCard();
+    beginDrawing();
+    log('sys', null, '画手选了词（' + w.length + ' 字）');
+  }
+
+  function fitPick() {
+    var stage = document.getElementById('wordPickStage');
+    if (!stage) { return; }
+    var s = Math.min(window.innerWidth / 1100, window.innerHeight / 620);
+    stage.style.setProperty('--pick-scale', s);
+  }
+
+  /* ---------------------------------------------------------------- 竞猜/机器眼/大逃杀 */
+  function prepareGuess() {
+    S.phase = 'pick';
+    S.word = '';
+    S.correct = [];
+    S.revealed = [];
+    renderWordCard();
+    $('#screenHandover').hidden = true;
+    if (window.DG_CONFIG && window.DG_CONFIG.provideOwnWords) {
+      showOwnWordInput(function (w) {
+        S.word = w;
+        S.correct = [];
+        renderWordCard();
+        beginDrawing();
+      });
+      return;
+    }
+    showWordPicker();
+  }
+
+  function renderWordCard() {
+    var value = $('#wordValue');
+    if (value) {
+      if (!S.word) {
+        value.textContent = '•••';
+      } else if (S.peekWord) {
+        value.textContent = S.word;
+      } else {
+        value.textContent = (S.mode === 'guess' || S.mode === 'robot' || S.mode === 'battle')
+          ? maskedWord()
+          : S.word;
+      }
+    }
+    var hintLeft = $('#hintLeft');
+    var skipLeft = $('#skipLeft');
+    if (hintLeft) { hintLeft.textContent = String(Math.max(0, 3 - (S.hints || 0))); }
+    if (skipLeft) { skipLeft.textContent = String(S.skips || 0); }
+    $('#hintBtn').disabled = !S.running || (S.hints || 0) >= 3 || !S.word;
+    $('#skipBtn').disabled = !S.running || (S.skips || 0) <= 0 || !S.word;
+    $('#peekBtn').disabled = !S.running || !S.word;
+  }
+
+  /* ---------------------------------------------------------------- 漫画 */
+  function chainFallbackDraw() {
+    S.phase = 'chain-draw';
+    renderWordCard();
+    clearBoard();
+    $('#guessForm').hidden = true;
+    $('#wordValue').textContent = S.word;
+    $('#revealWord').textContent = S.word;
+    $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 步 · 接龙（作画）';
+    $('#handoverSub').textContent = S.players[S.drawer].name + ' 要把「' + S.word + '」画出来。';
+    $('#beginBtn').textContent = '开始画';
+    $('#screenHandover').hidden = false;
+    sfx('paper', { volume: 0.6 });
+  }
+
+  function prepareComic() {
+    S.phase = 'panel';
+    S.word = pickWord();
+    S.revealed = [];
+    renderWordCard();
+    $('#wordValue').textContent = S.word;
+    $('#wordValue').classList.remove('is-hidden');
+    $('#revealWord').textContent = S.word;
+    $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 格 · 漫画';
+    $('#handoverSub').textContent = S.players[S.drawer].name + ' 画第 ' + S.round +
+      ' 格，话题「' + S.word + '」。画完这格换下一位。';
+    $('#beginBtn').textContent = '开始这一格';
+    $('#screenHandover').hidden = false;
+    sfx('paper', { volume: 0.6 });
+  }
+
+  /* ---------------------------------------------------------------- 接龙 */
+  function prepareChain() {
+    var idx = S.round - 1;
+    var actor = S.players[idx % S.players.length];
+    S.drawer = idx % S.players.length;
+    S.phase = idx % 2 === 0 ? 'chain-draw' : 'chain-describe';
+    S.word = S.phase === 'chain-draw'
+      ? (idx === 0 ? pickWord() : (S.chain[idx - 1] ? S.chain[idx - 1].value : pickWord()))
+      : '';
+    if (idx === 0) { S.chainWord = S.word; S.chainStarter = S.drawer; }
+
+    if (S.phase === 'chain-draw' && idx === 0) {
+      $('#screenHandover').hidden = true;
+      if (window.DG_CONFIG && window.DG_CONFIG.provideOwnWords) {
+        showOwnWordInput(function (w) {
+          S.word = w;
+          S.chainWord = w;
+          S.chainStarter = S.drawer;
+          chainFallbackDraw();
+        });
+        return;
+      }
+      showWordPicker(function (w) {
+        S.word = w;
+        S.chainWord = w;
+        S.chainStarter = S.drawer;
+        chainFallbackDraw();
+      });
+      return;
+    }
+    if (S.phase === 'chain-draw') {
+      clearBoard();
+      $('#guessForm').hidden = true;
+      $('#wordValue').textContent = S.word;
+      $('#revealWord').textContent = S.word;
+      $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 步 · 接龙（作画）';
+      $('#handoverSub').textContent = actor.name + ' 要把「' + S.word + '」画出来。';
+      $('#beginBtn').textContent = '开始画';
+    } else {
+      // 描绘上一张画：把上一格的画面放回画布
+      var prev = S.chain[idx - 1];
+      if (prev && prev.img) { drawImageUrl(prev.img); }
+      $('#guessForm').hidden = false;
+      $('#wordValue').textContent = '？';
+      $('#wordValue').classList.add('is-hidden');
+      $('#revealWord').textContent = '？';
+      $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 步 · 接龙（猜词）';
+      $('#handoverSub').textContent = actor.name + ' 看这张画，写下你觉得画的是什么。';
+      $('#beginBtn').textContent = '我想好了';
+    }
+    renderWordCard();
+    $('#screenHandover').hidden = false;
+    sfx('paper', { volume: 0.6 });
+  }
+
+  /* ---------------------------------------------------------------- 茶绘 */
+  function prepareLounge() {
+    S.phase = 'free';
+    S.word = '';
+    clearBoard();
+    renderWordCard();
+    $('#wordValue').textContent = '自由画布';
+    $('#wordValue').classList.remove('is-hidden');
+    $('#handoverTitle').textContent = '茶绘 · 自由画布';
+    $('#handoverSub').textContent = '没有词、没有倒计时、不计分。大家一起画，随时可以结束。';
+    $('#revealWord').textContent = '☕';
+    $('#beginBtn').textContent = '进入画布';
+    $('#guessForm').hidden = true;
+    $('#skipBtn').textContent = '结束茶绘';
+    $('#screenHandover').hidden = false;
+    sfx('paper', { volume: 0.6 });
+  }
+
+  /* --------------------------------------------------------------- 表情 / 快捷语 */
+  var EMOTES = [
+    ['em-thumb', '👍'], ['em-praise', '👏'], ['em-like', '❤'],
+    ['em-star', '⭐'], ['em-sparks', '✨'], ['em-confetti', '🎉'],
+    ['em-skull', '💀'], ['em-sad', '😞']
+  ];
+  var PHRASES = ['画得好！', '猜到了吗？', '再快一点', '换我画', '笑死', '稳住'];
+
+  function buildEmotePanel() {
+    var panel = $('#emotePanel');
+    if (!panel) { return; }
+    panel.innerHTML = '';
+    var grid = document.createElement('div');
+    grid.className = 'emote-grid';
+    EMOTES.forEach(function (e) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emote-item';
+      b.title = '发表情';
+      b.innerHTML = '<img src="assets/ui/' + e[0] + '.png" alt="">';
+      b.addEventListener('click', function () {
+        sendEmote('assets/ui/' + e[0] + '.png');
+      });
+      grid.appendChild(b);
+    });
+    panel.appendChild(grid);
+    var quick = document.createElement('div');
+    quick.className = 'emote-quick';
+    PHRASES.forEach(function (p) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emote-say';
+      b.textContent = p;
+      b.addEventListener('click', function () {
+        var who = chatPlayer();
+        if (who) { log('bad', who, p); }
+        sfx('message', { volume: 0.6 });
+        hideEmotePanel();
+      });
+      quick.appendChild(b);
+    });
+    panel.appendChild(quick);
+  }
+
+  function chatPlayer() {
+    var idx = parseInt($('#guesserSel').value, 10);
+    return S.players[idx] || S.players[(S.drawer + 1) % S.players.length] || S.players[0];
+  }
+
+  function bumpEmote() {
+    try {
+      var st = JSON.parse(localStorage.getItem('dg_play_stats') || '{}') || {};
+      st.emotes = (st.emotes || 0) + 1;
+      localStorage.setItem('dg_play_stats', JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  function sendEmote(src) {
+    bumpEmote();
+    var who = chatPlayer();
+    if (who) { log('emote', who, src); }
+    sfx('blip', { volume: 0.6 });
+    hideEmotePanel();
+  }
+
+  function toggleEmotePanel() {
+    var panel = $('#emotePanel');
+    if (!panel) { return; }
+    if (panel.hidden) {
+      buildEmotePanel();
+      panel.hidden = false;
+      sfx('tab', { volume: 0.5 });
+    } else {
+      hideEmotePanel();
+    }
+  }
+
+  function hideEmotePanel() {
+    var panel = $('#emotePanel');
+    if (panel) { panel.hidden = true; }
+  }
+
+  /* ---------------------------------------------------------------- 开始一回合 */
+  function beginDrawing() {
+    $('#screenHandover').hidden = true;
+    S.running = true;
+    renderWordCard();
+    if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].draws += 1; }
+    sfx('receive-word');
+
+    if (S.mode === 'lounge') {
+      lockBoard(false);
+      setInputEnabled(false);
+      renderLoungeControls();
+      log('sys', null, '茶绘开始，随便画');
+      return;
+    }
+
+    if (S.mode === 'chain') {
+      if (S.phase === 'chain-describe') {
+        lockBoard(true);
+        setInputEnabled(true);
+        $('#guesserSel').disabled = true;
+        $('#guessInput').placeholder = '写下你看到的词…';
+        $('#guessInput').focus();
+        log('sys', null, '轮到 ' + S.players[S.drawer].name + ' 猜上一张画');
+        return;
+      }
+      lockBoard(false);
+      setInputEnabled(false);
+      startTimer();
+      $('#skipBtn').textContent = '画完了';
+      $('#skipBtn').disabled = false;
+      log('sys', null, '接龙第 ' + S.round + ' 步：' + S.players[S.drawer].name + ' 作画');
+      return;
+    }
+
+    if (S.mode === 'comic') {
+      lockBoard(false);
+      setInputEnabled(false);
+      startTimer();
+      $('#skipBtn').textContent = '画完这一格';
+      $('#skipBtn').disabled = false;
+      log('sys', null, '第 ' + S.round + ' 格：' + S.players[S.drawer].name + ' 作画 · 话题「' + S.word + '」');
+      return;
+    }
+
+    // 竞猜 / 机器眼 / 大逃杀
+    lockBoard(false);
+    setInputEnabled(true);
+    renderGuesserSelect();
+    startTimer();
+    if (S.modifier === 'invisible') { startFade(); }
+    if (S.mode === 'robot') { startRobot(); }
+    $('#skipBtn').textContent = '换词 ' + S.skips;
+    sfx('countdown', { volume: 0.5 });
+    log('sys', null, '第 ' + S.round + ' 回合开始 · ' + S.players[S.drawer].name + ' 作画（' + S.seconds + ' 秒）');
+    $('#guessInput').focus();
+  }
+
+  function renderLoungeControls() {
+    $('#hintBtn').disabled = true;
+    $('#peekBtn').disabled = true;
+    $('#skipBtn').disabled = false;
+    $('#skipBtn').textContent = '结束茶绘';
+  }
+
+  /* 机器眼：定时在聊天里猜 */
+  function startRobot() {
+    stopRobot();
+    S.robotTicks = 0;
+    S.robot = setInterval(function () {
+      if (!S.running) { return; }
+      S.robotTicks += 1;
+      var pool = WORDS;
+      var guess = pool[Math.floor(Math.random() * pool.length)];
+      var hit = matches(guess, S.word) || S.robotTicks > 6 && Math.random() < 0.25;
+      if (hit) { guess = S.word; }
+      log('bad', ROBOT, '机器眼：是「' + guess + '」吗？');
+      sfx('blip', { volume: 0.35 });
+      if (hit) { endRobotWin(); }
+    }, 6500);
+  }
+
+  function stopRobot() {
+    if (S.robot) { clearInterval(S.robot); S.robot = null; }
+  }
+
+  function endRobotWin() {
+    if (!S.running) { return; }
+    S.running = false;
+    stopTimer();
+    stopRobot();
+    rememberDrawing();
+    lockBoard(true);
+    setInputEnabled(false);
+    $('#wordValue').classList.remove('is-hidden');
+    log('bad', null, '机器眼猜中了：' + S.word);
+    sfx('wrong');
+    showRoundEnd({
+      title: '机器眼赢了',
+      detail: '答案是「' + S.word + '」，这次被识图机器人抢先了。',
+      word: S.word,
+      rows: S.players
+    });
+  }
+
+  /* 隐形效果：画布整体缓慢擦除 */
+  function startFade() {
+    stopFade();
+    S.fade = setInterval(function () {
+      if (!S.running) { return; }
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0,0,0,0.055)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+    }, 400);
+  }
+
+  function stopFade() {
+    if (S.fade) { clearInterval(S.fade); S.fade = null; }
+  }
+
+  function rememberDrawing() {
+    try {
+      var items = JSON.parse(localStorage.getItem('dg_drawings') || '[]') || [];
+      items.unshift({ t: Date.now(), word: S.word || '茶绘', img: canvas.toDataURL('image/jpeg', 0.55) });
+      localStorage.setItem('dg_drawings', JSON.stringify(items.slice(0, 12)));
+    } catch (e) { /* 隐私模式或配额不足：忽略 */ }
+  }
+
+  function drawImageUrl(url) {
+    var img = new Image();
+    img.onload = function () {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var k = Math.min(canvas.width / img.width, canvas.height / img.height);
+      var w = img.width * k;
+      var h = img.height * k;
+      ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    };
+    img.src = url;
+  }
+
+  /* ---------------------------------------------------------------- 回合结束 */
+  function endRound(won, guesser) {
+    if (!S.running) { return; }
+
+    if (S.mode === 'comic') { finishPanel(); return; }
+    if (S.mode === 'robot' && S.phase === 'ml-draw') { finishMLDraw(); return; }
+    if (S.mode === 'chain' && S.phase === 'chain-draw') { finishChainDraw(); return; }
+    if (S.mode === 'guess' || S.mode === 'robot' || S.mode === 'battle') {
+      finishGuessTurn(!!won, guesser);
+      return;
+    }
+
+    S.running = false;
+    stopTimer();
+    stopFade();
+    stopRobot();
+    rememberDrawing();
+    setInputEnabled(false);
+    lockBoard(true);
+    $('#wordValue').classList.remove('is-hidden');
+
+    var drawer = S.players[S.drawer];
+    var gained = 0;
+    if (won && guesser) {
+      gained = S.hints > 0 ? 1 : 2;
+      guesser.score += gained;
+      drawer.score += 1;
+      var gIdx = S.players.indexOf(guesser);
+      var gSt = gIdx >= 0 && S.stats ? S.stats[gIdx] : null;
+      if (gSt) {
+        gSt.correct += 1;
+        var elapsed = (S.total - Math.max(0, (S.deadline - performance.now()) / 1000)) * 1000;
+        if (gSt.fastest === null || elapsed < gSt.fastest) { gSt.fastest = elapsed; }
+      }
+      log('good', null, '🎉 ' + guesser.name + ' 猜对了：' + S.word);
+      sfx('correct');
+      sfx('victory', { volume: 0.75 });
+      $('#roundEndTitle').textContent = '猜对了！';
+      $('#roundEndDetail').textContent = guesser.name + ' +' + gained + ' 分，' +
+        drawer.name + '（画手） +1 分' + (S.hints ? '（用了 ' + S.hints + ' 次提示，得分减半）' : '');
+    } else {
+      log('bad', null, '⏰ 时间到，答案是：' + S.word);
+      sfx('loss');
+      $('#roundEndTitle').textContent = '时间到！';
+      $('#roundEndDetail').textContent = '没有人猜出来。答案是「' + S.word + '」，' + drawer.name + ' 下次加油。';
+    }
+
+    if (S.mode === 'battle') { eliminateLowest(); }
+
+    showRoundEnd({ word: S.word, rows: S.players });
+  }
+
+  /* ------------------------------------------------------------ 机器眼（ML） */
+  // MLRoundManager.GetScoreChange：预测正确才给分，按置信度 3/2/1，难题 +1
+  function mlScoreChange(predictionIdx, confidence, actualIdx, difficult) {
+    var bonus = difficult ? 1 : 0;
+    if (predictionIdx !== actualIdx) { return 0; }
+    if (confidence > 0.9) { return 3 + bonus; }
+    if (confidence > 0.6) { return 2 + bonus; }
+    return 1 + bonus;
+  }
+
+  function prepareML() {
+    if (!S.mlDrawings) { S.mlDrawings = []; S.mlIdx = 0; }
+    if (S.mlIdx >= S.players.length) { return finishMLRound(); }
+    S.drawer = S.mlIdx;
+    S.phase = 'ml-pick';
+    S.word = '';
+    S.correct = [];
+    renderWordCard();
+    renderHud();
+    $('#screenHandover').hidden = true;
+    showWordPicker(function (w) {
+      S.word = w;
+      S.mlChoice = S.wordChoices.indexOf(w);
+      S.phase = 'ml-draw';
+      renderWordCard();
+      beginMLDraw();
+    });
+  }
+
+  function beginMLDraw() {
+    $('#screenWordPick').hidden = true;
+    S.running = true;
+    lockBoard(false);
+    setInputEnabled(false);
+    clearBoard();
+    startTimer();
+    if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].draws += 1; }
+    renderWordCard();
+    $('#skipBtn').textContent = '画完了';
+    $('#skipBtn').disabled = false;
+    sfx('countdown', { volume: 0.5 });
+    log('sys', null, S.players[S.drawer].name + ' 选好了词，开始作画（机器眼会识别）');
+  }
+
+  function finishMLDraw() {
+    if (!S.running) { return; }
+    S.running = false;
+    stopTimer();
+    lockBoard(true);
+    $('#skipBtn').disabled = true;
+    var shot = snapshotCanvas();
+    S.mlDrawings.push({
+      by: S.drawer,
+      word: S.word,
+      img: shot,
+      difficult: S.mlChoice === 2,
+      strokes: (S.stats && S.stats[S.drawer] ? S.stats[S.drawer].strokes : 0)
+    });
+    sfx('paper');
+    S.mlIdx += 1;
+    resetRoundUi();
+    prepareML();
+  }
+
+  function finishMLRound() {
+    // 用笔画数近似"置信度"：画得越充分，机器人越自信
+    var rows = S.players.map(function (p, i) {
+      var d = (S.mlDrawings || []).filter(function (x) { return x.by === i; })[0];
+      var confidence = d ? Math.min(0.97, 0.35 + d.strokes / 60) : 0.4;
+      var hit = d && Math.random() < (0.35 + confidence * 0.5);
+      var predictionIdx = d ? (hit ? S.wordChoices.indexOf(d.word) : Math.floor(Math.random() * 3)) : 0;
+      var actualIdx = d ? S.wordChoices.indexOf(d.word) : 0;
+      var gained = d ? mlScoreChange(predictionIdx, confidence, actualIdx, d.difficult) : 0;
+      p.score += gained;
+      return {
+        player: p,
+        word: d ? d.word : '—',
+        prediction: hit && d ? d.word : (S.wordChoices || [])[predictionIdx] || '？',
+        confidence: confidence,
+        gained: gained,
+        img: d ? d.img : ''
+      };
+    });
+    showRoundEnd({
+      title: '机器眼识别结果',
+      detail: '按 MLRoundManager.GetScoreChange：置信度 >0.9 得 3 分、>0.6 得 2 分、其余 1 分，难题 +1。',
+      word: '—',
+      rows: S.players
+    });
+    var table = $('#roundEndScores');
+    table.innerHTML = '';
+    rows.forEach(function (r) {
+      var card = document.createElement('div');
+      card.className = 'ml-row';
+      card.innerHTML = '<img src="' + r.player.avatar + '" alt="">' +
+        '<b>' + r.player.name + '</b>' +
+        '<span>词：' + r.word + '</span>' +
+        '<span>识别：' + r.prediction + ' · 置信度 ' + Math.round(r.confidence * 100) + '%</span>' +
+        '<em>+' + r.gained + '</em>';
+      table.appendChild(card);
+    });
+    $('#nextRoundBtn').hidden = false;
+    $('#nextRoundBtn').textContent = (S.round >= S.rounds) ? '看最终结算' : '下一回合';
+    sfx('levelup', { volume: 0.6 });
+  }
+
+  function finishGuessTurn(allCorrect, lastGuesser) {
+    S.running = false;
+    stopTimer();
+    stopFade();
+    stopRobot();
+    rememberDrawing();
+    setInputEnabled(false);
+    lockBoard(true);
+    S.peekWord = false;
+    renderWordCard();
+
+    var drawer = S.players[S.drawer];
+    var gained = callerPossible();
+    var title;
+    var detail;
+
+    if (allCorrect) {
+      if (gained > 0) { drawer.score += gained; }
+      title = '全部猜中！';
+      detail = '画手 ' + drawer.name + ' +' + gained + ' 分（3 + 已猜中人数）';
+      log('good', null, '🎉 本回合结束：' + drawer.name + ' +' + gained + ' 分');
+      sfx('victory', { volume: 0.75 });
+    } else if (lastGuesser) {
+      title = '猜对了！';
+      detail = lastGuesser.name + ' 猜中，回合结束。';
+    } else {
+      title = '时间到！';
+      detail = '没人猜出来，答案是「' + (S.word || '—') + '」，画手本回合 0 分。';
+      log('bad', null, '⏰ 时间到，答案是：' + (S.word || '—'));
+      sfx('loss');
+    }
+
+    showRoundEnd({
+      title: title,
+      detail: detail,
+      word: S.word || '—',
+      rows: S.players
+    });
+    if (S.mode === 'battle') { eliminateLowest(); showRoundEnd({ title: title, detail: detail, word: S.word || '—', rows: S.players }); }
+  }
+
+  function showRoundEnd(opts) {
+    $('#roundEndWord').textContent = opts.word || '—';
+    if (opts.title) { $('#roundEndTitle').textContent = opts.title; }
+    if (opts.detail) { $('#roundEndDetail').textContent = opts.detail; }
+    var table = $('#roundEndScores');
+    table.innerHTML = '';
+    var rows = opts.rows || S.players;
+    rows.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (p) {
+      table.appendChild(scoreRow(p));
+    });
+    var last = S.round >= S.rounds;
+    $('#nextRoundBtn').textContent = last ? '看最终结算' : '下一步';
+    $('#screenRoundEnd').hidden = false;
+    renderHud();
+  }
+
+  function scoreRow(p) {
+    var row = document.createElement('div');
+    row.className = 'score-row';
+    var img = document.createElement('img');
+    img.src = p.avatar;
+    img.alt = '';
+    var name = document.createElement('span');
+    name.textContent = p.name;
+    var pts = document.createElement('span');
+    pts.className = 'pts';
+    pts.textContent = p.score + ' 分';
+    row.appendChild(img);
+    row.appendChild(name);
+    row.appendChild(pts);
+    return row;
+  }
+
+  /* 大逃杀：淘汰分最低的人 */
+  function eliminateLowest() {
+    var alive = S.players.map(function (p, i) { return { p: p, i: i }; })
+      .filter(function (o) { return S.out.indexOf(o.i) === -1; });
+    if (alive.length <= 2) { return; }
+    alive.sort(function (a, b) { return a.p.score - b.p.score; });
+    var victim = alive[0];
+    S.out.push(victim.i);
+    log('sys', null, '💀 ' + victim.p.name + ' 被淘汰（' + victim.p.score + ' 分）');
+    sfx('loss', { volume: 0.7 });
+  }
+
+  /* 漫画：结束当前格 */
+  function snapshotCanvas() {
+    var tmp = document.createElement('canvas');
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    var c = tmp.getContext('2d');
+    c.fillStyle = '#fffdf6';
+    c.fillRect(0, 0, tmp.width, tmp.height);
+    c.drawImage(canvas, 0, 0);
+    return tmp.toDataURL('image/jpeg', 0.62);
+  }
+
+  function finishPanel() {
+    S.running = false;
+    stopTimer();
+    lockBoard(true);
+    var shot = snapshotCanvas();
+    S.panels.push({ img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
+    sfx('paper');
+    log('sys', null, '第 ' + S.round + ' 格完成（' + S.players[S.drawer].name + '）');
+    if (S.round >= S.rounds) { return startComicConvention(); }
+    S.round += 1;
+    S.drawer = (S.drawer + 1) % S.players.length;
+    clearBoard();
+    resetRoundUi();
+    prepareComic();
+  }
+
+  /* 漫画：投票 */
+  /* ------------------------------------------------ 漫画：购买（Convention） */
+  // ComicRoundManager.StartConventionPhase：数量 <5 可买 1 本、<6 可买 2 本、否则 3 本
+  function maxPurchasableFor(numAvailable) {
+    if (numAvailable < 5) { return 1; }
+    if (numAvailable < 6) { return 2; }
+    return 3;
+  }
+
+  function startComicConvention() {
+    S.phase = 'convention';
+    var count = S.panels.length;
+    if (count === 0) { finishGame(); return; }
+    if (count < 3) {
+      // 少于 3 本时跳过展览会，每人 +100
+      S.players.forEach(function (p) { p.score += 100; });
+      showRoundEnd({
+        title: '作品太少，跳过展览会',
+        detail: '只有 ' + count + ' 格漫画，原版规则给每人 +100 分。',
+        word: '—',
+        rows: S.players
+      });
+      $('#nextRoundBtn').hidden = false;
+      $('#nextRoundBtn').textContent = '看最终结算';
+      return;
+    }
+    S.buyIdx = 0;
+    S.buyLimit = maxPurchasableFor(count);
+    S.purchases = S.players.map(function () { return []; });
+    renderComicConvention();
+  }
+
+  function renderComicConvention() {
+    var buyer = S.players[S.buyIdx];
+    var left = S.buyLimit - S.purchases[S.buyIdx].length;
+    $('#roundEndTitle').textContent = '展览会 · ' + buyer.name + ' 选购（还可买 ' + left + ' 本）';
+    $('#roundEndDetail').textContent =
+      '每本：作者 +75 分。每人最多 ' + S.buyLimit + ' 本（按原版：作品 <5 本买 1、<6 买 2、否则 3）。';
+    $('#roundEndWord').textContent = '漫画展览会';
+
+    var table = $('#roundEndScores');
+    table.innerHTML = '';
+    var grid = document.createElement('div');
+    grid.className = 'comic-grid';
+    S.panels.forEach(function (panel, i) {
+      var bought = S.purchases[S.buyIdx].indexOf(i) !== -1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'comic-cell' + (bought ? ' is-bought' : '');
+      b.innerHTML = '<img src="' + panel.img + '" alt=""><small>' + panel.by + ' · ' + panel.topic +
+        (bought ? ' · 已购买' : '') + '</small>';
+      b.addEventListener('click', function () {
+        if (S.purchases[S.buyIdx].indexOf(i) !== -1) { return; }
+        if (S.purchases[S.buyIdx].length >= S.buyLimit) { return; }
+        buyComic(i);
+      });
+      grid.appendChild(b);
+    });
+    table.appendChild(grid);
+    $('#nextRoundBtn').hidden = true;
+    $('#screenRoundEnd').hidden = false;
+  }
+
+  function buyComic(panelIdx) {
+    var buyer = S.players[S.buyIdx];
+    var panel = S.panels[panelIdx];
+    S.purchases[S.buyIdx].push(panelIdx);
+    var author = S.players.filter(function (p) { return p.name === panel.by; })[0];
+    if (author && author !== buyer) { author.score += 75; }
+    if (author) { log('sys', null, buyer.name + ' 买了 ' + author.name + ' 的漫画（作者 +75）'); }
+    sfx('right');
+    if (S.purchases[S.buyIdx].length >= S.buyLimit) {
+      S.buyIdx += 1;
+      if (S.buyIdx >= S.players.length) { endComicConvention(); return; }
+    }
+    renderComicConvention();
+  }
+
+  function endComicConvention() {
+    $('#nextRoundBtn').hidden = false;
+    $('#nextRoundBtn').textContent = '看最终结算';
+    $('#roundEndTitle').textContent = '展览会结束';
+    $('#roundEndDetail').textContent = '作者们按被购买次数拿到 75 分/本。';
+    var table = $('#roundEndScores');
+    table.innerHTML = '';
+    S.players.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (p) {
+      table.appendChild(scoreRow(p));
+    });
+    sfx('victory');
+  }
+
+  /* 接龙：结束作画，进入猜词 */
+  function finishChainDraw() {
+    S.running = false;
+    stopTimer();
+    lockBoard(true);
+    var shot = snapshotCanvas();
+    S.chain.push({ kind: 'draw', by: S.players[S.drawer].name, value: S.word, img: shot });
+    sfx('paper');
+    S.round += 1;
+    if (S.round > S.rounds) { return finishGame(); }
+    resetRoundUi();
+    prepareChain();
+  }
+
+  /* 接龙：提交猜词 */
+  function submitChainText(text) {
+    if (!S.running || S.mode !== 'chain' || S.phase !== 'chain-describe') { return false; }
+    var actor = S.players[S.drawer];
+    S.chain.push({ kind: 'text', by: actor.name, value: text });
+    // ChainModeVoteMatches：猜对原词 = 该成员 +1，链条起始人 +2
+    if (S.chainWord && matches(text, S.chainWord)) {
+      actor.score += 1;
+      var starter = S.players[S.chainStarter];
+      if (starter && starter !== actor) { starter.score += 2; }
+      log('good', actor, text + '（猜对原词 +1，起始人 +2）');
+      bumpPlayStats({ chainCorrect: 1 });
+      sfx('correct');
+    }
+    $('#guessInput').value = '';
+    log('bad', actor, text);
+    sfx('submit');
+    S.running = false;
+    setInputEnabled(false);
+    S.round += 1;
+    if (S.round > S.rounds) { finishGame(); return true; }
+    resetRoundUi();
+    prepareChain();
+    return true;
+  }
+
+  /* 茶绘：结束 */
+  function finishLounge() {
+    if (S.mode !== 'lounge') { return; }
+    S.running = false;
+    rememberDrawing();
+    lockBoard(true);
+    finishGame();
+  }
+
+  function nextRound() {
+    $('#screenRoundEnd').hidden = true;
+    $('#nextRoundBtn').hidden = false;
+    if (S.mode === 'robot') { S.mlDrawings = []; S.mlIdx = 0; }
+    if (S.mode === 'comic' && (S.phase === 'convention' || S.phase === 'vote')) { finishGame(); return; }
+    if (S.round >= S.rounds) { finishGame(); return; }
+    S.round += 1;
+    if (S.mode !== 'chain') {
+      S.drawer = nextDrawer();
+    }
+    prepareRound();
+  }
+
+  function nextDrawer() {
+    var n = S.players.length;
+    var i = S.drawer;
+    for (var k = 0; k < n; k++) {
+      i = (i + 1) % n;
+      if (S.out.indexOf(i) === -1) { return i; }
+    }
+    return S.drawer;
+  }
+
+  function bumpPlayStats(delta) {
+    var st = {};
+    try { st = JSON.parse(localStorage.getItem('dg_play_stats') || '{}') || {}; } catch (e) { st = {}; }
+    Object.keys(delta).forEach(function (k) { st[k] = (st[k] || 0) + delta[k]; });
+    st.last = Date.now();
+    try { localStorage.setItem('dg_play_stats', JSON.stringify(st)); } catch (e) {}
+  }
+
+  function finishGame() {
+    bumpPlayStats(Object.assign({
+      games: 1,
+      rounds: S.round || 0,
+      customRounds: (window.DG_CONFIG && window.DG_CONFIG.wordlist === 'custom') ? (S.round || 0) : 0,
+      roundsGuess: S.mode === 'guess' ? (S.round || 0) : 0,
+      roundsChain: S.mode === 'chain' ? (S.round || 0) : 0,
+      roundsRobot: S.mode === 'robot' ? (S.round || 0) : 0,
+      roundsComic: S.mode === 'comic' ? (S.round || 0) : 0,
+      night: (new Date().getHours() >= 22 || new Date().getHours() < 4) ? 1 : 0
+    }, S.totals || {}));
+    var rows = S.players.slice();
+    if (S.mode === 'robot') { rows = rows.concat([ROBOT]); }
+    rows.sort(function (a, b) { return b.score - a.score; });
+
+    var root = $('#endingRoot');
+    if (root) { root.innerHTML = buildEnding(rows); }
+    $('#screenFinal').hidden = false;
+    var winner = rows[0];
+    if (winner) { log('sys', null, '本局结束，' + winner.name + ' 以 ' + winner.score + ' 分获胜！'); }
+    sfx('victory', { volume: 0.8 });
+    playEndingFx();
+    sfx('confetti', { volume: 0.5 });
+    saveProfileStats();
+  }
+
+  function saveProfileStats() {
+    try {
+      var pr = JSON.parse(localStorage.getItem('dg_profile') || '{}') || {};
+      pr.games = (pr.games || 0) + 1;
+      (S.stats || []).forEach(function (st) {
+        pr.guesses = (pr.guesses || 0) + (st.messages || 0);
+        pr.correct = (pr.correct || 0) + (st.correct || 0);
+        pr.strokes = (pr.strokes || 0) + (st.strokes || 0);
+        if (st.fastest !== null && st.fastest !== undefined && (!pr.best || st.fastest < pr.best)) {
+          pr.best = st.fastest;
+        }
+      });
+      localStorage.setItem('dg_profile', JSON.stringify(pr));
+    } catch (e) { /* ignore */ }
+  }
+
+  function statOf(player) {
+    var idx = S.players.indexOf(player);
+    return (S.stats && S.stats[idx]) || { messages: 0, correct: 0, fastest: null, strokes: 0, draws: 0 };
+  }
+
+  function fillAcc(text, player, count) {
+    return String(text || '').replace(/\{nick\}/g, player.name).replace(/\{count\}/g, String(count));
+  }
+
+  function confettiHtml() {
+    var out = '';
+    var pieces = [0, 4, 5, 6, 7];
+    for (var i = 0; i < 18; i++) {
+      var left = (i * 53) % 96;
+      var top = (i * 37) % 78;
+      out += '<img class="confetti-piece" src="assets/ui/confetti-p' + pieces[i % pieces.length] +
+        '.png" alt="" style="left:' + left + '%;top:' + top + '%;transform:rotate(' + (i * 47 % 360) + 'deg) scale(' + (0.5 + (i % 3) * 0.2) + ')">';
+    }
+    return out;
+  }
+
+  // 颁奖台：礼花 + 分数滚动（原版结算有相机推近和礼花）
+  function playEndingFx() {
+    var root = $('#endingRoot');
+    if (!root) { return; }
+    root.querySelectorAll('.podium-score[data-score]').forEach(function (el, i) {
+      var target = parseInt(el.dataset.score, 10) || 0;
+      var start = performance.now() + i * 180;
+      function tick(now) {
+        var t = Math.max(0, Math.min(1, (now - start) / 700));
+        el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3))) + ' 分';
+        if (t < 1) { requestAnimationFrame(tick); }
+      }
+      requestAnimationFrame(tick);
+    });
+    var fx = document.createElement('div');
+    fx.className = 'confetti-layer';
+    for (var i2 = 0; i2 < 26; i2++) {
+      var bit = document.createElement('i');
+      bit.style.left = (Math.random() * 100) + '%';
+      bit.style.animationDelay = (Math.random() * 1.6) + 's';
+      bit.style.animationDuration = (2.4 + Math.random() * 1.8) + 's';
+      bit.style.background = ['#f2b01e', '#e05555', '#3aa76d', '#3fa9f5', '#e84393'][i2 % 5];
+      fx.appendChild(bit);
+    }
+    root.appendChild(fx);
+    setTimeout(function () { if (fx.parentNode) { fx.remove(); } }, 6000);
+  }
+
+  function buildEnding(rows) {
+    var A = window.DG_ACCOLADES || {};
+    var top3 = rows.slice(0, 3);
+    var medals = ['gold', 'silver', 'bronze'];
+    var order = [1, 0, 2];       // 左银、中金、右铜
+    var steps = ['2-steps', '3-steps', '1-steps'];
+
+    var podium = '';
+    order.forEach(function (slot, i) {
+      var p = top3[slot];
+      if (!p) { return; }
+      var medal = medals[slot];
+      podium += '<div class="podium-col podium-' + (i + 1) + '">' +
+        '<div class="podium-avatar"><img src="' + p.avatar + '" alt=""></div>' +
+        (slot === 0 ? '<img class="podium-crown" src="assets/ui/host-crown.png" alt="冠军">' : '') +
+        '<img class="podium-medal" src="assets/ui/medal-' + medal + '.png" alt="">' +
+        '<div class="podium-name">' + p.name + '</div>' +
+        '<div class="podium-score" data-score="' + p.score + '">0 分</div>' +
+        '<img class="podium-steps" src="assets/ui/pedestal-' + steps[i] + '.png" alt="">' +
+        '</div>';
+    });
+
+    // 称号：按数据挑一个，尽量不重复
+    var pool = S.players.map(function (p) { return { p: p, st: statOf(p) }; });
+    var awards = [];
+    var used = {};
+    function give(key, count, target) {
+      var key2 = S.players.indexOf(target);
+      if (!target || used[key2]) { return false; }
+      used[key2] = true;
+      awards.push({ p: target, key: key, count: count });
+      return true;
+    }
+    function pickMax(key, award, counter) {
+      var sorted = pool.slice().sort(function (a, b) { return (b.st[key] || 0) - (a.st[key] || 0); });
+      if (sorted[0] && (sorted[0].st[key] || 0) > 0) { give(award, counter ? counter(sorted[0].st) : 0, sorted[0].p); }
+    }
+    // 照 SyncAccoladeParser 的分类：聊天 / 线条数 / 最快 / 撤销 / 清空 / 橡皮 / 用色 / 猜中
+    pickMax('messages', 'Chat_Chatty_D', function (st) { return st.messages; });
+    pickMax('strokes', 'Draw_LineCount_TotalGame_D', function (st) { return st.strokes; });
+    pickMax('undos', 'Draw_Undo_Most_TotalGame_D', function (st) { return st.undos; });
+    pickMax('clears', 'Draw_ClearedMostOften_TotalGame_D', function (st) { return st.clears; });
+    var fastest = pool.filter(function (o) { return o.st.fastest !== null; })
+      .sort(function (a, b) { return a.st.fastest - b.st.fastest; });
+    if (fastest[0]) { give('Draw_SpeedDrawer_SingleRound_D', Math.max(1, Math.round(fastest[0].st.fastest / 1000)), fastest[0].p); }
+    var cleanEraser = pool.filter(function (o) { return o.st.strokes > 0 && o.st.eraser === 0; });
+    if (cleanEraser[0]) { give('Draw_Erase_None_TotalGame_D', 0, cleanEraser[0].p); }
+    var rainbow = pool.slice().sort(function (a, b) {
+      return Object.keys(b.st.colors || {}).length - Object.keys(a.st.colors || {}).length;
+    });
+    if (rainbow[0] && Object.keys(rainbow[0].st.colors || {}).length >= 4) {
+      give('Draw_Rainbow_TotalGame_D', Object.keys(rainbow[0].st.colors).length, rainbow[0].p);
+    }
+    var clairvoyant = pool.filter(function (o) { return o.st.correct > 0 && (o.st.wrong || 0) === 0; })
+      .sort(function (a, b) { return b.st.correct - a.st.correct; });
+    if (clairvoyant[0]) { give('Guess_Clairvoyant_TotalGame_D', clairvoyant[0].st.correct, clairvoyant[0].p); }
+    var breaker = pool.slice().sort(function (a, b) { return (b.st.wrong || 0) - (a.st.wrong || 0); });
+    if (breaker[0] && (breaker[0].st.wrong || 0) >= 2) { give('Guess_BreakerOfChains_D', breaker[0].st.wrong, breaker[0].p); }
+    var guesser = pool.slice().sort(function (a, b) { return b.st.correct - a.st.correct; });
+    if (guesser[0] && guesser[0].st.correct > 0) { give('Guess_GoodGuesser_TotalGame_D', guesser[0].st.correct, guesser[0].p); }
+    var blank = pool.filter(function (o) { return !o.st.guesses; });
+    if (blank[0]) { give('Guess_Blanked_TotalGame_D', 0, blank[0].p); }
+    var excited = pool.slice().sort(function (a, b) { return (b.st.exclaims || 0) - (a.st.exclaims || 0); });
+    if (excited[0] && excited[0].st.exclaims > 0) { give('Guess_Confident_TotalGame_D', excited[0].st.exclaims, excited[0].p); }
+    var dots = pool.slice().sort(function (a, b) { return (b.st.dots || 0) - (a.st.dots || 0); });
+    if (dots[0] && dots[0].st.dots > 0) { give('Guess_DotDotDot_TotalGame_D', dots[0].st.dots, dots[0].p); }
+    var quiet = pool.slice().sort(function (a, b) { return a.st.messages - b.st.messages; });
+    if (quiet[0] && quiet[0].st.messages === 0 && pool.length > 1) { give('Chat_Quiet_D', 0, quiet[0].p); }
+    pool.forEach(function (o) { give('Draw_Tools_Artist_D', 0, o.p); });
+
+    var cards = awards.map(function (a) {
+      var text = A[a.key] || '';
+      return '<div class="award-card">' +
+        '<img src="' + a.p.avatar + '" alt="">' +
+        '<b>' + a.p.name + '</b>' +
+        '<p>' + fillAcc(text, a.p, a.count) + '</p>' +
+        '</div>';
+    }).join('');
+
+    var scores = rows.map(function (p, i) {
+      return '<div class="ending-row' + (i === 0 ? ' is-top' : '') + '">' +
+        '<span class="er-rank">' + (i + 1) + '</span>' +
+        '<img src="' + p.avatar + '" alt="">' +
+        '<span class="er-name">' + p.name + '</span>' +
+        '<span class="er-pts">' + p.score + ' 分</span></div>';
+    }).join('');
+
+    var title = S.mode === 'lounge' ? '茶绘结束' : (S.mode === 'chain' ? '接龙结束' : '本局结束');
+
+    return '' +
+      '<img class="ending-bg" src="assets/ui/stage.png" alt="">' +
+      '<img class="ending-curtain ending-curtain-l" src="assets/ui/curtain-left.png" alt="">' +
+      '<img class="ending-curtain ending-curtain-r" src="assets/ui/curtain-right.png" alt="">' +
+      confettiHtml() +
+      '<h2 class="ending-title">' + title + '</h2>' +
+      '<div class="podium">' + podium + '</div>' +
+      '<div class="ending-body">' +
+      '<div class="awards">' + cards + '</div>' +
+      '<div class="ending-scores">' + scores + '</div>' +
+      '</div>' +
+      '';
+  }
+
+  /* ------------------------------------------------------------------ actions */
+  function useHint() {
+    if (!S.running || S.hints >= 3 || !S.word) { return; }
+    S.hints += 1;
+    var remain = Math.max(0, (S.deadline - performance.now()) / 1000);
+    if (remain > 15) {
+      S.deadline = performance.now() + 10000;
+      S.total = Math.max(S.total || 0, 10);
+    }
+    renderWordCard();
+    sfx('toggle');
+    log('sys', null, '提示：剩余时间缩短到 10 秒（' + S.hints + '/3）');
+  }
+
+  function skipWord() {
+    if (S.mode === 'robot' && S.phase === 'ml-draw') { finishMLDraw(); return; }
+    if (S.mode === 'lounge') { finishLounge(); return; }
+    if (S.mode === 'comic' && S.phase === 'panel') { finishPanel(); return; }
+    if (S.mode === 'chain' && S.phase === 'chain-draw') { finishChainDraw(); return; }
+    if (!S.running || S.skips <= 0) { return; }
+    S.skips -= 1;
+    S.running = false;
+    stopTimer();
+    setInputEnabled(false);
+    lockBoard(true);
+    S.word = pickWord();
+    S.revealed = S.word.split('').map(function () { return false; });
+    S.hints = 0;
+    renderWordCard();
+    $('#revealWord').textContent = S.word;
+    $('#handoverTitle').textContent = '换了个词';
+    $('#handoverSub').textContent = '新的词已抽好，' + S.players[S.drawer].name + ' 再看一眼。';
+    $('#beginBtn').textContent = '继续画';
+    $('#screenHandover').hidden = false;
+  }
+
+  function togglePeek() {
+    if (!S.word) { return; }
+    S.peekWord = !S.peekWord;
+    renderWordCard();
+    if (S.peekTimer) { clearTimeout(S.peekTimer); }
+    if (S.peekWord) {
+      S.peekTimer = setTimeout(function () { S.peekWord = false; renderWordCard(); }, 2500);
+    }
+  }
+
+  /* -------------------------------------------------------------------- setup */
+  function initSetup() {
+    S.players = [makePlayer(0), makePlayer(1)];
+    renderPlayerSetup();
+    $('#wordlistInfo').textContent = '简体中文 · ' + WORDS.length + ' 个词' +
+      (DATA.wordlistName ? '（' + DATA.wordlistName + '）' : '') +
+      (DATA.titles ? ' · 另有 ' + DATA.titles.length + ' 个头衔未启用' : '');
+  }
+
+  function initSwatches() {
+    var box = $('#swatches');
+    COLORS.forEach(function (c, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch' + (i === 0 ? ' is-active' : '');
+      b.style.background = c;
+      b.title = c;
+      b.addEventListener('click', function () {
+        color = c;
+        sfx('color');
+        $('#colorPick').value = c;
+        setTool(tool === 'eraser' ? 'brush' : tool);
+        Array.prototype.forEach.call(box.children, function (n) { n.classList.remove('is-active'); });
+        b.classList.add('is-active');
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function bindEvents() {
+    /* drawing */
+    canvas.addEventListener('pointerdown', function (ev) {
+      if (S.boardLocked) { return; }
+      canvas.setPointerCapture(ev.pointerId);
+      var pt = pointOf(ev);
+      if (tool === 'fill') {
+        pushUndo();
+        floodFill(pt);
+        sfx('fill');
+        return;
+      }
+      pushUndo();
+      var dSt = S.stats && S.stats[S.drawer];
+      if (dSt) {
+        dSt.strokes += 1;
+        if (tool === 'eraser') { dSt.eraser += 1; }
+        dSt.colors[color] = 1;
+        if (S.totals) { S.totals.strokes += 1; }
+      }
+      if (tool === 'eraser') { sfx('eraser', { volume: 0.55, gap: 150 }); }
+      else { sfx(Math.random() < 0.5 ? 'pen1' : 'pen3', { volume: 0.5, gap: 120 }); }
+      drawing = true;
+      lastPt = pt;
+      stamp(pt);
+    });
+
+    canvas.addEventListener('pointermove', function (ev) {
+      if (!drawing || S.boardLocked) { return; }
+      var pt = pointOf(ev);
+      applyStrokeStyle();
+      ctx.beginPath();
+      ctx.moveTo(lastPt.x, lastPt.y);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+      lastPt = pt;
+    });
+
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) {
+      canvas.addEventListener(name, function () { drawing = false; });
+    });
+
+    /* tools */
+    Array.prototype.forEach.call(document.querySelectorAll('.tool[data-tool]'), function (btn) {
+      btn.addEventListener('click', function () {
+        setTool(btn.dataset.tool);
+        sfx(btn.dataset.tool === 'eraser' ? 'eraser' : (btn.dataset.tool === 'fill' ? 'fill' : 'color'));
+      });
+    });
+    if ($('#hudLock')) {
+      $('#hudLock').addEventListener('click', function () {
+        S.locked = !S.locked;
+        $('#hudLock img').src = S.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png';
+        sfx('toggle');
+      });
+    }
+    if ($('#hudBackLobby')) {
+      $('#hudBackLobby').addEventListener('click', function () {
+        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+        if (window.DG_Menu && window.DG_Menu.openLobby) { window.DG_Menu.openLobby(); }
+      });
+    }
+    $('#undoBtn').addEventListener('click', function () { sfx('blip'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].undos += 1; } undo(); });
+    $('#clearBtn').addEventListener('click', function () { sfx('clear'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].clears += 1; } clearBoard(); });
+    $('#weight').addEventListener('input', function (ev) {
+      weight = parseInt(ev.target.value, 10) || 10;
+      $('#weightOut').textContent = String(weight);
+      sfx('slider', { volume: 0.4, gap: 160 });
+    });
+    $('#colorPick').addEventListener('input', function (ev) {
+      color = ev.target.value;
+      sfx('color', { gap: 200 });
+      Array.prototype.forEach.call($('#swatches').children, function (n) { n.classList.remove('is-active'); });
+      if (tool === 'eraser') { setTool('brush'); }
+    });
+
+    /* word card */
+    $('#peekBtn').addEventListener('click', togglePeek);
+    $('#hintBtn').addEventListener('click', useHint);
+    $('#skipBtn').addEventListener('click', skipWord);
+
+    if ($('#emoteBtn')) {
+      $('#emoteBtn').addEventListener('click', function (ev) { ev.preventDefault(); toggleEmotePanel(); });
+    }
+    document.addEventListener('click', function (ev) {
+      var panel = $('#emotePanel');
+      if (!panel || panel.hidden) { return; }
+      if (panel.contains(ev.target) || ev.target.closest('#emoteBtn')) { return; }
+      hideEmotePanel();
+    });
+
+    /* guessing */
+    $('#guessForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!S.running) { return; }
+      var raw = $('#guessInput').value.trim();
+      if (!raw) { return; }
+      $('#guessInput').value = '';
+      var idx = parseInt($('#guesserSel').value, 10);
+      var who = S.players[idx] || S.players[(S.drawer + 1) % S.players.length];
+      sfx('submit', { volume: 0.55 });
+      var st0 = S.stats && S.stats[idx];
+      if (st0) {
+        st0.messages += 1;
+        st0.guesses = (st0.guesses || 0) + 1;
+        st0.exclaims = (st0.exclaims || 0) + (raw.match(/[!！]/g) || []).length;
+        st0.dots = (st0.dots || 0) + (raw.match(/(\.\.\.|…)/g) || []).length;
+      }
+      bumpPlayStats({ guesses: 1 });
+      if (S.mode === 'chain' && S.phase === 'chain-describe') { submitChainText(raw); return; }
+      if (matches(raw, S.word)) {
+        var gi = S.players.indexOf(who);
+        if ((S.correct || []).indexOf(gi) !== -1) {
+          log('bad', who, '已经猜中啦');
+          return;
+        }
+        var pts = guesserPossible();
+        who.score += pts;
+        S.correct.push(gi);
+        if (S.stats && S.stats[gi]) {
+          S.stats[gi].correct += 1;
+          var elapsed = (S.total - Math.max(0, (S.deadline - performance.now()) / 1000)) * 1000;
+          if (S.stats[gi].fastest === null || elapsed < S.stats[gi].fastest) { S.stats[gi].fastest = elapsed; }
+        }
+        sfx('correct');
+        if (S.totals) {
+          S.totals.correct += 1;
+          var ms = Math.max(0, (S.total - Math.max(0, (S.deadline - performance.now()) / 1000)) * 1000);
+          if (S.totals.best === null || ms < S.totals.best) { S.totals.best = Math.round(ms); }
+        }
+        log('good', null, '🎉 ' + who.name + ' 猜中 +' + pts + ' 分（' + maskedWord() + '）');
+        renderWordCard();
+        renderHud();
+        if (S.correct.length >= guesserCount()) {
+          finishGuessTurn(true);
+        } else {
+          cutGuessTimer();
+        }
+      } else {
+        var wi = S.players.indexOf(who);
+        if (S.stats && S.stats[wi]) { S.stats[wi].wrong = (S.stats[wi].wrong || 0) + 1; }
+        sfx('wrong', { volume: 0.7 });
+        log('bad', who, raw);
+      }
+    });
+
+    /* screen flow */
+    $('#startBtn').addEventListener('click', startGame);
+    $('#beginBtn').addEventListener('click', beginDrawing);
+    $('#nextRoundBtn').addEventListener('click', nextRound);
+    $('#againBtn').addEventListener('click', function () {
+      $('#screenFinal').hidden = true;
+      S.round = 0;
+      startGame();
+    });
+    $('#backSetupBtn').addEventListener('click', function () {
+      $('#screenFinal').hidden = true;
+      $('#app').setAttribute('aria-hidden', 'true');
+      $('#screenSetup').hidden = false;
+    });
+
+    /* player setup */
+    $('#addPlayer').addEventListener('click', function () {
+      if (S.players.length >= 8) { return; }
+      S.players.push(makePlayer(S.players.length));
+      renderPlayerSetup();
+    });
+    $('#removePlayer').addEventListener('click', function () {
+      if (S.players.length <= 2) { return; }
+      S.players.pop();
+      renderPlayerSetup();
+    });
+
+    /* keyboard */
+    document.addEventListener('keydown', function (ev) {
+      var tag = (ev.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'select' || tag === 'textarea' || ev.metaKey || ev.ctrlKey) { return; }
+      var k = ev.key.toLowerCase();
+      if (k === 'b') { setTool('brush'); }
+      else if (k === 'e') { setTool('eraser'); }
+      else if (k === 'f') { setTool('fill'); }
+      else if (k === 'z') { undo(); }
+      else if (k === 'c') { clearBoard(); }
+      else if (k === 'p') { togglePeek(); }
+      else { return; }
+      ev.preventDefault();
+    });
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(fitCanvas, 120);
+    });
+    window.addEventListener('orientationchange', function () { setTimeout(fitCanvas, 250); });
+  }
+
+  /* --------------------------------------------------------------------- boot */
+  initSetup();
+  initSwatches();
+  bindEvents();
+  setInputEnabled(false);
+  lockBoard(true);
+  fitCanvas();
+  requestAnimationFrame(fitCanvas);
+  setTimeout(fitCanvas, 300);
+
+  /* 供主菜单调用：从游戏内退回菜单 */
+  window.DG_App = {
+    refreshSetup: function () { renderPlayerSetup(); },
+    quit: function () {
+      S.running = false;
+      stopTimer();
+      stopFade();
+      setInputEnabled(false);
+      lockBoard(true);
+      ['screenHandover', 'screenRoundEnd', 'screenFinal'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) { el.hidden = true; }
+      });
+      $('#app').setAttribute('aria-hidden', 'true');
+    },
+    state: S
+  };
+})();

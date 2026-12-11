@@ -1,0 +1,9 @@
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+# temp
+_shot_*.html
+*.tmp
+# node
+node_modules/
