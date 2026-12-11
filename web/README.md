@@ -1,4 +1,6 @@
-﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿# 你画我猜 · 网页版
+﻿**在线试玩：** https://binbilibili.github.io/DrawAndGuessNiHuaWoCai/
+
+﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿# 你画我猜 · 网页版
 
 把 Steam 版《Draw & Guess》的**主菜单、房间设置、六种游戏模式、佳作簿、音效、词库**搬进浏览器。
 纯静态：**双击 `index.html` 就能玩**，不需要 node、不需要构建、不需要联网。

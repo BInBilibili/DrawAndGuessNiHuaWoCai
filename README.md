@@ -3,6 +3,8 @@
 用反编译 + 资源提取的方式，把 Steam 游戏《Draw & Guess》复刻成**纯静态网页**：
 双击 `web/index.html` 即可玩，无需构建、无需服务器、无外部依赖。
 
+**在线试玩：** https://binbilibili.github.io/DrawAndGuessNiHuaWoCai/
+
 ## 玩法
 
 - 6 种模式：竞猜 / 接龙 / 漫画 / 机器眼 / 茶绘 / 大逃杀
