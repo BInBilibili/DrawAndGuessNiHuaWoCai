@@ -5038,3 +5038,15 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 #screenProfile .page-head .prof-edit { margin-left: 0; margin-right: 14px; }
 
 #screenProfile .page-head .page-close { margin-left: 0; }
+
+/* 局域网联机：加入弹窗与玩家列表 */
+.join-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 18px; font-weight: 800; }
+.join-row span { width: 74px; color: #6d675c; }
+.join-row input { flex: 1; height: 42px; border: 3px solid #cfc7b6; border-radius: 8px; background: #fff; font: inherit; padding: 0 10px; }
+.join-actions { display: flex; gap: 12px; margin-top: 14px; }
+.join-status { margin-top: 10px; font-size: 16px; font-weight: 700; color: #6d675c; min-height: 22px; }
+.net-roster { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.net-player { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; background: #eaf4ff; font-weight: 800; font-size: 16px; color: #2f5d8a; }
+.net-player.is-host { background: #fff1c2; color: #6a4b00; }
+.net-player i { font-style: normal; font-size: 13px; background: #ffd447; color: #6a4b00; border-radius: 4px; padding: 2px 6px; }
+.net-player span { color: #7a7468; font-weight: 700; }

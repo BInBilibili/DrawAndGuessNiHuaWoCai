@@ -1197,24 +1197,50 @@
   }
 
   function openJoin() {
+    var url = (window.DG_Net && DG_Net.defaultUrl()) || 'ws://127.0.0.1:8787/ws';
     modal('加入游戏', [
-      '<p class="empty-note">输入房间码（网页版没有联机，输入任意码即可进入本机房间）。</p>',
-      '<input id="joinCode" maxlength="8" placeholder="房间码" style="width:100%;padding:12px 14px;border-radius:12px;border:2px solid #ddd;font:inherit;text-transform:uppercase;letter-spacing:3px;">'
+      '<p class="empty-note">局域网联机：先运行 <code>node server/lan-server.js</code>，再用同一局域网的另一台设备打开本页。</p>',
+      '<div class="join-row"><span>服务器</span><input id="joinUrl" value="' + url + '"></div>',
+      '<div class="join-row"><span>房间号</span><input id="joinCode" maxlength="6" placeholder="创建后获得 4 位房间号" style="letter-spacing:3px"></div>',
+      '<div class="join-row"><span>昵称</span><input id="joinName" maxlength="12" value="玩家1"></div>' +
+      '<div id="joinStatus" class="join-status"></div>'
     ].join(''), function () {
-      $('#joinCode').focus();
+      var st = $('#joinStatus');
+      DG_Net.on('welcome', function (state) {
+        st.textContent = '已连接：房间 ' + state.room + '（' + state.players.length + ' 人）';
+        renderNetRoster();
+        closeModal();
+        show('screenSetup');
+        $('#lobbySummary').textContent = '局域网房间 ' + state.room;
+      });
+      DG_Net.on('players', renderNetRoster);
+      DG_Net.on('error', function (e) { st.textContent = '错误：' + (e.message || '连接失败'); });
+      DG_Net.on('close', function () { st.textContent = '连接已断开'; });
     });
-    var btn = document.createElement('button');
-    btn.className = 'primary';
-    btn.style.marginTop = '12px';
-    btn.textContent = '加入';
-    btn.addEventListener('click', function () {
-      var code = ($('#joinCode').value || '').trim().toUpperCase() || 'LOCAL';
-      closeModal();
-      syncLobbySummary();
-      show('screenSetup');
-      $('#lobbySummary').textContent = '已加入房间 ' + code + ' · ' + $('#lobbySummary').textContent;
+    var row = document.createElement('div');
+    row.className = 'join-actions';
+    row.innerHTML = '<button class="primary" id="joinGo" type="button">加入房间</button>' +
+      '<button class="ghost" id="joinMake" type="button">创建房间</button>';
+    $('#modalBody').appendChild(row);
+    $('#joinGo').addEventListener('click', function () {
+      DG_Net.setUrl(($('#joinUrl').value || '').trim());
+      DG_Net.join(($('#joinCode').value || '').trim(), ($('#joinName').value || '玩家').trim());
     });
-    $('#modalBody').appendChild(btn);
+    $('#joinMake').addEventListener('click', function () {
+      DG_Net.setUrl(($('#joinUrl').value || '').trim());
+      DG_Net.create(($('#joinName').value || '玩家').trim());
+    });
+  }
+
+  function renderNetRoster() {
+    var state = window.DG_Net && DG_Net.state;
+    var box = $('#lobbyPlayers');
+    if (!state || !state.connected || !box) { return; }
+    box.innerHTML = state.players.map(function (p) {
+      return '<div class="net-player' + (p.host ? ' is-host' : '') + '">' +
+        '<b>' + p.name + '</b>' + (p.host ? '<i>房主</i>' : '') +
+        '<span>' + (p.ready ? '已准备' : '未准备') + '</span></div>';
+    }).join('');
   }
 
   function openExit() {
