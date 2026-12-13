@@ -5050,3 +5050,8 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 .net-player.is-host { background: #fff1c2; color: #6a4b00; }
 .net-player i { font-style: normal; font-size: 13px; background: #ffd447; color: #6a4b00; border-radius: 4px; padding: 2px 6px; }
 .net-player span { color: #7a7468; font-weight: 700; }
+
+
+/* 工具设置：固定笔宽 / 单色模式 */
+#app.is-fixed-brush .weight { display: none; }
+#app.is-single-color .custom-color { display: none; }
