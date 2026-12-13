@@ -7,6 +7,7 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   function sfx(name, opts) { if (window.DG_Sound) { window.DG_Sound.play(name, opts); } }
   var DATA = window.DG_WORDS || { words: [], titles: [] };
+var TITLES = [];
   var WORDS = (DATA.words || []).slice();
 
   var AVATARS = [
@@ -541,6 +542,19 @@
     return WORDS[Math.floor(Math.random() * WORDS.length)];
   }
 
+  function pickTitle() {
+    if (!TITLES.length) { return pickWord(); }
+    for (var tries = 0; tries < 60; tries++) {
+      var w = TITLES[Math.floor(Math.random() * TITLES.length)];
+      if (S.recent.indexOf(w) === -1) {
+        S.recent.push(w);
+        if (S.recent.length > 40) { S.recent.shift(); }
+        return w;
+      }
+    }
+    return TITLES[Math.floor(Math.random() * TITLES.length)];
+  }
+
   function lockBoard(locked) {
     $('#boardLock').hidden = !locked;
     canvas.style.cursor = locked ? 'default' : 'crosshair';
@@ -647,6 +661,7 @@
     if (cfg.wordlist && window.DG_WORDLISTS && window.DG_WORDLISTS[cfg.wordlist]) {
       WORDS = window.DG_WORDLISTS[cfg.wordlist].words.slice();
     }
+    TITLES = (window.DG_TITLES && window.DG_TITLES[cfg.wordlist]) ? window.DG_TITLES[cfg.wordlist].titles.slice() : [];
   }
 
   function resetRoundUi() {
@@ -853,7 +868,7 @@
 
   function prepareComic() {
     S.phase = 'panel';
-    S.word = pickWord();
+    S.word = pickTitle();
     S.revealed = [];
     renderWordCard();
     $('#wordValue').textContent = S.word;
@@ -861,7 +876,7 @@
     $('#revealWord').textContent = S.word;
     $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 格 · 漫画';
     $('#handoverSub').textContent = S.players[S.drawer].name + ' 画第 ' + S.round +
-      ' 格，话题「' + S.word + '」。画完这格换下一位。';
+      ' 格，标题「' + S.word + '」。画完这格换下一位。';
     $('#beginBtn').textContent = '开始这一格';
     $('#screenHandover').hidden = false;
     sfx('paper', { volume: 0.6 });
@@ -1852,7 +1867,7 @@
     renderPlayerSetup();
     $('#wordlistInfo').textContent = '简体中文 · ' + WORDS.length + ' 个词' +
       (DATA.wordlistName ? '（' + DATA.wordlistName + '）' : '') +
-      (DATA.titles ? ' · 另有 ' + DATA.titles.length + ' 个头衔未启用' : '');
+      ((window.DG_TITLES && window.DG_TITLES[window.DG_CONFIG && window.DG_CONFIG.wordlist]) ? ' · ' + window.DG_TITLES[window.DG_CONFIG.wordlist].titles.length + ' 个标题' : '');
   }
 
   function initSwatches() {
