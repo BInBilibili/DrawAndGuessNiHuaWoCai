@@ -1863,7 +1863,7 @@ var TITLES = [];
 
   /* -------------------------------------------------------------------- setup */
   function initSetup() {
-    S.players = [makePlayer(0), makePlayer(1)];
+    S.players = [makePlayer(0)];
     renderPlayerSetup();
     $('#wordlistInfo').textContent = '简体中文 · ' + WORDS.length + ' 个词' +
       (DATA.wordlistName ? '（' + DATA.wordlistName + '）' : '') +
@@ -2058,7 +2058,7 @@ var TITLES = [];
       renderPlayerSetup();
     });
     $('#removePlayer').addEventListener('click', function () {
-      if (S.players.length <= 2) { return; }
+      if (S.players.length <= 1) { return; }
       S.players.pop();
       renderPlayerSetup();
     });
