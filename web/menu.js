@@ -1212,6 +1212,7 @@
       '<div class="join-row"><span>服务器</span><input id="joinUrl" value="' + url + '"></div>',
       '<div class="join-row"><span>房间号</span><input id="joinCode" maxlength="6" placeholder="创建后获得 4 位房间号" style="letter-spacing:3px"></div>',
       '<div class="join-row"><span>昵称</span><input id="joinName" maxlength="12" value="玩家1"></div>' +
+      '<div class="join-rooms"><div class="join-rooms-head"><b>可用房间</b><button class="page-btn" id="roomRefresh" type="button">刷新</button></div><div id="roomList" class="room-list">加载中…</div></div>' +
       '<div id="joinStatus" class="join-status"></div>'
     ].join(''), function () {
       var st = $('#joinStatus');
@@ -1226,6 +1227,36 @@
       DG_Net.on('error', function (e) { st.textContent = '错误：' + (e.message || '连接失败'); });
       DG_Net.on('close', function () { st.textContent = '连接已断开'; });
     });
+    function urlToHttp(u) {
+      return String(u || '').replace(/^ws/, 'http').replace(/\/ws.*$/, '');
+    }
+    function refreshRooms() {
+      var box = $('#roomList');
+      if (!box) { return; }
+      box.textContent = '加载中…';
+      var base = urlToHttp(($('#joinUrl').value || '').trim());
+      fetch(base + '/rooms').then(function (r) { return r.json(); }).then(function (list) {
+        if (!Array.isArray(list) || !list.length) {
+          box.innerHTML = '<p class="empty-note">当前没有可加入的房间</p>';
+          return;
+        }
+        box.innerHTML = list.map(function (r) {
+          return '<button class="room-item" type="button" data-room="' + r.code + '">' +
+            '<b>房间 ' + r.code + '</b><span>' + r.players.length + ' 人 · ' + (r.players.join('、') || '空') + '</span>' +
+            '<i>点击填入</i></button>';
+        }).join('');
+        $$('.room-item', box).forEach(function (b) {
+          b.addEventListener('click', function () {
+            var codeInput = $('#joinCode');
+            if (codeInput) { codeInput.value = b.dataset.room; }
+            sfx('click');
+          });
+        });
+      }).catch(function () {
+        box.innerHTML = '<p class="empty-note">无法获取房间列表：请确认服务器已启动、地址填写正确</p>';
+      });
+    }
+
     var row = document.createElement('div');
     row.className = 'join-actions';
     row.innerHTML = '<button class="primary" id="joinGo" type="button">加入房间</button>' +
@@ -1239,6 +1270,8 @@
       DG_Net.setUrl(($('#joinUrl').value || '').trim());
       DG_Net.create(($('#joinName').value || '玩家').trim());
     });
+    if ($('#roomRefresh')) { $('#roomRefresh').addEventListener('click', function () { sfx('click'); refreshRooms(); }); }
+    refreshRooms();
   }
 
   function renderNetRoster() {

@@ -5057,3 +5057,17 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 #app.is-single-color .custom-color { display: none; }
 
 .pick-count { margin: 8px 0 0; font-size: 18px; font-weight: 800; color: #b5541c; text-align: center; }
+
+/* 加入游戏：可用房间列表 */
+.join-rooms { margin: 12px 0 4px; }
+.join-rooms-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 18px; color: #4a463e; }
+.room-list { display: flex; flex-direction: column; gap: 8px; max-height: 210px; overflow-y: auto; }
+.room-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  border: 2px solid #e2d3b2; border-radius: 8px; background: #fffdf6;
+  padding: 10px 12px; font: inherit; cursor: pointer; text-align: left;
+}
+.room-item:hover { background: #fff3c9; border-color: #f0c94a; }
+.room-item b { font-size: 18px; color: #3a352c; }
+.room-item span { flex: 1; font-size: 15px; color: #7a7468; }
+.room-item i { font-style: normal; font-size: 13px; color: #3fa9f5; font-weight: 800; }

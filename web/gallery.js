@@ -31,6 +31,8 @@
 
   function ensureData() {
     try { state.items = JSON.parse(localStorage.getItem(STORE) || '[]') || []; } catch (e) { state.items = []; }
+    // 清理旧版本自动生成的假画作（id 形如 g0_169...）
+    state.items = state.items.filter(function (it) { return !(it && /^g\d+_/.test(String(it.id || ''))); });
     // 不再塞假画作：没有社区数据时，用本机保存过的画作填充
     if (!state.items.length) {
       try {
