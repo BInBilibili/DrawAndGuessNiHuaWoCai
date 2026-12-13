@@ -5,10 +5,6 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var STORE = 'dg_gallery';
-  var AUTHORS = ['阿岚', '雨果', '小满', '老周', '米娅', '阿米尔', '小林', '柚子'];
-  var TITLES = ['深夜食堂的猫', '办公室的周一', '雨天的公交站', '山顶的信号塔', '火锅与月亮', '会飞的鲸鱼',
-    '夏天的风扇', '迟到的早班车', '阳台的猫', '便利店关东煮', '楼下的樱花', '通宵的台灯',
-    '海边的信号', '雪天的热可可'];
 
   var SKINS = [
     ['full-al4n', 'AL4N'], ['full-azrael', 'Azrael'], ['full-gustav', 'Gustav'],
@@ -28,36 +24,6 @@
 
   var state = { tab: 'gallery', sort: 'new', items: [] };
 
-  function makeArt(title, seed) {
-    var c = document.createElement('canvas');
-    c.width = 360;
-    c.height = 480;
-    var x = c.getContext('2d');
-    x.fillStyle = '#fffdf8';
-    x.fillRect(0, 0, 360, 480);
-    x.strokeStyle = 'rgba(63,143,208,.10)';
-    for (var y = 24; y < 480; y += 28) {
-      x.beginPath();
-      x.moveTo(0, y);
-      x.lineTo(360, y);
-      x.stroke();
-    }
-    var hues = ['#e05555', '#3aa76d', '#f2b01e', '#3fa9f5', '#7c5cbf', '#e84393'];
-    var col = hues[seed % hues.length];
-    x.strokeStyle = col;
-    x.lineWidth = 10;
-    x.beginPath();
-    x.arc(120 + (seed * 23) % 130, 170 + (seed * 31) % 90, 52 + (seed % 4) * 9, 0, Math.PI * 2);
-    x.stroke();
-    x.beginPath();
-    x.moveTo(50, 380);
-    x.quadraticCurveTo(180, 300 + (seed * 17) % 60, 320, 372);
-    x.stroke();
-    x.fillStyle = 'rgba(0,0,0,.35)';
-    x.font = 'bold 17px "PingFang SC","Microsoft YaHei",sans-serif';
-    x.fillText(title, 22, 448);
-    return c.toDataURL('image/jpeg', 0.8);
-  }
 
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify(state.items)); } catch (e) {}
@@ -65,19 +31,22 @@
 
   function ensureData() {
     try { state.items = JSON.parse(localStorage.getItem(STORE) || '[]') || []; } catch (e) { state.items = []; }
-    // 补足到 14 张，保证两层架子都排满
-    while (state.items.length < 14) {
-      var i = state.items.length;
-      var title = TITLES[i % TITLES.length];
-      state.items.push({
-        id: 'g' + i + '_' + Date.now(),
-        title: title,
-        author: AUTHORS[i % AUTHORS.length],
-        likes: 3 + ((i * 37) % 120),
-        starred: i % 5 === 0,
-        cover: makeArt(title, i),
-        pages: [makeArt(title + ' · 1', i), makeArt(title + ' · 2', i + 3)]
-      });
+    // 不再塞假画作：没有社区数据时，用本机保存过的画作填充
+    if (!state.items.length) {
+      try {
+        var saved = JSON.parse(localStorage.getItem('dg_drawings') || '[]') || [];
+        state.items = saved.map(function (d, i) {
+          return {
+            id: 'local_' + (d.t || Date.now()) + '_' + i,
+            title: d.word || '茶绘',
+            author: '玩家1',
+            likes: 0,
+            starred: false,
+            cover: d.img,
+            pages: [d.img]
+          };
+        });
+      } catch (e) { state.items = []; }
     }
     save();
   }
