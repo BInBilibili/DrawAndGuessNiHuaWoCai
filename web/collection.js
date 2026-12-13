@@ -190,7 +190,8 @@
     return { art: 'assets/ui/charbadge-' + key + '.png', tint: 'none' };
   }
 
-  function openDetail(ch) {
+  function openDetail(ch, opts) {
+    opts = opts || {};
     var old = document.getElementById('collectDetail');
     if (old) { old.remove(); }
     var state = unlockState(ch);
@@ -246,6 +247,7 @@
         : '<span class="cd-lv is-locked">🔒 已锁定</span><b>0 EXP</b>') +
       '</div>' +
       '<div class="cd-expbar"><i style="width:0%"></i></div>' +
+      (opts.equip ? '<button class="cd-equip" id="cdEquip" type="button">使用此装扮</button>' : '') +
       '</div>' +
       '<div class="cd-cabinet">' +
       '<button class="cd-close" type="button">✕</button>' +
@@ -262,6 +264,22 @@
       '</div></div>' +
       '</div>';
     document.body.appendChild(box);
+    if (opts.equip) {
+      var eq = document.getElementById('cdEquip');
+      if (eq) {
+        eq.addEventListener('click', function () {
+          var st = ownedSkins();
+          if (!st.owned) { st.owned = []; }
+          if (st.owned.indexOf(ch.id) === -1) { st.owned.push(ch.id); }
+          st.current = ch.id;
+          saveSkins(st);
+          box.remove();
+          if (window.DG_Sound) { window.DG_Sound.play('right'); }
+          window.dispatchEvent(new Event('dg-skin-changed'));
+        });
+      }
+    }
+
     var scroller = $('.cd-skins', box);
     var leftArrow = $('.cd-skins-arrow.is-left', box);
     var rightArrow = $('.cd-skins-arrow.is-right', box);
@@ -364,6 +382,44 @@
     window.addEventListener('resize', fit);
   }
 
-  window.DG_Collection = { open: open, close: close };
+
+  function openAvatarPicker() {
+    var old = document.getElementById('avatarBook');
+    if (old) { old.remove(); }
+    var cur = currentSkin();
+    var box = document.createElement('div');
+    box.id = 'avatarBook';
+    box.className = 'avatar-book';
+    var cards = CHARS.map(function (ch, i) {
+      var state = unlockState(ch);
+      var on = cur === ch.id;
+      return '<button class="ab-card' + (state.ok ? ' is-owned' : ' is-locked') + (on ? ' is-on' : '') +
+        '" type="button" data-ch="' + i + '">' +
+        '<img src="assets/ui/' + ch.id + '.png" alt="' + ch.name + '">' +
+        (state.ok ? '' : '<i class="ab-lock">🔒</i>') + '</button>';
+    }).join('');
+    box.innerHTML = '<div class="ab-paper"><button class="ab-close" type="button" title="关闭">✕</button>' +
+      '<h3>头像</h3><div class="ab-grid">' + cards + '</div></div>';
+    document.body.appendChild(box);
+    box.addEventListener('click', function (ev) {
+      if (ev.target === box || ev.target.classList.contains('ab-close')) {
+        box.remove();
+        return;
+      }
+      var card = ev.target.closest ? ev.target.closest('.ab-card') : null;
+      if (!card) { return; }
+      var ch = CHARS[Number(card.dataset.ch)];
+      if (!ch) { return; }
+      var state = unlockState(ch);
+      if (!state.ok) {
+        if (window.DG_Sound) { window.DG_Sound.play('wrong'); }
+        return;
+      }
+      box.remove();
+      openDetail(ch, { equip: true });
+    });
+  }
+
+  window.DG_Collection = { open: open, close: close, openDetail: openDetail, openAvatarPicker: openAvatarPicker };
   if (document.getElementById('screenCollection')) { bind(); }
 })();

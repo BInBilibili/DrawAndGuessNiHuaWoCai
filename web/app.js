@@ -44,7 +44,7 @@ var TITLES = [];
       skin = st.current || '';
     } catch (e) { skin = ''; }
     if (!skin) { return ''; }
-    var name = String(skin).replace(/^full-/, '');
+    var name = String(skin).replace(/^(full|splash)-/, '');
     var idx = AVATARS.indexOf('assets/avatars/avt_' + name + '_basic_head.png');
     return idx === -1 ? '' : AVATARS[idx];
   }

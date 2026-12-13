@@ -244,23 +244,29 @@
       });
     });
     window.addEventListener('resize', fit);
+    bindProfileExtras();
   }
 
   /* ---------------------------------------------------------------- 个人资料 */
-  var PROFILE = { tab: 'stats', avatar: 'full-al4n' };
-  var FULL_AVATARS = [
-    ['full-al4n', 'AL4N'], ['full-azrael', 'Azrael'], ['full-hachi', 'Hachi'], ['full-mei', 'Mei']
-  ];
-  var BADGES = [
-    ['badge-al4n', '初来乍到', '完成 1 局', 1],
-    ['badge-azrael', '老手', '完成 5 局', 5],
-    ['badge-gus', '常客', '完成 15 局', 15],
-    ['badge-hachi', '画手', '累计落笔 200 次', 0],
-    ['badge-inx', '猜词达人', '猜中 20 次', 0],
-    ['badge-lucian', '闪电', '3 秒内猜中', 0],
-    ['badge-mei', '夜猫子', '22 点后开局', 0],
-    ['badge-metissa', '收藏家', '收藏 3 本画册', 0]
-  ];
+  var PROFILE = { tab: 'profile' };
+
+  function firstSeen() {
+    var v = localStorage.getItem('dg_first_seen');
+    if (!v) {
+      v = new Date().toISOString().slice(0, 10);
+      localStorage.setItem('dg_first_seen', v);
+    }
+    return v;
+  }
+
+  function currentAvatarArt() {
+    var cur = 'splash-al4n';
+    try {
+      var st = JSON.parse(localStorage.getItem('dg_skins') || '{}') || {};
+      cur = st.current || cur;
+    } catch (e) {}
+    return 'assets/ui/' + cur + '.png';
+  }
 
   function profileData() {
     var p = {};
@@ -274,6 +280,7 @@
       strokes: Math.max(p.strokes || 0, st.strokes || 0),
       best: p.best || st.best || null,
       night: st.night || 0,
+      visibility: p.visibility || 'public',
       stars: (function () {
         try {
           var g = JSON.parse(localStorage.getItem('dg_gallery') || '[]') || [];
@@ -283,41 +290,15 @@
     };
   }
 
-  function badgeUnlocked(entry, data) {
-    var key = entry[3];
-    var name = entry[1];
-    if (key > 0) { return data.games >= key; }
-    if (name === '画手') { return data.strokes >= 200; }
-    if (name === '猜词达人') { return data.correct >= 20; }
-    if (name === '闪电') { return !!data.best && data.best <= 3000; }
-    if (name === '夜猫子') { return (data.night || 0) > 0; }
-    if (name === '收藏家') { return data.stars >= 3; }
-    return false;
-  }
-
   function renderProfile() {
     var data = profileData();
     var level = 1 + Math.floor(data.games / 3);
-    var exp = data.games % 3;
     var name = '玩家1';
     if (window.DG_App && window.DG_App.state && window.DG_App.state.players[0]) {
       name = window.DG_App.state.players[0].name;
     }
-
     var root = $('#profileRoot');
     if (!root) { return; }
-    var badgeHtml = BADGES.map(function (b) {
-      var on = badgeUnlocked(b, data);
-      return '<div class="badge-card' + (on ? ' is-on' : '') + '">' +
-        '<img src="assets/ui/' + b[0] + '.png" alt="">' +
-        '<b>' + b[1] + '</b><span>' + b[2] + '</span>' +
-        (on ? '' : '<i class="badge-lock">未解锁</i>') + '</div>';
-    }).join('');
-
-    var avatarHtml = FULL_AVATARS.map(function (a) {
-      return '<button class="fullava-item' + (PROFILE.avatar === a[0] ? ' is-on' : '') + '" data-fullava="' + a[0] + '" type="button">' +
-        '<img src="assets/ui/' + a[0] + '.png" alt=""><span>' + a[1] + '</span></button>';
-    }).join('');
 
     var statsRows = [
       ['总局数', data.games + ' 局'],
@@ -330,27 +311,29 @@
       return '<div class="prof-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
     }).join('');
 
-    var tabBody = PROFILE.tab === 'stats'
-      ? '<div class="prof-rows">' + statsRows + '</div>'
-      : (PROFILE.tab === 'badges'
-        ? '<div class="badge-grid">' + badgeHtml + '</div>'
-        : '<div class="fullava-grid">' + avatarHtml + '</div>');
+    var overview = data.games > 0
+      ? '<div class="prof-stats">' + statsRows + '</div>'
+      : '<p class="prof-empty">没有玩家概览</p>';
+
+    var body = PROFILE.tab === 'profile'
+      ? overview + '<h4 class="prof-h4">最爱画作</h4><div class="prof-fav"><p class="prof-empty">无最爱画作</p></div>'
+      : '<div class="prof-fav"><p class="prof-empty">' + (data.stars > 0 ? '画册收藏 ' + data.stars + ' 本' : '没有画册') + '</p>' +
+        '<button class="prof-open-book" id="profOpenBook" type="button">打开佳作簿</button></div>';
 
     root.innerHTML =
-      '<div class="prof-left">' +
-      '<div class="prof-photo"><img src="assets/ui/' + PROFILE.avatar + '.png" alt=""></div>' +
-      '<b class="prof-name">' + name + '</b>' +
-      '<span class="prof-level">Lv.' + level + '</span>' +
-      '<div class="prof-exp"><i style="width:' + Math.round(exp / 3 * 100) + '%"></i></div>' +
-      '<span class="prof-exp-label">再玩 ' + (3 - exp) + ' 局升到 Lv.' + (level + 1) + '</span>' +
+      '<div class="prof-card">' +
+      '<button class="prof-ava" id="profAva" type="button" title="更换角色形象"><img src="' + currentAvatarArt() + '" alt=""></button>' +
+      '<div class="prof-nick"><i class="prof-badge">' + level + '</i><b>' + name + '</b></div>' +
+      '<div class="prof-meta"><span>加入日期</span><b>' + firstSeen() + '</b></div>' +
+      '<div class="prof-meta"><span>上次在线</span><b>今天</b></div>' +
+      '<div class="prof-meta"><span>个人资料可见性：</span><b><i class="prof-globe">🌐</i>' + (data.visibility === 'private' ? '私密' : '公开') + '</b></div>' +
       '</div>' +
-      '<div class="prof-right">' +
+      '<div class="prof-main">' +
       '<nav class="prof-tabs">' +
-      '<button class="prof-tab' + (PROFILE.tab === 'stats' ? ' is-on' : '') + '" data-ptab="stats" type="button">统计</button>' +
-      '<button class="prof-tab' + (PROFILE.tab === 'badges' ? ' is-on' : '') + '" data-ptab="badges" type="button">成就</button>' +
-      '<button class="prof-tab' + (PROFILE.tab === 'avatar' ? ' is-on' : '') + '" data-ptab="avatar" type="button">角色</button>' +
+      '<button class="prof-tab' + (PROFILE.tab === 'profile' ? ' is-on' : '') + '" data-ptab="profile" type="button">个人资料</button>' +
+      '<button class="prof-tab' + (PROFILE.tab === 'book' ? ' is-on' : '') + '" data-ptab="book" type="button">画册</button>' +
       '</nav>' +
-      '<div class="prof-body">' + tabBody + '</div>' +
+      '<div class="prof-body">' + body + '</div>' +
       '</div>';
 
     $$('[data-ptab]', root).forEach(function (b) {
@@ -360,18 +343,36 @@
         renderProfile();
       });
     });
-    $$('[data-fullava]', root).forEach(function (b) {
-      b.addEventListener('click', function () {
-        PROFILE.avatar = b.dataset.fullava;
-        sfx('toggle');
-        renderProfile();
+    var ava = $('#profAva');
+    if (ava) {
+      ava.addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_Collection && window.DG_Collection.openAvatarPicker) {
+          window.DG_Collection.openAvatarPicker();
+        }
       });
-    });
+    }
+    var book = $('#profOpenBook');
+    if (book) {
+      book.addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_Artbook && window.DG_Artbook.open) { window.DG_Artbook.open(); }
+      });
+    }
   }
 
-  function openProfile() {
-    renderProfile();
-    show('screenProfile');
+  function bindProfileExtras() {
+    var edit = document.getElementById('profEdit');
+    if (!edit) { return; }
+    edit.addEventListener('click', function () {
+      var p = {};
+      try { p = JSON.parse(localStorage.getItem('dg_profile') || '{}') || {}; } catch (e) {}
+      p.visibility = (p.visibility === 'private') ? 'public' : 'private';
+      try { localStorage.setItem('dg_profile', JSON.stringify(p)); } catch (e) {}
+      sfx('toggle');
+      renderProfile();
+    });
+    window.addEventListener('dg-skin-changed', function () { PROFILE.tab = 'profile'; renderProfile(); });
   }
 
   /* ------------------------------------------------------------ 排行榜 / 任务 */
@@ -504,6 +505,11 @@
     try { RANK.claimed = JSON.parse(localStorage.getItem('dg_tasks') || '{}') || {}; } catch (e) { RANK.claimed = {}; }
     renderRank();
     show('screenRank');
+  }
+
+  function openProfile() {
+    renderProfile();
+    show('screenProfile');
   }
 
   window.DG_Pages = { settings: openSettings, activity: openActivity, profile: openProfile, rank: openRank };
