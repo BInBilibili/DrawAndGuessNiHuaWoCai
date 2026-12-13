@@ -577,6 +577,26 @@ var TITLES = [];
       .replace(/[\p{P}\p{S}]/gu, '');
   }
 
+  function editDistance(a, b) {
+    a = String(a).toLowerCase();
+    b = String(b).toLowerCase();
+    var m = a.length, n = b.length;
+    if (!m) { return n; }
+    if (!n) { return m; }
+    var prev = new Array(n + 1);
+    var cur = new Array(n + 1);
+    for (var j = 0; j <= n; j++) { prev[j] = j; }
+    for (var i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (var j2 = 1; j2 <= n; j2++) {
+        var cost = a.charAt(i - 1) === b.charAt(j2 - 1) ? 0 : 1;
+        cur[j2] = Math.min(prev[j2] + 1, cur[j2 - 1] + 1, prev[j2 - 1] + cost);
+      }
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+
   function matches(guess, word) {
     var g = normalize(guess);
     var w = normalize(word);
@@ -1857,6 +1877,7 @@ var TITLES = [];
 
   /* ------------------------------------------------------------------ actions */
   function useHint() {
+    return; /* 原版没有字母提示按钮：改为猜错接近时自动提示 */
     if (!S.running || S.hints >= 3 || !S.word) { return; }
     S.hints += 1;
     var remain = Math.max(0, (S.deadline - performance.now()) / 1000);
@@ -2068,7 +2089,7 @@ var TITLES = [];
 
     /* word card */
     $('#peekBtn').addEventListener('click', togglePeek);
-    $('#hintBtn').addEventListener('click', useHint);
+    if ($('#hintBtn')) { $('#hintBtn').hidden = true; $('#hintBtn').style.display = 'none'; }
     $('#skipBtn').addEventListener('click', skipWord);
 
     if ($('#emoteBtn')) {
@@ -2101,6 +2122,7 @@ var TITLES = [];
       bumpPlayStats({ guesses: 1 });
       netSend({ type: 'guess', text: raw, name: who.name });
       if (S.mode === 'chain' && S.phase === 'chain-describe') { submitChainText(raw); return; }
+      var wantsCloseHint = !matches(raw, S.word) && !!S.word;
       if (matches(raw, S.word)) {
         var gi = S.players.indexOf(who);
         if ((S.correct || []).indexOf(gi) !== -1) {
@@ -2134,6 +2156,13 @@ var TITLES = [];
         if (S.stats && S.stats[wi]) { S.stats[wi].wrong = (S.stats[wi].wrong || 0) + 1; }
         sfx('wrong', { volume: 0.7 });
         log('bad', who, raw);
+        if (S.word && raw.length > 1) {
+          var dist = editDistance(raw, S.word);
+          var limit = Math.floor(raw.length / 4);
+          if (dist > 0 && dist <= limit) {
+            log('good', null, '很接近了哦！');
+          }
+        }
       }
     });
 
