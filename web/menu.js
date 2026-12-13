@@ -1029,34 +1029,107 @@
 
   function openGameSettings() {
     var st = window.DG_Sound ? window.DG_Sound.state : { sound: true, music: true, volume: 0.8 };
-    modal('设置', [
-      '<div class="selectline"><span>音效</span><select id="optSound"><option value="1">开</option><option value="0">关</option></select></div>',
-      '<div class="selectline"><span>音乐</span><select id="optMusic"><option value="1">开</option><option value="0">关</option></select></div>',
-      '<div class="selectline"><span>音量</span><input id="optVolume" type="range" min="0" max="100" step="5" style="width:240px;accent-color:#3fa9f5"></div>',
-      '<div class="selectline"><span>试听</span><button class="ghost" id="testSfx" type="button">播放界面音</button></div>',
-      '<div class="selectline"><span>语言</span><select><option>简体中文</option><option>繁體中文</option><option>English</option></select></div>',
-      '<div class="selectline"><span>显示帧率</span><select><option>关</option><option>开</option></select></div>',
-      '<p class="empty-note" style="margin-top:10px">音效与背景音乐来自游戏原版 AudioClip（26 个音效 + 菜单循环曲）。语言 / 帧率仅为界面还原。</p>'
-    ].join(''), function () {
-      var s = $('#optSound');
-      var m = $('#optMusic');
-      var v = $('#optVolume');
-      s.value = st.sound ? '1' : '0';
-      m.value = st.music ? '1' : '0';
-      v.value = String(Math.round(st.volume * 100));
-      s.addEventListener('change', function () {
-        if (window.DG_Sound) { window.DG_Sound.setSound(s.value === '1'); }
-        sfx('click');
-      });
-      m.addEventListener('change', function () {
-        if (window.DG_Sound) { window.DG_Sound.setMusic(m.value === '1'); }
-        sfx('click');
-      });
-      v.addEventListener('input', function () {
-        if (window.DG_Sound) { window.DG_Sound.setVolume(v.value / 100); }
-      });
-      v.addEventListener('change', function () { sfx('right'); });
-      $('#testSfx').addEventListener('click', function () { sfx('right'); });
+    var LANGS = (window.DG_I18N && DG_I18N.meta) || [{ code: 'zh-Hans', label: '简体中文' }];
+    var FLAGS = { 'zh-Hans': '🇨🇳', 'zh-TW': '🇹🇼', en: '🇬🇧', ja: '🇯🇵', ko: '🇰🇷', de: '🇩🇪', fr: '🇫🇷', es: '🇪🇸', it: '🇮🇹', pl: '🇵🇱', pt: '🇧🇷', ru: '🇷🇺' };
+    var tab = 'lang';
+
+    function langPage() {
+      return '<div class="gs-langs">' + LANGS.map(function (l) {
+        var on = window.DG_Lang && DG_Lang.get() === l.code;
+        return '<button class="gs-lang' + (on ? ' is-on' : '') + '" type="button" data-lang="' + l.code + '">' +
+          '<span class="gs-flag">' + (FLAGS[l.code] || '🌐') + '</span>' +
+          '<span class="gs-lang-name">' + l.label + '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="empty-note" style="margin-top:14px">' + L('语言') + ' · localisation tables</p>';
+    }
+
+    function soundPage() {
+      return '<div class="gs-rows">' +
+        '<label class="gs-row"><span>音效</span><select id="optSound"><option value="1">开</option><option value="0">关</option></select></label>' +
+        '<label class="gs-row"><span>音乐</span><select id="optMusic"><option value="1">开</option><option value="0">关</option></select></label>' +
+        '<label class="gs-row"><span>' + L('音量') + '</span><input id="optVolume" type="range" min="0" max="100" step="5"></label>' +
+        '<label class="gs-row"><span>' + L('试听') + '</span><button class="ghost" id="testSfx" type="button">播放界面音</button></label>' +
+        '</div>';
+    }
+
+    function videoPage() {
+      return '<div class="gs-rows">' +
+        '<label class="gs-row"><span>' + L('全屏') + '</span><button class="ghost" id="optFull" type="button">切换全屏</button></label>' +
+        '<label class="gs-row"><span>' + L('显示帧率') + '</span><select><option>关</option><option>开</option></select></label>' +
+        '</div>';
+    }
+
+    function controlPage() {
+      return '<div class="gs-rows"><p class="empty-note">本作为鼠标 / 触屏操作，暂无自定义键位。</p></div>';
+    }
+
+    function pageHtml() {
+      if (tab === 'sound') { return soundPage(); }
+      if (tab === 'video') { return videoPage(); }
+      if (tab === 'control') { return controlPage(); }
+      return langPage();
+    }
+
+    function L(zh) {
+      var dict = window.DG_I18N && DG_I18N.dict;
+      var lang = window.DG_Lang ? DG_Lang.get() : 'zh-Hans';
+      var row = dict && dict[zh];
+      return row && row[lang] ? row[lang] : zh;
+    }
+
+    function shell() {
+      var tabs = [['sound', L('音效')], ['video', L('画面')], ['lang', L('语言')], ['control', L('控制')]];
+      return '<div class="gs">' +
+        '<div class="gs-tabs">' + tabs.map(function (t) {
+          return '<button class="gs-tab' + (tab === t[0] ? ' is-on' : '') + '" type="button" data-tab="' + t[0] + '">' + t[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="gs-body" id="gsBody">' + pageHtml() + '</div></div>';
+    }
+
+    modal('设置', shell(), function (body) {
+      function bind() {
+        $$('[data-tab]', body).forEach(function (b) {
+          b.addEventListener('click', function () {
+            tab = b.dataset.tab;
+            sfx('click');
+            body.innerHTML = shell();
+            bind();
+          });
+        });
+        $$('[data-lang]', body).forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (window.DG_Lang) { DG_Lang.set(b.dataset.lang); }
+            sfx('right');
+            body.innerHTML = shell();
+            bind();
+          });
+        });
+        var s = $('#optSound', body);
+        var m = $('#optMusic', body);
+        var v = $('#optVolume', body);
+        if (s) {
+          s.value = st.sound ? '1' : '0';
+          s.addEventListener('change', function () { if (window.DG_Sound) { window.DG_Sound.setSound(s.value === '1'); } sfx('click'); });
+        }
+        if (m) {
+          m.value = st.music ? '1' : '0';
+          m.addEventListener('change', function () { if (window.DG_Sound) { window.DG_Sound.setMusic(m.value === '1'); } sfx('click'); });
+        }
+        if (v) {
+          v.value = String(Math.round(st.volume * 100));
+          v.addEventListener('input', function () { if (window.DG_Sound) { window.DG_Sound.setVolume(v.value / 100); } });
+        }
+        var test = $('#testSfx', body);
+        if (test) { test.addEventListener('click', function () { sfx('right'); }); }
+        var full = $('#optFull', body);
+        if (full) {
+          full.addEventListener('click', function () {
+            if (!document.fullscreenElement) { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }
+            else { document.exitFullscreen && document.exitFullscreen(); }
+          });
+        }
+      }
+      bind();
     });
   }
 
@@ -1366,6 +1439,18 @@
     try { syncLobbySummary(); } catch (e) {}
     try { sfx('slider'); } catch (e) {}
   }, true);
+
+  // 捕获阶段拦截齿轮按钮，避免被页面路由抢先打开旧设置页
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-menu="settings"]') : null;
+    if (!b) { return; }
+    ev.preventDefault();
+    ev.stopPropagation();
+    openGameSettings();
+  }, true);
+  window.DG_SETTINGS_CAPTURE = true;
+
+  window.DG_openSettings = openGameSettings;
 
   window.DG_Menu = {
     openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }

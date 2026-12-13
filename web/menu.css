@@ -4832,3 +4832,46 @@ html, body { overflow: hidden; }
   padding: 0 10px;
   cursor: pointer;
 }
+
+/* 设置弹窗：原版标签页样式 */
+.gs { display: flex; gap: 18px; align-items: flex-start; min-height: 360px; }
+.gs-tabs { display: flex; flex-direction: column; gap: 10px; width: 190px; flex: 0 0 auto; }
+.gs-tab {
+  border: none;
+  border-radius: 6px;
+  padding: 16px 14px;
+  background: #cfe9fc;
+  color: #2f6fb5;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: left;
+  cursor: pointer;
+}
+.gs-tab.is-on { background: #ffd447; color: #6a4b00; }
+.gs-body { flex: 1; min-width: 0; }
+.gs-langs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gs-lang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  padding: 12px 10px;
+  font: inherit;
+  font-size: 21px;
+  font-weight: 800;
+  color: #2f2f2f;
+  cursor: pointer;
+}
+.gs-lang.is-on { background: #fff7dc; border-color: #f0c94a; }
+.gs-flag { font-size: 26px; line-height: 1; }
+.gs-rows { display: flex; flex-direction: column; gap: 14px; }
+.gs-row { display: flex; align-items: center; gap: 14px; font-size: 21px; font-weight: 800; }
+.gs-row > span { min-width: 90px; }
+.gs-row select { min-width: 120px; height: 40px; border: 3px solid #cfc7b6; border-radius: 8px; background: #fff; font: inherit; }
+.gs-row input[type="range"] { width: 260px; accent-color: #3fa9f5; }
+
+/* 旧的设置页语言下拉已由设置弹窗取代 */
+.lang-pick { display: none !important; }
