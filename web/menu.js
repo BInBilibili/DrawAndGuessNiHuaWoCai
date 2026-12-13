@@ -1426,14 +1426,34 @@
     if ($('#lobbyReady')) {
       $('#lobbyReady').addEventListener('click', function () {
         sfx('right');
+        if (window.DG_Net && DG_Net.state.connected) {
+          var me = DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.id; })[0];
+          DG_Net.ready(!(me && me.ready));
+          return;
+        }
         inGame(true);
         $('#screenSetup').hidden = true;
         $('#startBtn').click();
       });
     }
+    if (window.DG_Net) {
+      DG_Net.on('players', function (list) { renderNetRoster(list); });
+      DG_Net.on('start', function (data) {
+        if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
+      });
+    }
     $('#startBtn').addEventListener('click', function () {
-      // app.js 的 startGame 会自己弹出交接词卡，这里只收起大厅
       sfx('right');
+      var online = window.DG_Net && DG_Net.state.connected;
+      if (online) {
+        if (!DG_Net.state.isHost) { return; }
+        syncLobbySummary();
+        DG_Net.broadcast({
+          type: 'start',
+          config: window.DG_CONFIG || {},
+          players: DG_Net.state.players.map(function (p) { return { name: p.name }; })
+        });
+      }
       if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
       inGame(true);
       $('#screenSetup').hidden = true;
