@@ -240,6 +240,11 @@ var TITLES = [];
   /* ------------------------------------------------------------------- timer */
   function clockEl() { return $('.hud') || $('.clock-wrap'); }
 
+  function isGuestNet() {
+    var st = window.DG_Net && DG_Net.state;
+    return !!(st && st.connected && !st.isHost);
+  }
+
   function startTimer() {
     stopTimer();
     S.lastTick = 0;
@@ -247,6 +252,10 @@ var TITLES = [];
     S.deadline = performance.now() + S.seconds * 1000;
     paintTimer();
     S.tick = setInterval(paintTimer, 100);
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && net.isHost) {
+      netSend({ type: 'turn', round: S.round, drawer: S.drawer, seconds: S.seconds, mode: S.mode });
+    }
   }
 
   function stopTimer() {
@@ -264,7 +273,7 @@ var TITLES = [];
       S.lastTick = secs;
       sfx(secs % 2 ? 'tick-high' : 'tick-low', { volume: 0.6 });
     }
-    if (left <= 0) { endRound(false, null); }
+    if (left <= 0) { if (isGuestNet()) { stopTimer(); } else { endRound(false, null); } }
   }
 
   /* -------------------------------------------------------------- game state */
@@ -2068,6 +2077,18 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('turn', function (d) {
+        if (!d) { return; }
+        if (typeof d.round === 'number') { S.round = d.round; }
+        if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
+        if (typeof d.seconds === 'number') { S.seconds = d.seconds; }
+        S.word = '';
+        S.revealed = [];
+        clearBoard();
+        renderHud();
+        startTimer();
+        log('sys', null, '第 ' + S.round + ' 回合开始 · ' + (S.players[S.drawer] ? S.players[S.drawer].name : '') + ' 作画');
+      });
       DG_Net.on('word', function (d) {
         if (!d || !d.word) { return; }
         if (d.round) { S.round = d.round; }
