@@ -615,6 +615,18 @@ var TITLES = [];
     S.rounds = cfg.rounds || parseInt($('#rounds').value, 10) || 5;
     S.seconds = cfg.seconds || parseInt($('#seconds').value, 10) || 80;
     S.modifier = cfg.modifier || 'none';
+    S.brushMode = cfg.brush || 'adjustable';
+    S.colorMode = cfg.color || 'rgb';
+    var appEl = $('#app');
+    if (appEl) {
+      appEl.classList.toggle('is-fixed-brush', S.brushMode === 'fixed');
+      appEl.classList.toggle('is-single-color', S.colorMode === 'single');
+    }
+    if (S.brushMode === 'fixed') {
+      weight = 10;
+      if ($('#weight')) { $('#weight').value = '10'; }
+      if ($('#weightOut')) { $('#weightOut').textContent = '10'; }
+    }
     S.grid = cfg.modifier === 'pixel' ? (cfg.pixelGrain || 24) : 0;
     useWordPool(cfg);
 

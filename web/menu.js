@@ -237,7 +237,7 @@
   var MODIFIERS = { none: '无', invisible: '隐形', gravity: '重力', pixel: '像素艺术' };
   var DIRECTION_OPTIONS = [['lr', '左 > 右'], ['rl', '右 > 左'], ['tb', '上 > 下'], ['bt', '下 > 上']];
   var BRUSH_OPTIONS = [['adjustable', '可调节'], ['fixed', '固定']];
-  var COLOR_OPTIONS = [['rgb', 'RGB'], ['hsv', 'HSV']];
+  var COLOR_OPTIONS = [['single', '单色'], ['rgb', 'RGB']];
 
   // 每种模式的设置面板结构（跟原版一致：不同模式 block 不同）
   var MODE_SCHEMAS = {
