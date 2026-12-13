@@ -2061,6 +2061,8 @@ var TITLES = [];
       });
     });
     if ($('#hudLock')) {
+      $('#hudLock').hidden = true;
+      $('#hudLock').style.display = 'none';
       $('#hudLock').addEventListener('click', function () {
         S.locked = !S.locked;
         $('#hudLock img').src = S.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png';
@@ -2088,7 +2090,7 @@ var TITLES = [];
     });
 
     /* word card */
-    $('#peekBtn').addEventListener('click', togglePeek);
+    if ($('#peekBtn')) { $('#peekBtn').hidden = true; $('#peekBtn').style.display = 'none'; }
     if ($('#hintBtn')) { $('#hintBtn').hidden = true; $('#hintBtn').style.display = 'none'; }
     $('#skipBtn').addEventListener('click', skipWord);
 
@@ -2203,7 +2205,7 @@ var TITLES = [];
       else if (k === 'f') { setTool('fill'); }
       else if (k === 'z') { undo(); }
       else if (k === 'c') { clearBoard(); }
-      else if (k === 'p') { togglePeek(); }
+      else if (k === 'p') { /* 原版无偷看功能 */ }
       else { return; }
       ev.preventDefault();
     });
