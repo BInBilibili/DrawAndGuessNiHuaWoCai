@@ -433,7 +433,7 @@
     wrap.className = 'br-page';
     wrap.innerHTML = '<div class="br-text"><p>' + txt.split('\n\n').join('</p><p>') + '</p>' +
       '<button class="br-rank" type="button">查看排行榜 ⌕</button></div>' +
-      '<div class="br-art"><img src="assets/ui/mode-battle.png" alt=""></div>';
+      '<div class="br-art"><img src="assets/ui/br-art.png" alt="GU-355"></div>';
     var b = wrap.querySelector('.br-rank');
     if (b) {
       b.addEventListener('click', function () {

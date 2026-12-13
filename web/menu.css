@@ -4892,3 +4892,5 @@ html, body { overflow: hidden; }
 .settings-grid[data-mode="lounge"] .block { max-width: none; }
 .br-page { grid-template-columns: minmax(0, 1fr) 320px; }
 .br-text p { font-size: 20px; }
+
+.br-art img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; }
