@@ -12,7 +12,7 @@
     ['po', 'Polski'], ['ru', 'Русский'], ['br', 'Português']
   ];
   var KEYS = [
-    ['画笔', 'B'], ['橡皮', 'E'], ['填充', 'F'], ['撤销', 'Z'], ['清空', 'C'], ['偷看', 'P']
+    ['画笔', 'B'], ['橡皮', 'E'], ['填充', 'F'], ['撤销', 'Z'], ['清空', 'C']
   ];
 
   function sfx(name, opts) { if (window.DG_Sound) { window.DG_Sound.play(name, opts); } }
@@ -403,18 +403,19 @@
 
   /* ------------------------------------------------------------ 排行榜 / 任务 */
   var RANK = { tab: 'board', claimed: {} };
-  var FAKE_BOARD = [
-    ['AL4N 的猫', 'avt_al4n_basic_head', 4820, '钻石'],
-    ['雨果', 'avt_theo_basic_head', 4310, '钻石'],
-    ['小满', 'avt_mei_basic_head', 3980, '铂金'],
-    ['老周', 'avt_lucian_basic_head', 3560, '铂金'],
-    ['阿岚', 'avt_azrael_basic_head', 3120, '黄金'],
-    ['米娅', 'avt_marina_basic_head', 2870, '黄金'],
-    ['阿米尔', 'avt_hachi_basic_head', 2450, '黄金'],
-    ['小林', 'avt_lyndel_basic_head', 2100, '白银'],
-    ['柚子', 'avt_inx_basic_head', 1780, '白银'],
-    ['阿豆', 'avt_tomoko_basic_head', 1450, '青铜']
-  ];
+  function netRankRows() {
+    var st = window.DG_Net && DG_Net.state;
+    if (!st || !st.connected) { return []; }
+    return st.players.filter(function (p) { return p.id !== st.id; }).map(function (p) {
+      var sc = 0;
+      if (window.DG_App && DG_App.state && DG_App.state.players) {
+        var pp = DG_App.state.players.filter(function (x) { return x.name === p.name; })[0];
+        if (pp) { sc = pp.score || 0; }
+      }
+      return { name: p.name, avatar: 'assets/avatars/avt_al4n_basic_head.png', score: sc, rank: rankOf(0) };
+    });
+  }
+
   var DAILY = [
     { id: 'd1', title: '完成 1 局游戏', target: 1, field: 'games', reward: '金币 ×30' },
     { id: 'd2', title: '猜中 3 次', target: 3, field: 'correct', reward: '金币 ×60' },
@@ -442,9 +443,7 @@
     if (RANK.tab === 'board') {
       var pr = profileData();
       var mine = 12 * pr.games + 40 * pr.correct;
-      var rows = FAKE_BOARD.map(function (r, i) {
-        return { name: r[0], avatar: 'assets/avatars/' + r[1] + '.png', score: r[2], rank: r[3], rankNo: i + 1 };
-      });
+      var rows = netRankRows();
       rows.push({ name: '你', avatar: 'assets/avatars/avt_al4n_basic_head.png', score: mine, rank: rankOf(pr.games), rankNo: 0, me: true });
       rows.sort(function (a, b) { return b.score - a.score; });
       var html = rows.map(function (r, i) {
@@ -459,7 +458,7 @@
           '</div>';
       }).join('');
       root.innerHTML = '<div class="rank-list">' + html + '</div>' +
-        '<p class="page-note">分数 = 局数 × 12 + 猜中次数 × 40；段位按总局数划分（青铜 &lt; 3 局 &lt; 白银 &lt; 6 &lt; 黄金 &lt; 10 &lt; 铂金 &lt; 15 &lt; 钻石）。</p>';
+        '<p class="page-note">分数 = 局数 × 12 + 猜中次数 × 40；段位按总局数划分。联机时房间内玩家分数会实时显示。</p>';
       return;
     }
 
@@ -467,9 +466,7 @@
       // BRLeaderboard：大逃杀按「吃鸡次数 → 淘汰数」排名
       var st = {};
       try { st = JSON.parse(localStorage.getItem('dg_play_stats') || '{}') || {}; } catch (e) { st = {}; }
-      var brRows = FAKE_BOARD.map(function (r, i) {
-        return { name: r[0], avatar: 'assets/avatars/' + r[1] + '.png', wins: Math.max(0, 9 - i * 2), kills: Math.max(0, 26 - i * 3) };
-      });
+      var brRows = netRankRows().map(function (r) { return { name: r.name, avatar: r.avatar, wins: 0, kills: 0 }; });
       brRows.push({ name: '你', avatar: 'assets/avatars/avt_al4n_basic_head.png', wins: st.brWins || 0, kills: st.brKills || 0, me: true });
       brRows.sort(function (a, b) { return (b.wins - a.wins) || (b.kills - a.kills); });
       var brHtml = brRows.map(function (r, i) {
@@ -483,7 +480,7 @@
           '</div>';
       }).join('');
       root.innerHTML = '<div class="rank-list">' + brHtml + '</div>' +
-        '<p class="page-note">大逃杀：先比吃鸡次数，再比淘汰数（原版 BRLeaderboard 同口径）。</p>';
+        '<p class="page-note">大逃杀：先比吃鸡次数，再比淘汰数；离线只统计本机战绩。</p>';
       return;
     }
 

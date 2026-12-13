@@ -1009,12 +1009,18 @@
     paint();
   }
 
+  function netFriendList() {
+    var st = window.DG_Net && DG_Net.state;
+    if (!st || !st.connected) { return []; }
+    return st.players.filter(function (p) { return p.id !== st.id; }).map(function (p, i) {
+      return { a: AVA[(i + 2) % AVA.length], n: p.name };
+    });
+  }
+
   function openFriends() {
     var body = $('#fpBody');
-    var online = [];
-    var offline = [
-      { a: AVA[1], n: '雨果' }, { a: AVA[4], n: '小满' }, { a: AVA[7], n: '老周' }
-    ];
+    var online = netFriendList();
+    var offline = [];
     function row(item, isOnline) {
       return '<button class="fp-row" type="button" data-friend="' + item.n + '"><img src="' + item.a + '" alt=""><span>' + item.n +
         '</span><i class="dot' + (isOnline ? '' : ' off') + '"></i></button>';
@@ -1024,7 +1030,7 @@
       (online.length ? online.map(function (i) { return row(i, true); }).join('') : '<p class="fp-empty">暂时没有好友在线</p>') +
       '</div>' +
       '<div class="fp-group"><div class="fp-group-title">离线（' + offline.length + '）</div>' +
-      offline.map(function (i) { return row(i, false); }).join('') + '</div>';
+      (offline.length ? offline.map(function (i) { return row(i, false); }).join('') : '<p class="fp-empty">局域网房间里的其他玩家会显示在这里</p>') + '</div>';
     $('#friendsPanel').hidden = false;
     var chat = $('#fpChat');
     if (chat) { chat.hidden = true; }
@@ -1042,9 +1048,11 @@
   }
 
   function openInvite() {
-    var friends = [
-      { a: AVA[1], n: '雨果' }, { a: AVA[4], n: '小满' }, { a: AVA[7], n: '老周' }
-    ];
+    var friends = netFriendList();
+    if (!friends.length) {
+      modal('邀请好友', '<p class="empty-note">当前没有联机房间内的玩家。先创建/加入局域网房间，房间里的其他玩家会出现在这里。</p>');
+      return;
+    }
     modal('邀请好友', '<div class="invite-list">' + friends.map(function (f, i) {
       return '<div class="invite-row"><img src="' + f.a + '" alt=""><b>' + f.n + '</b>' +
         '<button class="page-btn" type="button" data-invite="' + i + '">邀请</button></div>';
@@ -1371,7 +1379,7 @@
     if ($('#fpAdd')) {
       $('#fpAdd').addEventListener('click', function () {
         sfx('click');
-        modal('添加好友', '<p class="empty-note">网页版没有联机服务，这里只还原界面：真实好友系统在游戏里走 PlayFab。</p>');
+        modal('添加好友', '<p class="empty-note">好友系统未接入：局域网模式下，房间内的玩家会显示在好友面板，可在此邀请。</p>');
       });
     }
     $('#modal').addEventListener('click', function (ev) { if (ev.target === $('#modal')) { closeModal(); } });
