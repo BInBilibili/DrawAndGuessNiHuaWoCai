@@ -81,11 +81,11 @@
 
   var SLIDERS = {
     drawTime: {
-      label: '绘画时间', values: TIME_OPTIONS, unit: ' 秒', def: 2,
+      label: '绘画时间', values: TIME_OPTIONS, unit: ' 秒', def: 2, min: 10, max: 86400,
       text: function (v) { return v + ' 秒'; }
     },
     guessTime: {
-      label: '猜测时间', values: TIME_OPTIONS, unit: ' 秒', def: 1,
+      label: '猜测时间', values: TIME_OPTIONS, unit: ' 秒', def: 1, min: 10, max: 86400,
       text: function (v) { return v + ' 秒'; }
     },
     rounds: {
@@ -101,7 +101,7 @@
       text: function (v) { return v + ' 格'; }
     },
     comicPickTime: {
-      label: '每位玩家的选择时间', values: CONVENTION_OPTIONS, unit: ' 秒', def: 1,
+      label: '每位玩家的选择时间', values: CONVENTION_OPTIONS, unit: ' 秒', def: 1, min: 5, max: 3600,
       text: function (v) { return v + ' 秒'; }
     },
     pixelGrain: {
@@ -326,7 +326,8 @@
     var isCustom = editable && !!CONFIG.customTime[key];
 
     if (editable && isCustom) {
-      if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) { CONFIG[key] = 86400; }
+      var cMin = cfg.min || 10, cMax = cfg.max || 86400;
+      if (typeof CONFIG[key] !== 'number' || CONFIG[key] < cMin || CONFIG[key] > cMax) { CONFIG[key] = cMax; }
     } else if (key === 'pixelGrain') {
       /* 索引模式，不做数组兜底 */
     } else if (cfg.values.indexOf(CONFIG[key]) === -1) {
@@ -356,13 +357,14 @@
       maxBox.className = 'srow-max';
       var num = document.createElement('input');
       num.type = 'number';
-      num.min = '10';
-      num.max = '86400';
+      num.min = String(cfg.min || 10);
+      num.max = String(cfg.max || 86400);
       num.value = CONFIG[key];
       var commit = function () {
         var v = parseInt(num.value, 10);
         if (!isFinite(v)) { return; }
-        v = Math.max(10, Math.min(86400, v));
+        var lo = cfg.min || 10, hi = cfg.max || 86400;
+        v = Math.max(lo, Math.min(hi, v));
         CONFIG[key] = v;
         CONFIG.customTime[key] = true;
         num.value = v;
@@ -399,23 +401,19 @@
       dots.appendChild(d);
     });
 
-    if (key !== 'pixelGrain') {
+    if (editable) {
       var slot = document.createElement('button');
       slot.type = 'button';
-      if (editable) {
-        slot.className = 'dot-slot' + (isCustom ? ' is-dot is-on' : ' is-square');
-        slot.title = isCustom ? '自定义时间' : '自定义最大值';
-        slot.addEventListener('click', function () {
-          sfx('slider');
-          CONFIG.customTime[key] = true;
-          if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) { CONFIG[key] = 86400; }
-          renderSettings();
-          syncLobbySummary();
-        });
-      } else {
-        slot.className = 'dot-slot is-square';
-        slot.disabled = true;
-      }
+      slot.className = 'dot-slot' + (isCustom ? ' is-dot is-on' : ' is-square');
+      slot.title = isCustom ? '自定义时间' : '自定义最大值';
+      slot.addEventListener('click', function () {
+        sfx('slider');
+        CONFIG.customTime[key] = true;
+        var cMin = cfg.min || 10, cMax = cfg.max || 86400;
+        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < cMin || CONFIG[key] > cMax) { CONFIG[key] = cMax; }
+        renderSettings();
+        syncLobbySummary();
+      });
       dots.appendChild(slot);
       dots.classList.add('has-max');
     }

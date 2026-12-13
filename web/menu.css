@@ -4894,3 +4894,13 @@ html, body { overflow: hidden; }
 .br-text p { font-size: 20px; }
 
 .br-art img { width: 100%; max-height: 420px; object-fit: contain; border-radius: 6px; }
+
+/* 设置弹窗下拉框：不再裁切文字 */
+.gs-row select {
+  height: 46px !important;
+  line-height: 1.15 !important;
+  padding: 0 10px !important;
+  font-size: 19px !important;
+  display: block;
+}
+.gs-row select option { font-size: 19px; }
