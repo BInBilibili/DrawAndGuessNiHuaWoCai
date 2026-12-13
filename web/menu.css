@@ -4816,3 +4816,19 @@ html, body { overflow: hidden; }
 }
 .char-detail .cd-cabinet { height: auto !important; min-height: 0; }
 .char-detail .cd-card-wrap { align-self: stretch; }
+
+/* 语言选择器 */
+.lang-pick { margin-right: auto; display: flex; align-items: center; }
+.lang-pick select {
+  height: 46px;
+  min-width: 150px;
+  border: 3px solid #cfc7b6;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 800;
+  color: #4a463e;
+  padding: 0 10px;
+  cursor: pointer;
+}
