@@ -605,7 +605,7 @@ var TITLES = [];
   function startGame() {
     S.totals = { strokes: 0, correct: 0, best: null };
     var codeEl = document.getElementById('hudCode');
-    if (codeEl) { codeEl.textContent = (window.DG_CONFIG && window.DG_CONFIG.roomCode) || 'ABCD'; }
+    if (codeEl) { codeEl.textContent = (window.DG_Net && DG_Net.state && DG_Net.state.room) || (window.DG_CONFIG && window.DG_CONFIG.roomCode) || 'ABCD'; }
     var countEl = document.getElementById('hudCount');
     if (countEl) { countEl.textContent = S.players.length + '/' + (S.maxPlayers || 16); }
     var skinA = selectedSkinAvatar();
@@ -620,7 +620,7 @@ var TITLES = [];
 
     // 各模式的回合数由模式规则决定
     if (S.mode === 'comic') { S.rounds = cfg.comicPanels || S.players.length; }
-    if (S.mode === 'chain') { S.rounds = S.players.length * 2; }
+    if (S.mode === 'chain') { S.rounds = S.players.length * 2 * (cfg.rounds || 3); }
     if (S.mode === 'battle') { S.rounds = Math.max(2, S.players.length - 1); }
     S.mlDrawings = [];
     S.mlIdx = 0;
@@ -859,7 +859,7 @@ var TITLES = [];
     $('#guessForm').hidden = true;
     $('#wordValue').textContent = S.word;
     $('#revealWord').textContent = S.word;
-    $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 步 · 接龙（作画）';
+    $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（作画）';
     $('#handoverSub').textContent = S.players[S.drawer].name + ' 要把「' + S.word + '」画出来。';
     $('#beginBtn').textContent = '开始画';
     $('#screenHandover').hidden = false;
@@ -883,6 +883,13 @@ var TITLES = [];
   }
 
   /* ---------------------------------------------------------------- 接龙 */
+  function chainPassLabel() {
+    var per = Math.max(1, S.players.length * 2);
+    var total = Math.max(1, Math.round(S.rounds / per));
+    var pass = Math.min(total, Math.ceil(S.round / per));
+    return '第 ' + pass + ' / ' + total + ' 回合 · 第 ' + (((S.round - 1) % per) + 1) + ' / ' + per + ' 步';
+  }
+
   function prepareChain() {
     var idx = S.round - 1;
     var actor = S.players[idx % S.players.length];
@@ -917,7 +924,7 @@ var TITLES = [];
       $('#guessForm').hidden = true;
       $('#wordValue').textContent = S.word;
       $('#revealWord').textContent = S.word;
-      $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 步 · 接龙（作画）';
+      $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（作画）';
       $('#handoverSub').textContent = actor.name + ' 要把「' + S.word + '」画出来。';
       $('#beginBtn').textContent = '开始画';
     } else {
@@ -928,7 +935,7 @@ var TITLES = [];
       $('#wordValue').textContent = '？';
       $('#wordValue').classList.add('is-hidden');
       $('#revealWord').textContent = '？';
-      $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 步 · 接龙（猜词）';
+      $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（猜词）';
       $('#handoverSub').textContent = actor.name + ' 看这张画，写下你觉得画的是什么。';
       $('#beginBtn').textContent = '我想好了';
     }
@@ -2098,6 +2105,17 @@ var TITLES = [];
 
   /* 供主菜单调用：从游戏内退回菜单 */
   window.DG_App = {
+    startNet: function (cfg, players) {
+      window.DG_CONFIG = Object.assign({}, window.DG_CONFIG || {}, cfg || {});
+      if (players && players.length) {
+        S.players = players.map(function (p, i) {
+          var pl = makePlayer(i);
+          if (p && p.name) { pl.name = p.name; }
+          return pl;
+        });
+      }
+      try { startGame(); } catch (e) { console.error('startNet failed', e); }
+    },
     refreshSetup: function () { renderPlayerSetup(); },
     quit: function () {
       S.running = false;
