@@ -4804,3 +4804,15 @@ html, body { overflow: hidden; }
 .cd-panel { height: auto !important; max-height: 100%; }
 .cd-cabinet { display: flex; flex-direction: column; align-items: stretch; }
 .cd-panel { flex: 0 0 auto; }
+
+/* 详情弹窗整体按内容高度居中（消除大片空白） */
+.char-detail { display: flex !important; align-items: center !important; justify-content: center !important; }
+.char-detail .cd-book {
+  position: relative !important;
+  inset: auto !important;
+  width: min(1560px, 94vw);
+  height: auto !important;
+  align-items: stretch;
+}
+.char-detail .cd-cabinet { height: auto !important; min-height: 0; }
+.char-detail .cd-card-wrap { align-self: stretch; }
