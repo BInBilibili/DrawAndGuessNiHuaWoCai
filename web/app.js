@@ -659,6 +659,7 @@ var TITLES = [];
     if (S.mode === 'lounge') { S.rounds = 1; }
 
     S.players.forEach(function (p) { p.score = 0; });
+    stopPickTimer();
     S.recent = [];
     S.panels = [];
     S.chain = [];
@@ -769,6 +770,26 @@ var TITLES = [];
     return out || '＿＿＿';
   }
 
+  function stopPickTimer() {
+    if (S.pickTimer) { clearInterval(S.pickTimer); S.pickTimer = null; }
+  }
+  function startPickTimer(sec, onExpire) {
+    stopPickTimer();
+    var left = sec;
+    S.pickDeadline = performance.now() + sec * 1000;
+    var tick = function () {
+      left = Math.max(0, Math.ceil((S.pickDeadline - performance.now()) / 1000));
+      var el = document.getElementById('pickCountdown');
+      if (el) { el.textContent = '剩余 ' + left + ' 秒（超时随机选词）'; }
+      if (left <= 0) {
+        stopPickTimer();
+        onExpire();
+      }
+    };
+    tick();
+    S.pickTimer = setInterval(tick, 250);
+  }
+
   function showOwnWordInput(onDone) {
     $('#wordPickRound').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 回合 · ' + modeName();
     $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（2–12 字），其他人看不到。';
@@ -790,6 +811,14 @@ var TITLES = [];
       if (ev.key === 'Enter') { ev.preventDefault(); go(); }
     });
     $('#ownWordInput').focus();
+    var ownPick = function () {
+      var w = pickWord();
+      S.pickTimer = null;
+      $('#screenWordPick').hidden = true;
+      onDone(w);
+    };
+    $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（2–12 字），45 秒内输入。';
+    startPickTimer(45, ownPick);
   }
 
   function showWordPicker(onPick) {
@@ -816,10 +845,17 @@ var TITLES = [];
     $('#wordPickRound').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 回合 · ' + modeName();
     fitPick();
     $('#screenWordPick').hidden = false;
+    startPickTimer(15, function () {
+      if (!words.length) { return; }
+      var w = words[Math.floor(Math.random() * words.length)];
+      log('sys', null, '选词超时，随机选了「' + w + '」');
+      chooseWord(w);
+    });
     sfx('paper', { volume: 0.6 });
   }
 
   function chooseWord(w) {
+    stopPickTimer();
     S.word = w;
     S.correct = [];
     S.revealed = w.split('').map(function () { return false; });
