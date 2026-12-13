@@ -1293,7 +1293,8 @@ var TITLES = [];
       word: S.word,
       img: shot,
       difficult: S.mlChoice === 2,
-      strokes: (S.stats && S.stats[S.drawer] ? S.stats[S.drawer].strokes : 0)
+      strokes: (S.stats && S.stats[S.drawer] ? S.stats[S.drawer].strokes : 0),
+      colors: (S.stats && S.stats[S.drawer] && S.stats[S.drawer].colors) ? Object.keys(S.stats[S.drawer].colors).length : 0
     });
     sfx('paper');
     S.mlIdx += 1;
@@ -1302,19 +1303,24 @@ var TITLES = [];
   }
 
   function finishMLRound() {
-    // 用笔画数近似"置信度"：画得越充分，机器人越自信
+    // 置信度由画笔数据决定（笔画数 / 用色数），不再用随机数伪造识别结果
     var rows = S.players.map(function (p, i) {
       var d = (S.mlDrawings || []).filter(function (x) { return x.by === i; })[0];
-      var confidence = d ? Math.min(0.97, 0.35 + d.strokes / 60) : 0.4;
-      var hit = d && Math.random() < (0.35 + confidence * 0.5);
-      var predictionIdx = d ? (hit ? S.wordChoices.indexOf(d.word) : Math.floor(Math.random() * 3)) : 0;
-      var actualIdx = d ? S.wordChoices.indexOf(d.word) : 0;
+      var confidence = 0;
+      if (d) {
+        var strokeScore = Math.min(1, (d.strokes || 0) / 40);
+        var colorScore = Math.min(1, (d.colors || 0) / 5);
+        confidence = Math.min(0.97, 0.15 + strokeScore * 0.7 + colorScore * 0.12);
+      }
+      var hit = !!(d && confidence >= 0.5);
+      var actualIdx = d ? Math.max(0, S.wordChoices.indexOf(d.word)) : 0;
+      var predictionIdx = d ? (hit ? actualIdx : (actualIdx + 1) % Math.max(1, (S.wordChoices || []).length)) : 0;
       var gained = d ? mlScoreChange(predictionIdx, confidence, actualIdx, d.difficult) : 0;
       p.score += gained;
       return {
         player: p,
         word: d ? d.word : '—',
-        prediction: hit && d ? d.word : (S.wordChoices || [])[predictionIdx] || '？',
+        prediction: (hit && d) ? d.word : ((S.wordChoices || [])[predictionIdx] || '？'),
         confidence: confidence,
         gained: gained,
         img: d ? d.img : ''
@@ -1897,6 +1903,32 @@ var TITLES = [];
     });
   }
 
+  function netSend(msg) {
+    if (window.DG_Net && DG_Net.state && DG_Net.state.connected) { DG_Net.broadcast(msg); }
+  }
+  function netStyle(d) {
+    var k = scaleFactor();
+    ctx.globalCompositeOperation = d.tool === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.strokeStyle = d.color || '#232323';
+    ctx.fillStyle = d.color || '#232323';
+    ctx.lineWidth = Math.max(1, (d.weight || 10) * k);
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+  }
+  function netStamp(d) {
+    netStyle(d);
+    ctx.beginPath();
+    ctx.arc((d.x || 0) * canvas.width, (d.y || 0) * canvas.height, ctx.lineWidth / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function netLine(d) {
+    netStyle(d);
+    ctx.beginPath();
+    ctx.moveTo((d.x1 || 0) * canvas.width, (d.y1 || 0) * canvas.height);
+    ctx.lineTo((d.x2 || 0) * canvas.width, (d.y2 || 0) * canvas.height);
+    ctx.stroke();
+  }
+
   function bindEvents() {
     /* drawing */
     canvas.addEventListener('pointerdown', function (ev) {
@@ -1922,6 +1954,7 @@ var TITLES = [];
       drawing = true;
       lastPt = pt;
       stamp(pt);
+      netSend({ type: 'stroke', phase: 'start', x: pt.x / canvas.width, y: pt.y / canvas.height, color: color, weight: weight, tool: tool });
     });
 
     canvas.addEventListener('pointermove', function (ev) {
@@ -1932,12 +1965,29 @@ var TITLES = [];
       ctx.moveTo(lastPt.x, lastPt.y);
       ctx.lineTo(pt.x, pt.y);
       ctx.stroke();
+      netSend({ type: 'stroke', phase: 'move', x1: lastPt.x / canvas.width, y1: lastPt.y / canvas.height, x2: pt.x / canvas.width, y2: pt.y / canvas.height, color: color, weight: weight, tool: tool });
       lastPt = pt;
     });
 
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) {
       canvas.addEventListener(name, function () { drawing = false; });
     });
+
+    if (window.DG_Net) {
+      DG_Net.on('stroke', function (d) {
+        if (!d) { return; }
+        if (d.phase === 'start') { netStamp(d); } else if (d.phase === 'move') { netLine(d); }
+      });
+      DG_Net.on('clear', function () {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      });
+      DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('guess', function (d) {
+        if (!d) { return; }
+        log('chat', { name: d.name || '玩家' }, d.text || '');
+      });
+    }
 
     /* tools */
     Array.prototype.forEach.call(document.querySelectorAll('.tool[data-tool]'), function (btn) {
@@ -1959,8 +2009,8 @@ var TITLES = [];
         if (window.DG_Menu && window.DG_Menu.openLobby) { window.DG_Menu.openLobby(); }
       });
     }
-    $('#undoBtn').addEventListener('click', function () { sfx('blip'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].undos += 1; } undo(); });
-    $('#clearBtn').addEventListener('click', function () { sfx('clear'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].clears += 1; } clearBoard(); });
+    $('#undoBtn').addEventListener('click', function () { sfx('blip'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].undos += 1; } undo(); netSend({ type: 'undo' }); });
+    $('#clearBtn').addEventListener('click', function () { sfx('clear'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].clears += 1; } clearBoard(); netSend({ type: 'clear' }); });
     $('#weight').addEventListener('input', function (ev) {
       weight = parseInt(ev.target.value, 10) || 10;
       $('#weightOut').textContent = String(weight);
@@ -2006,6 +2056,7 @@ var TITLES = [];
         st0.dots = (st0.dots || 0) + (raw.match(/(\.\.\.|…)/g) || []).length;
       }
       bumpPlayStats({ guesses: 1 });
+      netSend({ type: 'guess', text: raw, name: who.name });
       if (S.mode === 'chain' && S.phase === 'chain-describe') { submitChainText(raw); return; }
       if (matches(raw, S.word)) {
         var gi = S.players.indexOf(who);
