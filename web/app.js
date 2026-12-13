@@ -661,7 +661,10 @@ var TITLES = [];
 
     // 各模式的回合数由模式规则决定
     if (S.mode === 'comic') { S.rounds = cfg.comicPanels || S.players.length; }
-    if (S.mode === 'chain') { S.rounds = S.players.length * 2 * (cfg.rounds || 3); }
+    if (S.mode === 'chain') {
+      S.chainLen = Math.max(2, Math.min(16, S.players.length + (cfg.chainCount || 0) * 2));
+      S.rounds = S.chainLen * 2 * (cfg.rounds || 3);
+    }
     if (S.mode === 'battle') { S.rounds = Math.max(2, S.players.length - 1); }
     S.mlDrawings = [];
     S.mlIdx = 0;
@@ -961,7 +964,7 @@ var TITLES = [];
 
   /* ---------------------------------------------------------------- 接龙 */
   function chainPassLabel() {
-    var per = Math.max(1, S.players.length * 2);
+    var per = Math.max(1, (S.chainLen || S.players.length) * 2);
     var total = Math.max(1, Math.round(S.rounds / per));
     var pass = Math.min(total, Math.ceil(S.round / per));
     return '第 ' + pass + ' / ' + total + ' 回合 · 第 ' + (((S.round - 1) % per) + 1) + ' / ' + per + ' 步';
