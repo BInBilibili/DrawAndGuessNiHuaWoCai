@@ -911,6 +911,11 @@
     }
   }
 
+  function myNickname() {
+    var n = localStorage.getItem('dg_name') || '玩家1';
+    return n;
+  }
+
   function syncLobbySummary() {
     var mode = MODES.filter(function (m) { return m.id === CONFIG.mode; })[0] || MODES[0];
     var wl = CONFIG.wordlist === 'custom'
@@ -933,6 +938,16 @@
   /* --------------------------------------------------------------- 创建流程 */
   function openCreate() {
     if (window.DG_App && window.DG_App.refreshSetup) { window.DG_App.refreshSetup(); }
+    var foot = document.querySelector('.settings-foot');
+    if (foot && !document.getElementById('hostName')) {
+      var wrap = document.createElement('label');
+      wrap.className = 'host-name';
+      wrap.innerHTML = '昵称 <input id="hostName" maxlength="12" value="' + myNickname() + '">';
+      foot.insertBefore(wrap, foot.firstChild);
+      document.getElementById('hostName').addEventListener('input', function () {
+        try { localStorage.setItem('dg_name', this.value.trim() || '玩家1'); } catch (e) {}
+      });
+    }
     buildModeStrip();
     renderSettings();
     fit();
@@ -964,6 +979,10 @@
     renderLobby();
     show('screenSetup');
     inGame(false);
+    if (window.DG_Net && !DG_Net.state.connected) {
+      DG_Net.setUrl(DG_Net.defaultUrl());
+      DG_Net.create(myNickname());
+    }
   }
 
   /* ----------------------------------------------------------------- 画廊 */
@@ -1208,10 +1227,11 @@
   function openJoin() {
     var url = (window.DG_Net && DG_Net.defaultUrl()) || 'ws://127.0.0.1:8787/ws';
     modal('加入游戏', [
-      '<p class="empty-note">局域网联机：先运行 <code>node server/lan-server.js</code>，再用同一局域网的另一台设备打开本页。</p>',
-      '<div class="join-row"><span>服务器</span><input id="joinUrl" value="' + url + '"></div>',
-      '<div class="join-row"><span>房间号</span><input id="joinCode" maxlength="6" placeholder="创建后获得 4 位房间号" style="letter-spacing:3px"></div>',
-      '<div class="join-row"><span>昵称</span><input id="joinName" maxlength="12" value="玩家1"></div>' +
+      '<p class="empty-note">输入 4 位房间号即可加入；同一局域网自动连本机服务器。</p>',
+      '<div class="join-row"><span>房间号</span><input id="joinCode" maxlength="6" placeholder="例如 8953" style="letter-spacing:3px"></div>' +
+      '<div class="join-row"><span>昵称</span><input id="joinName" maxlength="12" value="' + myNickname() + '"></div>' +
+      '<details class="join-advanced"><summary>服务器设置（一般不用改）</summary>' +
+      '<div class="join-row"><span>服务器</span><input id="joinUrl" value="' + url + '"></div></details>' +
       '<div class="join-rooms"><div class="join-rooms-head"><b>可用房间</b><button class="page-btn" id="roomRefresh" type="button">刷新</button></div><div id="roomList" class="room-list">加载中…</div></div>' +
       '<div id="joinStatus" class="join-status"></div>'
     ].join(''), function () {
@@ -1221,7 +1241,7 @@
         renderNetRoster();
         closeModal();
         show('screenSetup');
-        $('#lobbySummary').textContent = '局域网房间 ' + state.room;
+        $('#lobbySummary').textContent = '房间 ' + state.room;
       });
       DG_Net.on('players', renderNetRoster);
       DG_Net.on('error', function (e) { st.textContent = '错误：' + (e.message || '连接失败'); });
@@ -1247,8 +1267,7 @@
         }).join('');
         $$('.room-item', box).forEach(function (b) {
           b.addEventListener('click', function () {
-            var codeInput = $('#joinCode');
-            if (codeInput) { codeInput.value = b.dataset.room; }
+            $('#joinCode').value = b.dataset.room;
             sfx('click');
           });
         });
@@ -1256,19 +1275,15 @@
         box.innerHTML = '<p class="empty-note">无法获取房间列表：请确认服务器已启动、地址填写正确</p>';
       });
     }
-
     var row = document.createElement('div');
     row.className = 'join-actions';
-    row.innerHTML = '<button class="primary" id="joinGo" type="button">加入房间</button>' +
-      '<button class="ghost" id="joinMake" type="button">创建房间</button>';
+    row.innerHTML = '<button class="primary" id="joinGo" type="button">加入房间</button>';
     $('#modalBody').appendChild(row);
     $('#joinGo').addEventListener('click', function () {
+      var name = ($('#joinName').value || '玩家').trim();
+      try { localStorage.setItem('dg_name', name); } catch (e) {}
       DG_Net.setUrl(($('#joinUrl').value || '').trim());
-      DG_Net.join(($('#joinCode').value || '').trim(), ($('#joinName').value || '玩家').trim());
-    });
-    $('#joinMake').addEventListener('click', function () {
-      DG_Net.setUrl(($('#joinUrl').value || '').trim());
-      DG_Net.create(($('#joinName').value || '玩家').trim());
+      DG_Net.join(($('#joinCode').value || '').trim(), name);
     });
     if ($('#roomRefresh')) { $('#roomRefresh').addEventListener('click', function () { sfx('click'); refreshRooms(); }); }
     refreshRooms();
@@ -1479,6 +1494,16 @@
       });
     }
     if (window.DG_Net) {
+      DG_Net.on('welcome', function (st) {
+        CONFIG.roomCode = st.room;
+        var el = document.getElementById('lobbySummary');
+        if (el) { el.textContent = '房间 ' + st.room; }
+        renderNetRoster();
+      });
+      DG_Net.on('error', function () {
+        var el = document.getElementById('lobbySummary');
+        if (el && !DG_Net.state.connected) { el.textContent = '本地模式（未连接服务器）'; }
+      });
       DG_Net.on('players', function (list) { renderNetRoster(list); });
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
