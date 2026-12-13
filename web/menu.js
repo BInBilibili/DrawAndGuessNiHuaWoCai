@@ -948,6 +948,7 @@
       rounds: CONFIG.rounds,
       seconds: CONFIG.drawTime,
       guessTime: CONFIG.guessTime,
+      chainCount: CONFIG.chainCount,
       wordlist: CONFIG.wordlist,
       customWords: CONFIG.customWords,
       modifier: CONFIG.modifier,
