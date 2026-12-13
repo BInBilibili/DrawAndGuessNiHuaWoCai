@@ -2104,6 +2104,38 @@ var TITLES = [];
         }
         log('sys', null, '房主已选好词，开始作画');
       });
+      DG_Net.on('guessRequest', function (d) {
+        if (!d || !window.DG_Net || !DG_Net.state.isHost || !S.word) { return; }
+        var who = S.players.filter(function (p) { return p.name === d.name; })[0] || S.players[d.idx] || S.players[0];
+        var gi = S.players.indexOf(who);
+        var ok = matches(d.text || '', S.word);
+        var pts = 0;
+        if (ok && (S.correct || []).indexOf(gi) === -1) {
+          pts = guesserPossible();
+          who.score += pts;
+          S.correct.push(gi);
+          log('good', null, '🎉 ' + who.name + ' 猜中 +' + pts + ' 分');
+        } else if (ok) {
+          log('bad', who, '已经猜中啦');
+        } else {
+          log('bad', who, d.text || '');
+        }
+        renderHud();
+        netSend({ type: 'guessResult', name: who.name, text: d.text || '', correct: !!(ok && pts > 0), points: pts, all: (S.correct || []).length >= guesserCount() });
+        if (ok && pts > 0 && S.correct.length >= guesserCount()) { finishGuessTurn(true); }
+      });
+      DG_Net.on('guessResult', function (d) {
+        if (!d || !isGuestNet()) { return; }
+        var who = S.players.filter(function (p) { return p.name === d.name; })[0];
+        if (!who) { return; }
+        if (d.correct) {
+          who.score += d.points || 0;
+          var gi = S.players.indexOf(who);
+          if ((S.correct || []).indexOf(gi) === -1) { S.correct.push(gi); }
+          log('good', null, '🎉 ' + who.name + ' 猜中 +' + (d.points || 0) + ' 分');
+          renderHud();
+        }
+      });
       DG_Net.on('guess', function (d) {
         if (!d) { return; }
         log('chat', { name: d.name || '玩家' }, d.text || '');
@@ -2179,6 +2211,11 @@ var TITLES = [];
         st0.dots = (st0.dots || 0) + (raw.match(/(\.\.\.|…)/g) || []).length;
       }
       bumpPlayStats({ guesses: 1 });
+      if (isGuestNet()) {
+        netSend({ type: 'guessRequest', text: raw, name: who.name, idx: idx });
+        log('chat', who, raw);
+        return;
+      }
       netSend({ type: 'guess', text: raw, name: who.name });
       if (S.mode === 'chain' && S.phase === 'chain-describe') { submitChainText(raw); return; }
       var wantsCloseHint = !matches(raw, S.word) && !!S.word;
