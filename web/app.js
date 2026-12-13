@@ -1057,7 +1057,22 @@ var TITLES = [];
   }
 
   /* ---------------------------------------------------------------- 开始一回合 */
+  function myPlayerIndex() {
+    var st = window.DG_Net && DG_Net.state;
+    if (!st || !st.connected) { return -1; }
+    var me = st.players.filter(function (p) { return p.id === st.id; })[0];
+    if (!me) { return -1; }
+    for (var i = 0; i < S.players.length; i++) {
+      if (S.players[i].name === me.name) { return i; }
+    }
+    return -1;
+  }
+
   function beginDrawing() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && net.isHost && S.word) {
+      netSend({ type: 'word', word: S.word, drawer: S.drawer, round: S.round, mode: S.mode });
+    }
     $('#screenHandover').hidden = true;
     S.running = true;
     renderWordCard();
@@ -1945,6 +1960,7 @@ var TITLES = [];
     /* drawing */
     canvas.addEventListener('pointerdown', function (ev) {
       if (S.boardLocked) { return; }
+      if (window.DG_Net && DG_Net.state.connected && myPlayerIndex() !== -1 && myPlayerIndex() !== S.drawer) { return; }
       canvas.setPointerCapture(ev.pointerId);
       var pt = pointOf(ev);
       if (tool === 'fill') {
@@ -1995,6 +2011,21 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('word', function (d) {
+        if (!d || !d.word) { return; }
+        if (d.round) { S.round = d.round; }
+        if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
+        S.word = d.word;
+        S.revealed = [];
+        $('#screenWordPick').hidden = true;
+        renderWordCard();
+        if (myPlayerIndex() === S.drawer) {
+          $('#wordValue').textContent = S.word;
+        } else {
+          $('#wordValue').textContent = maskedWord();
+        }
+        log('sys', null, '房主已选好词，开始作画');
+      });
       DG_Net.on('guess', function (d) {
         if (!d) { return; }
         log('chat', { name: d.name || '玩家' }, d.text || '');
