@@ -1036,7 +1036,7 @@
     function langPage() {
       return '<div class="gs-langs">' + LANGS.map(function (l) {
         var on = window.DG_Lang && DG_Lang.get() === l.code;
-        return '<button class="gs-lang' + (on ? ' is-on' : '') + '" type="button" data-lang="' + l.code + '">' +
+        return '<button class="gs-lang no-i18n' + (on ? ' is-on' : '') + '" type="button" data-lang="' + l.code + '">' +
           '<span class="gs-flag">' + (FLAGS[l.code] || '🌐') + '</span>' +
           '<span class="gs-lang-name">' + l.label + '</span></button>';
       }).join('') + '</div>' +

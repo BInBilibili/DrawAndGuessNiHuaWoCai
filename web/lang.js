@@ -24,6 +24,7 @@
       if (!p) { continue; }
       var tag = p.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') { continue; }
+      if (p.closest && p.closest('.no-i18n')) { continue; }
       var base = originals.has(n) ? originals.get(n) : n.nodeValue;
       if (!originals.has(n)) { originals.set(n, base); }
       var out = tr(base);
@@ -47,6 +48,8 @@
     cur = code;
     try { localStorage.setItem('dg_lang', code); } catch (e) {}
     document.documentElement.setAttribute('lang', code);
+    var titleRow = DICT['你画我猜'];
+    if (titleRow && titleRow[code]) { document.title = titleRow[code] + ' · Draw & Guess Web'; }
     walk(document.body);
   }
 
