@@ -248,7 +248,7 @@
   }
 
   /* ---------------------------------------------------------------- 个人资料 */
-  var PROFILE = { tab: 'profile' };
+  var PROFILE = { tab: 'profile', edit: false };
 
   function firstSeen() {
     var v = localStorage.getItem('dg_first_seen');
@@ -280,6 +280,7 @@
       strokes: Math.max(p.strokes || 0, st.strokes || 0),
       best: p.best || st.best || null,
       night: st.night || 0,
+      summary: p.summary || '',
       visibility: p.visibility || 'public',
       stars: (function () {
         try {
@@ -300,41 +301,53 @@
     var root = $('#profileRoot');
     if (!root) { return; }
 
-    var statsRows = [
-      ['总局数', data.games + ' 局'],
-      ['猜中次数', data.correct + ' 次'],
-      ['提交猜测', data.guesses + ' 次'],
-      ['累计落笔', data.strokes + ' 次'],
-      ['最快猜中', data.best ? (data.best / 1000).toFixed(1) + ' 秒' : '—'],
-      ['收藏画册', data.stars + ' 本']
-    ].map(function (r) {
-      return '<div class="prof-row"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
-    }).join('');
+    var joined = firstSeen().split('-');
+    var joinedTxt = joined.length === 3 ? (joined[0] + '/' + joined[1] + '/' + joined[2]) : firstSeen();
+    var summary = data.summary || '';
+    var badgeSlots = '';
+    for (var i = 0; i < 8; i++) { badgeSlots += '<span class="prof-badge-slot"></span>'; }
 
-    var overview = data.games > 0
-      ? '<div class="prof-stats">' + statsRows + '</div>'
-      : '<p class="prof-empty">没有玩家概览</p>';
+    var mainProfile =
+      '<h4 class="prof-sec">玩家概览</h4>' +
+      '<div class="prof-summary' + (PROFILE.edit ? ' is-edit' : '') + '">' +
+      (PROFILE.edit
+        ? '<textarea id="profSummary" maxlength="240" placeholder="写点自我介绍…">' + summary + '</textarea>' +
+          '<button class="prof-save" id="profSave" type="button">保存</button>'
+        : '<p>' + (summary || '没有玩家概览') + '</p>') +
+      '</div>' +
+      '<h4 class="prof-sec">徽章</h4>' +
+      '<div class="prof-badges">' + badgeSlots + '</div>' +
+      '<h4 class="prof-sec">最爱画作</h4>' +
+      '<div class="prof-fav"><p class="prof-empty">无最爱画作</p></div>';
 
-    var body = PROFILE.tab === 'profile'
-      ? overview + '<h4 class="prof-h4">最爱画作</h4><div class="prof-fav"><p class="prof-empty">无最爱画作</p></div>'
-      : '<div class="prof-fav"><p class="prof-empty">' + (data.stars > 0 ? '画册收藏 ' + data.stars + ' 本' : '没有画册') + '</p>' +
-        '<button class="prof-open-book" id="profOpenBook" type="button">打开佳作簿</button></div>';
+    var mainBook =
+      '<h4 class="prof-sec">画册</h4>' +
+      '<div class="prof-fav prof-book">' +
+      '<p class="prof-empty">' + (data.stars > 0 ? '收藏画册 ' + data.stars + ' 本' : '没有画册') + '</p>' +
+      '<button class="prof-open-book" id="profOpenBook" type="button">打开佳作簿</button>' +
+      '</div>';
 
     root.innerHTML =
-      '<div class="prof-card">' +
-      '<button class="prof-ava" id="profAva" type="button" title="更换角色形象"><img src="' + currentAvatarArt() + '" alt="">' +
-      '<span class="prof-ava-hover"><img class="pah-mag" src="assets/ui/icon-search-blue.png" alt=""><img class="pah-slide" src="assets/ui/slider-blue.png" alt=""><i class="pah-dash"></i></span></button>' +
-      '<div class="prof-nick"><i class="prof-badge">' + level + '</i><b>' + name + '</b></div>' +
-      '<div class="prof-meta"><span>加入日期</span><b>' + firstSeen() + '</b></div>' +
-      '<div class="prof-meta"><span>上次在线</span><b>今天</b></div>' +
-      '<div class="prof-meta"><span>个人资料可见性：</span><b><i class="prof-globe">🌐</i>' + (data.visibility === 'private' ? '私密' : '公开') + '</b></div>' +
-      '</div>' +
-      '<div class="prof-main">' +
       '<nav class="prof-tabs">' +
       '<button class="prof-tab' + (PROFILE.tab === 'profile' ? ' is-on' : '') + '" data-ptab="profile" type="button">个人资料</button>' +
       '<button class="prof-tab' + (PROFILE.tab === 'book' ? ' is-on' : '') + '" data-ptab="book" type="button">画册</button>' +
       '</nav>' +
-      '<div class="prof-body">' + body + '</div>' +
+      '<div class="prof-card">' +
+      '<div class="prof-photo-wrap">' +
+      '<button class="prof-ava" id="profAva" type="button" title="更换角色形象">' +
+      '<img src="' + currentAvatarArt() + '" alt="">' +
+      '<span class="prof-ava-hover"><img class="pah-mag" src="assets/ui/icon-search-blue.png" alt=""><img class="pah-slide" src="assets/ui/slider-blue.png" alt=""><i class="pah-dash"></i></span>' +
+      '</button>' +
+      '<button class="prof-trust" type="button" title="信任评分">?</button>' +
+      '<span class="prof-namebar"><i class="prof-badge">' + level + '</i><b>' + name + '</b></span>' +
+      '<button class="prof-change" id="profAva2" type="button" title="更换角色形象"></button>' +
+      '</div>' +
+      '<div class="prof-meta"><span>加入日期</span><b>' + joinedTxt + '</b></div>' +
+      '<div class="prof-meta"><span>上次在线</span><b>今天</b></div>' +
+      '<div class="prof-meta"><span>个人资料可见性：</span><b><i class="prof-globe">🌐</i>' + (data.visibility === 'private' ? '私密' : '公开') + '</b></div>' +
+      '</div>' +
+      '<div class="prof-main">' +
+      (PROFILE.tab === 'profile' ? mainProfile : mainBook) +
       '</div>';
 
     $$('[data-ptab]', root).forEach(function (b) {
@@ -344,16 +357,30 @@
         renderProfile();
       });
     });
-    var ava = $('#profAva');
-    if (ava) {
-      ava.addEventListener('click', function () {
+    ['profAva', 'profAva2'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) { return; }
+      el.addEventListener('click', function () {
         sfx('click');
         if (window.DG_Collection && window.DG_Collection.openAvatarPicker) {
           window.DG_Collection.openAvatarPicker();
         }
       });
+    });
+    var save = document.getElementById('profSave');
+    if (save) {
+      save.addEventListener('click', function () {
+        var box = document.getElementById('profSummary');
+        var p = {};
+        try { p = JSON.parse(localStorage.getItem('dg_profile') || '{}') || {}; } catch (e) { p = {}; }
+        p.summary = box ? box.value : '';
+        try { localStorage.setItem('dg_profile', JSON.stringify(p)); } catch (e) {}
+        PROFILE.edit = false;
+        sfx('right');
+        renderProfile();
+      });
     }
-    var book = $('#profOpenBook');
+    var book = document.getElementById('profOpenBook');
     if (book) {
       book.addEventListener('click', function () {
         sfx('click');
@@ -366,10 +393,8 @@
     var edit = document.getElementById('profEdit');
     if (!edit) { return; }
     edit.addEventListener('click', function () {
-      var p = {};
-      try { p = JSON.parse(localStorage.getItem('dg_profile') || '{}') || {}; } catch (e) {}
-      p.visibility = (p.visibility === 'private') ? 'public' : 'private';
-      try { localStorage.setItem('dg_profile', JSON.stringify(p)); } catch (e) {}
+      PROFILE.edit = !PROFILE.edit;
+      PROFILE.tab = 'profile';
       sfx('toggle');
       renderProfile();
     });

@@ -4985,3 +4985,56 @@ html, body { overflow: hidden; }
 
 /* 悬停图标改为直接贴图（蓝色） */
 img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !important; mask: none !important; object-fit: contain; }
+
+/* 个人资料 v2：文件夹页签 + 相框角色卡 + 概览/徽章/最爱画作 */
+.prof-wrap { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 26px; align-items: start; }
+.prof-tabs { grid-column: 1 / -1; display: flex; gap: 6px; padding-left: 10px; margin-bottom: -2px; position: relative; z-index: 2; }
+.prof-tab {
+  border: none; border-radius: 10px 10px 0 0; padding: 12px 34px;
+  background: #e2d3b2; color: #4a4438; font: inherit; font-size: 23px; font-weight: 900;
+  box-shadow: inset 0 -4px 0 #c9b892; cursor: pointer;
+}
+.prof-tab.is-on { background: #f7efd9; box-shadow: none; transform: translateY(1px); }
+.prof-card { background: #efe3c8; border-radius: 6px; padding: 14px; box-shadow: inset 0 0 0 3px #e2d3b2; }
+.prof-photo-wrap { position: relative; background: #221d18; border: 4px solid #f0d98a; border-radius: 4px; padding: 6px; }
+.prof-photo-wrap .prof-ava img { border-radius: 0; }
+.prof-namebar {
+  position: absolute; left: 14px; top: 56px; display: flex; align-items: center; gap: 10px;
+  background: rgba(24, 20, 16, .78); color: #fff; padding: 8px 18px 8px 10px; border-radius: 4px;
+  font-size: 24px; font-weight: 900; pointer-events: none;
+}
+.prof-trust {
+  position: absolute; left: 12px; top: 14px; width: 38px; height: 38px; border-radius: 50%;
+  border: 3px solid #fff; background: #8fc6ff; color: #fff; font: 900 20px/1 inherit; cursor: help;
+  display: grid; place-items: center; z-index: 3;
+}
+.prof-change {
+  position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px;
+  border: 5px dashed #fff; border-radius: 3px; background: rgba(0, 0, 0, .12); cursor: pointer; z-index: 3;
+}
+.prof-main { background: #f7efd9; border-radius: 0 8px 8px 8px; padding: 18px 22px 26px; box-shadow: inset 0 0 0 3px #e2d3b2; }
+.prof-sec { margin: 14px 0 10px; font-size: 24px; font-weight: 900; color: #6d675c; }
+.prof-summary { border-radius: 6px; background: #fffdf6; box-shadow: inset 0 0 0 3px #ece2c8; padding: 16px; min-height: 96px; }
+.prof-summary p { margin: 0; font-size: 21px; font-weight: 700; color: #8a8478; }
+.prof-summary textarea {
+  width: 100%; min-height: 86px; border: none; background: transparent; resize: vertical;
+  font: inherit; font-size: 21px; font-weight: 700; color: #3a352c; outline: none;
+}
+.prof-save { margin-top: 8px; border: none; border-radius: 6px; background: #3f63b0; color: #fff; font: inherit; font-weight: 800; font-size: 18px; padding: 8px 20px; cursor: pointer; }
+.prof-badges { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; }
+.prof-badge-slot { aspect-ratio: 1; border-radius: 50%; background: #eae0c9; box-shadow: inset 0 0 0 4px #f7efd9; }
+.prof-fav { position: relative; border-radius: 6px; background: #fffdf6; box-shadow: inset 0 0 0 3px #ece2c8; min-height: 150px; display: grid; place-items: center; padding: 24px; }
+.prof-fav::before { content: "📎"; position: absolute; right: 26px; bottom: 10px; font-size: 40px; transform: rotate(-18deg); opacity: .9; }
+.prof-fav::after {
+  content: ""; position: absolute; right: 0; top: 0; width: 150px; height: 150px; opacity: .5;
+  background:
+    repeating-conic-gradient(from 200deg at 100% 0, #cfc4ad 0deg 0.6deg, transparent 0.6deg 9deg);
+  border-top-right-radius: 6px; pointer-events: none;
+}
+.prof-book { display: flex; flex-direction: column; gap: 14px; }
+
+/* 个人资料标题栏：标题占满，编辑贴右 */
+#screenProfile .page-head h2 { margin-right: auto; }
+#screenProfile .page-head .prof-edit { margin-left: 0; margin-right: 14px; }
+
+#screenProfile .page-head .page-close { margin-left: 0; }
