@@ -4761,3 +4761,41 @@ html, body { overflow: hidden; }
   background: #fff !important;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .04);
 }
+
+/* 奖励图标：整图居中，不裁切 */
+.cd-reward-art { overflow: hidden; }
+.cd-reward-art img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 74% !important;
+  max-height: 68% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  padding: 0 !important;
+  display: block;
+  margin: auto;
+}
+/* 左侧立绘铺满相框 */
+.cd-card { height: 548px; }
+.cd-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+/* 左侧卡片紧凑：立绘→等级条→经验条 */
+.cd-card-wrap { gap: 8px; padding: 30px 16px 12px; }
+.cd-state { padding: 6px 6px 2px; font-size: 24px; }
+.cd-expbar { margin-bottom: 4px; }
+
+/* 左侧立绘完整显示（不裁切） */
+.cd-card img { object-fit: contain !important; object-position: center bottom !important; }
+.cd-reward-art img { transform: none !important; }
+
+/* 奖励图标固定尺寸居中，彻底避免裁切/错位 */
+.cd-reward-art { display: flex !important; align-items: center !important; justify-content: center !important; }
+.cd-reward-art img {
+  width: 128px !important;
+  height: 86px !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}

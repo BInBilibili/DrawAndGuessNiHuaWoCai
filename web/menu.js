@@ -325,17 +325,10 @@
     var editable = ['drawTime', 'guessTime', 'comicPickTime'].indexOf(key) !== -1;
     var isCustom = editable && !!CONFIG.customTime[key];
 
-    if (editable) {
-      if (!isCustom && cfg.values.indexOf(CONFIG[key]) === -1) {
-        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) {
-          CONFIG[key] = cfg.values[cfg.def];
-        }
-      }
-      if (isCustom) {
-        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) {
-          CONFIG[key] = 86400;
-        }
-      }
+    if (editable && isCustom) {
+      if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) { CONFIG[key] = 86400; }
+    } else if (key === 'pixelGrain') {
+      /* 索引模式，不做数组兜底 */
     } else if (cfg.values.indexOf(CONFIG[key]) === -1) {
       CONFIG[key] = cfg.values[cfg.def];
     }
@@ -344,17 +337,12 @@
     row.className = 'srow' + (key === 'pixelGrain' && CONFIG.modifier !== 'pixel' ? ' is-dim' : '');
     row.dataset.key = key;
 
-    var grainIdxEarly = key === 'pixelGrain'
-      ? (typeof CONFIG.pixelGrain === 'number' ? CONFIG.pixelGrain : Math.max(0, cfg.values.indexOf(CONFIG.pixelGrain)))
-      : 0;
     if (!CONFIG.idx) { CONFIG.idx = {}; }
+    var grainIdx = key === 'pixelGrain' ? CONFIG.pixelGrain : 0;
     if (typeof CONFIG.idx[key] !== 'number') {
-      CONFIG.idx[key] = key === 'pixelGrain' ? grainIdxEarly : cfg.values.indexOf(CONFIG[key]);
+      CONFIG.idx[key] = key === 'pixelGrain' ? grainIdx : cfg.values.indexOf(CONFIG[key]);
       if (CONFIG.idx[key] < 0) { CONFIG.idx[key] = cfg.def; }
     }
-    var grainIdx = key === 'pixelGrain'
-      ? (typeof CONFIG.pixelGrain === 'number' ? CONFIG.pixelGrain : Math.max(0, cfg.values.indexOf(CONFIG.pixelGrain)))
-      : 0;
     var selIdx = key === 'pixelGrain' ? grainIdx : CONFIG.idx[key];
 
     var head = document.createElement('div');
@@ -378,7 +366,6 @@
         CONFIG[key] = v;
         CONFIG.customTime[key] = true;
         num.value = v;
-        sfx('slider');
         renderSettings();
         syncLobbySummary();
       };
@@ -395,9 +382,7 @@
       row.classList.add('has-max');
     } else {
       var value = document.createElement('b');
-      var current = key === 'pixelGrain'
-        ? (typeof CONFIG.pixelGrain === 'number' ? cfg.values[CONFIG.pixelGrain] : CONFIG.pixelGrain)
-        : CONFIG[key];
+      var current = key === 'pixelGrain' ? cfg.values[grainIdx] : CONFIG[key];
       value.textContent = cfg.text ? cfg.text(current) : String(current) + cfg.unit;
       head.appendChild(value);
     }
@@ -409,38 +394,28 @@
       var d = document.createElement('button');
       d.type = 'button';
       d.className = 'dot' + (on ? ' is-on' : '');
+      d.dataset.idx = i;
       d.title = cfg.text ? cfg.text(v) : String(v) + cfg.unit;
-      d.addEventListener('click', function () {
-        sfx('slider');
-        CONFIG.idx[key] = i;
-        if (key === 'pixelGrain') { CONFIG.pixelGrain = i; } else { CONFIG[key] = v; }
-        if (editable) { CONFIG.customTime[key] = false; }
-        renderSettings();
-        syncLobbySummary();
-      });
       dots.appendChild(d);
     });
 
-    if (!editable && key !== 'pixelGrain') {
-      var square = document.createElement('span');
-      square.className = 'dot-slot is-square';
-      dots.appendChild(square);
-      dots.classList.add('has-max');
-    }
-    if (editable) {
+    if (key !== 'pixelGrain') {
       var slot = document.createElement('button');
       slot.type = 'button';
-      slot.className = 'dot-slot' + (isCustom ? ' is-dot is-on' : ' is-square');
-      slot.title = isCustom ? '自定义时间' : '自定义最大值';
-      slot.addEventListener('click', function () {
-        sfx('slider');
-        CONFIG.customTime[key] = true;
-        if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) {
-          CONFIG[key] = 86400;
-        }
-        renderSettings();
-        syncLobbySummary();
-      });
+      if (editable) {
+        slot.className = 'dot-slot' + (isCustom ? ' is-dot is-on' : ' is-square');
+        slot.title = isCustom ? '自定义时间' : '自定义最大值';
+        slot.addEventListener('click', function () {
+          sfx('slider');
+          CONFIG.customTime[key] = true;
+          if (typeof CONFIG[key] !== 'number' || CONFIG[key] < 10 || CONFIG[key] > 86400) { CONFIG[key] = 86400; }
+          renderSettings();
+          syncLobbySummary();
+        });
+      } else {
+        slot.className = 'dot-slot is-square';
+        slot.disabled = true;
+      }
       dots.appendChild(slot);
       dots.classList.add('has-max');
     }
@@ -1368,6 +1343,30 @@
   }
 
   /* -------------------------------------------------------------------- 启动 */
+  // 全局兜底：任何滑条圆点点击都直接改配置（避免局部绑定失效）
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.srow .dot') : null;
+    if (!b) { return; }
+    var row = b.closest('.srow');
+    var key = row && row.dataset ? row.dataset.key : null;
+    var cfg = key && SLIDERS[key];
+    if (!cfg) { return; }
+    var i = Number(b.dataset.idx);
+    if (!isFinite(i)) { return; }
+    if (key === 'pixelGrain') {
+      CONFIG.pixelGrain = i;
+    } else if (key === 'drawTime' || key === 'guessTime' || key === 'comicPickTime') {
+      CONFIG.customTime[key] = false;
+      CONFIG[key] = cfg.values[i];
+    } else {
+      CONFIG[key] = cfg.values[i];
+    }
+    CONFIG.idx[key] = i;
+    renderSettings();
+    try { syncLobbySummary(); } catch (e) {}
+    try { sfx('slider'); } catch (e) {}
+  }, true);
+
   window.DG_Menu = {
     openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }
   };
