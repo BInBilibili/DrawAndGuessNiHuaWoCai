@@ -4799,3 +4799,8 @@ html, body { overflow: hidden; }
   margin: 0 !important;
   padding: 0 !important;
 }
+
+/* 收藏簿右页按内容高度，底下露出柜体（对齐原版白页不铺满） */
+.cd-panel { height: auto !important; max-height: 100%; }
+.cd-cabinet { display: flex; flex-direction: column; align-items: stretch; }
+.cd-panel { flex: 0 0 auto; }
