@@ -4958,3 +4958,30 @@ html, body { overflow: hidden; }
 
 /* 编辑按钮靠右（原版位置） */
 .page-head .prof-edit { margin-left: auto; margin-right: 14px; }
+
+/* 个人资料立绘悬停遮罩（对齐原版） */
+.prof-ava { position: relative; }
+.prof-ava-hover { display: none; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(18, 14, 10, .55); border-radius: 4px; pointer-events: none; }
+.prof-ava:hover .prof-ava-hover,
+.prof-ava.is-hover .prof-ava-hover { display: block; }
+.pah-mag {
+  position: absolute; left: 54%; top: 46%; width: 74px; height: 74px;
+  transform: translate(-50%, -50%);
+  background: #35a4e8;
+  -webkit-mask: url(assets/ui/icon-search.png) center / contain no-repeat;
+  mask: url(assets/ui/icon-search.png) center / contain no-repeat;
+}
+.pah-slide {
+  position: absolute; left: 67%; top: 46%; width: 46px; height: 60px;
+  transform: translate(-50%, -50%);
+  background: #35a4e8;
+  -webkit-mask: url(assets/ui/slider-icon.png) center / contain no-repeat;
+  mask: url(assets/ui/slider-icon.png) center / contain no-repeat;
+}
+.pah-dash {
+  position: absolute; right: 12px; bottom: 12px; width: 58px; height: 58px;
+  border: 5px dashed #f2efe6; border-radius: 3px; opacity: .95;
+}
+
+/* 悬停图标改为直接贴图（蓝色） */
+img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !important; mask: none !important; object-fit: contain; }

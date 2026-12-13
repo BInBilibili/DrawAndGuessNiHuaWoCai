@@ -322,7 +322,8 @@
 
     root.innerHTML =
       '<div class="prof-card">' +
-      '<button class="prof-ava" id="profAva" type="button" title="更换角色形象"><img src="' + currentAvatarArt() + '" alt=""></button>' +
+      '<button class="prof-ava" id="profAva" type="button" title="更换角色形象"><img src="' + currentAvatarArt() + '" alt="">' +
+      '<span class="prof-ava-hover"><img class="pah-mag" src="assets/ui/icon-search-blue.png" alt=""><img class="pah-slide" src="assets/ui/slider-blue.png" alt=""><i class="pah-dash"></i></span></button>' +
       '<div class="prof-nick"><i class="prof-badge">' + level + '</i><b>' + name + '</b></div>' +
       '<div class="prof-meta"><span>加入日期</span><b>' + firstSeen() + '</b></div>' +
       '<div class="prof-meta"><span>上次在线</span><b>今天</b></div>' +
