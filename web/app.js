@@ -1496,6 +1496,16 @@ var TITLES = [];
     $('#nextRoundBtn').textContent = last ? '看最终结算' : '下一步';
     $('#screenRoundEnd').hidden = false;
     renderHud();
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && net.isHost) {
+      netSend({
+        type: 'roundEnd',
+        title: opts.title || '',
+        detail: opts.detail || '',
+        word: opts.word || '',
+        rows: S.players.map(function (p) { return { name: p.name, score: p.score, avatar: p.avatar }; })
+      });
+    }
   }
 
   function scoreRow(p) {
@@ -1727,6 +1737,10 @@ var TITLES = [];
   }
 
   function finishGame() {
+    var net0 = window.DG_Net && DG_Net.state;
+    if (net0 && net0.connected && net0.isHost) {
+      netSend({ type: 'gameEnd', rows: S.players.map(function (p) { return { name: p.name, score: p.score }; }) });
+    }
     bumpPlayStats(Object.assign({
       games: 1,
       rounds: S.round || 0,
@@ -2077,6 +2091,24 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('roundEnd', function (d) {
+        if (!d || !isGuestNet()) { return; }
+        (d.rows || []).forEach(function (r) {
+          var p = S.players.filter(function (x) { return x.name === r.name; })[0];
+          if (p) { p.score = r.score; }
+        });
+        showRoundEnd({ title: d.title, detail: d.detail, word: d.word, rows: S.players });
+        var btn = document.getElementById('nextRoundBtn');
+        if (btn) { btn.textContent = '等待房主…'; btn.disabled = true; }
+      });
+      DG_Net.on('gameEnd', function (d) {
+        if (!d || !isGuestNet()) { return; }
+        (d.rows || []).forEach(function (r) {
+          var p = S.players.filter(function (x) { return x.name === r.name; })[0];
+          if (p) { p.score = r.score; }
+        });
+        finishGame();
+      });
       DG_Net.on('turn', function (d) {
         if (!d) { return; }
         if (typeof d.round === 'number') { S.round = d.round; }
@@ -2086,6 +2118,8 @@ var TITLES = [];
         S.revealed = [];
         clearBoard();
         renderHud();
+        var nb = document.getElementById('nextRoundBtn');
+        if (nb) { nb.disabled = false; nb.textContent = (S.round >= S.rounds) ? '看最终结算' : '下一步'; }
         startTimer();
         log('sys', null, '第 ' + S.round + ' 回合开始 · ' + (S.players[S.drawer] ? S.players[S.drawer].name : '') + ' 作画');
       });
