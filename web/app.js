@@ -425,19 +425,8 @@ var TITLES = [];
       box.appendChild(tile);
     });
 
-    var minSlots = Math.max(4, S.players.length);
-    for (var k = S.players.length; k < minSlots; k++) {
-      var empty = document.createElement('button');
-      empty.type = 'button';
-      empty.className = 'player-tile is-empty';
-      empty.textContent = '+';
-      empty.title = '加一位玩家';
-      empty.addEventListener('click', function () { $('#addPlayer').click(); });
-      box.appendChild(empty);
-    }
-
-    $('#removePlayer').disabled = S.players.length <= 2;
-    $('#addPlayer').disabled = S.players.length >= 8;
+    if ($('#addPlayer')) { $('#addPlayer').style.display = 'none'; }
+    if ($('#removePlayer')) { $('#removePlayer').style.display = 'none'; }
   }
 
   function renderHud() {
@@ -2315,16 +2304,7 @@ var TITLES = [];
     });
 
     /* player setup */
-    $('#addPlayer').addEventListener('click', function () {
-      if (S.players.length >= 8) { return; }
-      S.players.push(makePlayer(S.players.length));
-      renderPlayerSetup();
-    });
-    $('#removePlayer').addEventListener('click', function () {
-      if (S.players.length <= 1) { return; }
-      S.players.pop();
-      renderPlayerSetup();
-    });
+    /* 已移除本地 BOT / 加人功能：多人请使用局域网联机 */
 
     /* keyboard */
     document.addEventListener('keydown', function (ev) {
