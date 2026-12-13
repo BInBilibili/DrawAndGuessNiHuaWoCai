@@ -4875,3 +4875,20 @@ html, body { overflow: hidden; }
 
 /* 旧的设置页语言下拉已由设置弹窗取代 */
 .lang-pick { display: none !important; }
+
+/* 大逃杀说明页 */
+.br-page { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 26px; align-items: start; padding: 6px 2px 2px; }
+.br-text p { margin: 0 0 18px; font-size: 21px; line-height: 1.55; font-weight: 700; color: #3a372f; }
+.br-rank { border: none; border-radius: 4px; background: #3f63b0; color: #fff; font: inherit; font-size: 24px; font-weight: 800; padding: 10px 26px; cursor: pointer; }
+.br-art img { width: 100%; border-radius: 10px; display: block; }
+/* 茶绘主题 */
+.lounge-topic-row { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; padding: 8px 0; }
+.lounge-topic-row input { flex: 1; height: 44px; border: 3px solid #cfc7b6; border-radius: 6px; background: #fff; font: inherit; font-size: 20px; padding: 0 12px; }
+
+/* 大逃杀 / 茶绘 单栏铺满 */
+.settings-grid[data-mode="battle"],
+.settings-grid[data-mode="lounge"] { grid-template-columns: 1fr; }
+.settings-grid[data-mode="battle"] .block,
+.settings-grid[data-mode="lounge"] .block { max-width: none; }
+.br-page { grid-template-columns: minmax(0, 1fr) 320px; }
+.br-text p { font-size: 20px; }

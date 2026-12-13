@@ -242,14 +242,14 @@
   // 每种模式的设置面板结构（跟原版一致：不同模式 block 不同）
   var MODE_SCHEMAS = {
     guess: {
-      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'fastShow'] }],
-      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
+      topLeft: [{ title: '时间', items: ['drawTime', 'rounds'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain'] }],
       bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
       bottomRight: [{ title: '工具', items: ['tools'] }]
     },
     chain: {
-      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'chainCount', 'fastShow'] }],
-      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
+      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'chainCount'] }],
+      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain'] }],
       bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
       bottomRight: [{ title: '工具', items: ['tools'] }]
     },
@@ -260,22 +260,22 @@
       bottomRight: [{ title: '工具', items: ['tools'] }]
     },
     robot: {
-      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'fastShow'] }],
-      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
-      bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
+      topLeft: [{ title: '时间', items: ['drawTime', 'rounds'] }],
+      topRight: [{ title: '特殊效果', items: ['fxNoPixel'] }],
+      bottomLeft: null,
       bottomRight: [{ title: '工具', items: ['tools'] }]
     },
     lounge: {
-      topLeft: [{ title: '通用', items: ['drawTime', 'fastShow'] }],
-      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain'] }],
-      bottomLeft: [{ title: '工具', items: ['tools'] }],
+      topLeft: [{ title: '主题', items: ['loungeTopic'] }],
+      topRight: null,
+      bottomLeft: null,
       bottomRight: null
     },
     battle: {
-      topLeft: [{ title: '时间', items: ['drawTime', 'guessTime', 'rounds', 'fastShow'] }],
-      topRight: [{ title: '特殊效果', items: ['fxAll', 'pixelGrain', 'anonVote'] }],
-      bottomLeft: [{ title: '词库列表', items: ['wordlist'] }],
-      bottomRight: [{ title: '工具', items: ['tools'] }]
+      topLeft: [{ title: '', items: ['brPage'] }],
+      topRight: null,
+      bottomLeft: null,
+      bottomRight: null
     }
   };
 
@@ -425,6 +425,42 @@
     return row;
   }
 
+  function brPage() {
+    var txt = 'GU-355 被一种太空病毒感染了！营救它的英雄将获得丰厚的奖赏——您要做的就是成为坚持到最后的画手！' +
+      '\n\n加入至少 8 名（最多 63 名）玩家的营救队，尽可能准确地画出提示词。GU-355 对您画作猜测的匹配度越高，您就越有希望进入下一轮。' +
+      '\n\n您能拯救我们的机器人并在大逃杀中笑到最后吗，还是要不得不乘坐逃生舱提前逃离？';
+    var wrap = document.createElement('div');
+    wrap.className = 'br-page';
+    wrap.innerHTML = '<div class="br-text"><p>' + txt.split('\n\n').join('</p><p>') + '</p>' +
+      '<button class="br-rank" type="button">查看排行榜 ⌕</button></div>' +
+      '<div class="br-art"><img src="assets/ui/mode-battle.png" alt=""></div>';
+    var b = wrap.querySelector('.br-rank');
+    if (b) {
+      b.addEventListener('click', function () {
+        sfx('click');
+        if (window.DG_Pages && window.DG_Pages.rank) { closeModal(); window.DG_Pages.rank(); }
+        else { modal('排行榜', '<p class="empty-note">排行榜需要服务器数据，本机暂未接入。</p>'); }
+      });
+    }
+    return wrap;
+  }
+
+  function loungeTopicRow() {
+    var row = document.createElement('label');
+    row.className = 'lounge-topic-row';
+    var span = document.createElement('span');
+    span.textContent = '名称：';
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 60;
+    input.placeholder = '和大家一起画的主题（可留空）';
+    input.value = CONFIG.loungeTopic || '';
+    input.addEventListener('input', function () { CONFIG.loungeTopic = input.value; });
+    row.appendChild(span);
+    row.appendChild(input);
+    return row;
+  }
+
   function checkRow(key, text) {
     var label = document.createElement('label');
     label.className = 'checkline';
@@ -468,7 +504,8 @@
   function fxGroup(light) {
     var wrap = document.createElement('div');
     wrap.className = 'radio-group';
-    var keys = light ? ['none', 'invisible'] : ['none', 'invisible', 'gravity', 'pixel'];
+    var keys = light === 'nopixel' ? ['none', 'invisible', 'gravity']
+      : (light === true || light === 'light' ? ['none', 'invisible'] : ['none', 'invisible', 'gravity', 'pixel']);
     if (keys.indexOf(CONFIG.modifier) === -1) { CONFIG.modifier = 'none'; }
     keys.forEach(function (k) {
       var label = document.createElement('label');
@@ -576,6 +613,9 @@
   function renderItem(item) {
     if (item === 'fxAll') { return fxGroup(false); }
     if (item === 'fxLight') { return fxGroup(true); }
+    if (item === 'fxNoPixel') { return fxGroup('nopixel'); }
+    if (item === 'brPage') { return brPage(); }
+    if (item === 'loungeTopic') { return loungeTopicRow(); }
     if (item === 'wordlist') { return wordlistBlock(); }
     if (item === 'tools') { return toolsBlock(); }
     if (item === 'fastShow') { return checkRow('fastShow', '加快画作展示环节'); }
@@ -593,10 +633,12 @@
     if (!group) { return null; }
     var sec = document.createElement('section');
     sec.className = 'block';
-    var h = document.createElement('h3');
-    h.className = 'chip';
-    h.textContent = group.title;
-    sec.appendChild(h);
+    if (group.title) {
+      var h = document.createElement('h3');
+      h.className = 'chip';
+      h.textContent = group.title;
+      sec.appendChild(h);
+    }
     group.items.forEach(function (item) {
       var el = renderItem(item);
       if (el) { sec.appendChild(el); }
@@ -608,6 +650,7 @@
     var grid = $('#settingsGrid');
     if (!grid) { return; }
     var schema = MODE_SCHEMAS[CONFIG.mode] || MODE_SCHEMAS.guess;
+    grid.dataset.mode = CONFIG.mode;
     grid.innerHTML = '';
     [schema.topLeft, schema.topRight, schema.bottomLeft, schema.bottomRight].forEach(function (groups) {
       if (!groups || !groups.length) { return; }
