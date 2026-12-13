@@ -5071,3 +5071,13 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 .room-item b { font-size: 18px; color: #3a352c; }
 .room-item span { flex: 1; font-size: 15px; color: #7a7468; }
 .room-item i { font-style: normal; font-size: 13px; color: #3fa9f5; font-weight: 800; }
+
+/* 加入游戏：高级服务器设置 */
+.join-advanced { margin: 8px 0; border-radius: 8px; background: #f6efdf; padding: 8px 12px; }
+.join-advanced summary { cursor: pointer; font-size: 15px; font-weight: 800; color: #7a7468; }
+.join-advanced .join-row { margin: 8px 0 2px; }
+.join-advanced .join-row input { font-size: 14px; }
+.join-actions .primary { width: 100%; }
+/* 创建房间昵称 */
+.host-name { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; color: #6d675c; margin-right: auto; }
+.host-name input { width: 150px; height: 42px; border: 3px solid #cfc7b6; border-radius: 8px; background: #fff; font: inherit; padding: 0 10px; }
