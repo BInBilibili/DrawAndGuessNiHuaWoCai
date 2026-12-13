@@ -5055,3 +5055,5 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 /* 工具设置：固定笔宽 / 单色模式 */
 #app.is-fixed-brush .weight { display: none; }
 #app.is-single-color .custom-color { display: none; }
+
+.pick-count { margin: 8px 0 0; font-size: 18px; font-weight: 800; color: #b5541c; text-align: center; }
