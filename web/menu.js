@@ -1238,10 +1238,14 @@
       var st = $('#joinStatus');
       DG_Net.on('welcome', function (state) {
         st.textContent = '已连接：房间 ' + state.room + '（' + state.players.length + ' 人）';
+        CONFIG.roomCode = state.room;
+        if (window.DG_CONFIG) { DG_CONFIG.roomCode = state.room; }
         renderNetRoster();
         closeModal();
         show('screenSetup');
         $('#lobbySummary').textContent = '房间 ' + state.room;
+        var lb = document.getElementById('lbCode');
+        if (lb) { lb.textContent = state.room; }
       });
       DG_Net.on('players', renderNetRoster);
       DG_Net.on('error', function (e) { st.textContent = '错误：' + (e.message || '连接失败'); });
@@ -1293,6 +1297,7 @@
     var state = window.DG_Net && DG_Net.state;
     var box = $('#lobbyPlayers');
     if (!state || !state.connected || !box) { return; }
+    box.hidden = false;
     box.innerHTML = state.players.map(function (p) {
       return '<div class="net-player' + (p.host ? ' is-host' : '') + '">' +
         '<b>' + p.name + '</b>' + (p.host ? '<i>房主</i>' : '') +
@@ -1496,8 +1501,13 @@
     if (window.DG_Net) {
       DG_Net.on('welcome', function (st) {
         CONFIG.roomCode = st.room;
-        var el = document.getElementById('lobbySummary');
-        if (el) { el.textContent = '房间 ' + st.room; }
+        if (window.DG_CONFIG) { DG_CONFIG.roomCode = st.room; }
+        ['lbCode', 'ltCode', 'lobbySummary'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) { return; }
+          if (id === 'lobbySummary') { el.textContent = '房间 ' + st.room; }
+          else { el.textContent = st.room; }
+        });
         renderNetRoster();
       });
       DG_Net.on('error', function () {
