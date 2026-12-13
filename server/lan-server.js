@@ -17,6 +17,15 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (p === '/rooms') {
+    const list = Array.from(rooms.values()).map(r => ({
+      code: r.code,
+      host: (r.players.get(r.hostId) || {}).name || '',
+      players: Array.from(r.players.values()).map(x => x.name)
+    }));
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+    return res.end(JSON.stringify(list));
+  }
   if (p === '/' || p === '') p = '/index.html';
   const file = path.join(ROOT, path.normalize(p).replace(/^([/\\])+/, ''));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end('forbidden'); }
