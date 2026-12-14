@@ -938,7 +938,17 @@
     var net = window.DG_Net && DG_Net.state;
     var online = !!(net && net.connected);
     var start = document.getElementById('lobbyStart');
-    if (start) { start.style.display = (!online || net.isHost) ? '' : 'none'; }
+    if (start) {
+      start.style.display = (!online || net.isHost) ? '' : 'none';
+      if (online && net.isHost) {
+        var waiting = net.players.filter(function (p) { return !p.host && !p.ready; });
+        start.disabled = waiting.length > 0;
+        start.title = waiting.length ? ('等待 ' + waiting.map(function (p) { return p.name; }).join('、') + ' 准备') : '';
+      } else {
+        start.disabled = false;
+        start.title = '';
+      }
+    }
     if (start) { /* 房主按钮 */ }
     ['ltLock', 'lockIcon'].forEach(function (id) {
       var el = document.getElementById(id);

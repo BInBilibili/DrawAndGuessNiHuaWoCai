@@ -5095,3 +5095,15 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 /* 大厅座位：黄色=自己，房主只保留皇冠 */
 .screen-lobby .player-tile.is-host { background: #fffdf6; box-shadow: 0 10px 18px rgba(0,0,0,.16), inset 0 0 0 4px rgba(0,0,0,.04); }
 .screen-lobby .player-tile.is-me { background: #ffd447; box-shadow: 0 10px 18px rgba(0,0,0,.22), inset 0 0 0 4px rgba(255,255,255,.5); }
+
+/* 游戏内聊天 */
+.hud-chat { display: flex; gap: 8px; margin-top: 10px; }
+.hud-chat input {
+  flex: 1; height: 40px; border: 3px solid #cfc7b6; border-radius: 8px;
+  background: #fff; font: inherit; padding: 0 10px;
+}
+.hud-chat button {
+  border: none; border-radius: 8px; background: #3fa9f5; color: #fff;
+  font: inherit; font-weight: 900; padding: 0 16px; cursor: pointer;
+}
+.lb-start:disabled { background: #9aa6bd; box-shadow: 0 3px 0 #7d8799; cursor: not-allowed; }

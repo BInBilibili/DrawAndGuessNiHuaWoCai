@@ -899,6 +899,31 @@ var TITLES = [];
     S.revealed = [];
     renderWordCard();
     $('#screenHandover').hidden = true;
+    var net0 = window.DG_Net && DG_Net.state;
+    var online0 = !!(net0 && net0.connected);
+    if (online0) {
+      if (myPlayerIndex() === S.drawer) {
+        if (window.DG_CONFIG && DG_CONFIG.provideOwnWords) {
+          showOwnWordInput(function (w) {
+            S.word = w;
+            S.correct = [];
+            netSend({ type: 'wordPick', word: w, round: S.round, drawer: S.drawer });
+            renderWordCard();
+            beginDrawing();
+          });
+          return;
+        }
+        showWordPicker(function (w) {
+          S.word = w;
+          netSend({ type: 'wordPick', word: w, round: S.round, drawer: S.drawer });
+          beginDrawing();
+        });
+        return;
+      }
+      $('#screenWordPick').hidden = true;
+      log('sys', null, '等待 ' + S.players[S.drawer].name + ' 选词…');
+      return;
+    }
     if (window.DG_CONFIG && window.DG_CONFIG.provideOwnWords) {
       showOwnWordInput(function (w) {
         S.word = w;
@@ -1554,6 +1579,7 @@ var TITLES = [];
 
   /* 大逃杀：淘汰分最低的人 */
   function eliminateLowest() {
+    setTimeout(broadcastScores, 100);
     var alive = S.players.map(function (p, i) { return { p: p, i: i }; })
       .filter(function (o) { return S.out.indexOf(o.i) === -1; });
     if (alive.length <= 2) { return; }
@@ -1618,7 +1644,12 @@ var TITLES = [];
     return 3;
   }
 
+  function requestMissingPanels() {
+    if (isGuestNet()) { netSend({ type: 'needPanels' }); }
+  }
+
   function startComicConvention() {
+    requestMissingPanels();
     S.panels.sort(function (a, b) { return (a.round || 0) - (b.round || 0); });
     broadcastScores();
     S.phase = 'convention';
@@ -2159,6 +2190,14 @@ var TITLES = [];
         prepareComic();
         broadcastPhase();
       });
+      DG_Net.on('needPanels', function () {
+        if (!window.DG_Net || !DG_Net.state.isHost) { return; }
+        (S.panels || []).forEach(function (p) {
+          if (p && p.img) {
+            netSend({ type: 'comicPanel', img: p.img, by: p.by, topic: p.topic, round: p.round });
+          }
+        });
+      });
       DG_Net.on('comicPanel', function (d) {
         if (!d || !d.img) { return; }
         mergeComicPanel({ img: d.img, by: d.by || '', topic: d.topic || '', round: d.round || S.round });
@@ -2184,6 +2223,10 @@ var TITLES = [];
         if (!d || !d.text) { return; }
         S.chain.push({ kind: 'text', by: d.by || '玩家', value: d.text });
         log('chat', { name: d.by || '玩家' }, d.text);
+      });
+      DG_Net.on('chat', function (d) {
+        if (!d || !d.text) { return; }
+        log('chat', { name: d.name || '玩家', avatar: '' }, d.text);
       });
       DG_Net.on('emote', function (d) {
         if (!d) { return; }
@@ -2256,6 +2299,14 @@ var TITLES = [];
           if (p) { p.score = r.score; }
         });
         finishGame();
+      });
+      DG_Net.on('wordPick', function (d) {
+        if (!d || !d.word) { return; }
+        if (!window.DG_Net || !DG_Net.state.isHost) { return; }
+        S.word = d.word;
+        if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
+        if (typeof d.round === 'number') { S.round = d.round; }
+        beginDrawing();
       });
       DG_Net.on('turn', function (d) {
         if (!d) { return; }
@@ -2387,6 +2438,19 @@ var TITLES = [];
       if (panel.contains(ev.target) || ev.target.closest('#emoteBtn')) { return; }
       hideEmotePanel();
     });
+
+    if ($('#hudChatForm')) {
+      $('#hudChatForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var inp = $('#hudChatInput');
+        var text = (inp.value || '').trim();
+        if (!text) { return; }
+        inp.value = '';
+        var who = chatPlayer() || S.players[0];
+        log('chat', who, text);
+        netSend({ type: 'chat', name: (who && who.name) || '', text: text });
+      });
+    }
 
     /* guessing */
     $('#guessForm').addEventListener('submit', function (ev) {
