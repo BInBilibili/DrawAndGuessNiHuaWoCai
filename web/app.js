@@ -1083,10 +1083,34 @@ var TITLES = [];
     renderComicCuration();
   }
 
+  function comicShowPanel(ci) {
+    var comic = S.comics[ci];
+    $('#roundEndTitle').textContent = '漫画展示 · 《' + (comic.word || '') + '》';
+    $('#roundEndDetail').textContent = '第 ' + (ci + 1) + ' / ' + S.players.length + ' 本 · 作者 ' + S.players[comic.starter].name;
+    $('#roundEndWord').textContent = '漫画展示';
+    var table = $('#roundEndScores'); table.innerHTML = '';
+    var grid = document.createElement('div'); grid.className = 'comic-grid'; table.appendChild(grid);
+    $('#nextRoundBtn').hidden = true;
+    try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(comic.word || ''); u.lang = 'zh-CN'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } } catch (e) {}
+    var fast = (window.DG_CONFIG && DG_CONFIG.fastShow) ? 350 : 650;
+    comic.panels.forEach(function (p, pi) {
+      if (!p || !p.img) { return; }
+      var d = document.createElement('div'); d.className = 'comic-cell is-present';
+      d.style.animationDelay = (pi * fast) + 'ms';
+      d.innerHTML = '<img src="' + p.img + '" alt=""><small>' + p.by + '</small>';
+      grid.appendChild(d);
+    });
+    setTimeout(function () {
+      S.comicShownCi = ci;
+      if (S.phase === 'comic-curate' && S.curateIdx === ci) { renderComicCuration(); }
+    }, Math.max(500, comic.panels.length * fast + 350));
+  }
+
   function renderComicCuration() {
     if (S.curateIdx >= S.players.length) { startComicConvention(); return; }
     var ci = S.curateIdx;
     var comic = S.comics[ci];
+    if (S.comicShownCi !== ci) { S.comicShownCi = ci; comicShowPanel(ci); return; }
     var n = S.players.length;
     var curatorIdx = (S.comicCurators && typeof S.comicCurators[ci] === 'number') ? S.comicCurators[ci] : (ci + 1) % n;
     $('#roundEndTitle').textContent = '作品评选 · 《' + (comic.word || '') + '》';

@@ -5107,3 +5107,7 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
   font: inherit; font-weight: 900; padding: 0 16px; cursor: pointer;
 }
 .lb-start:disabled { background: #9aa6bd; box-shadow: 0 3px 0 #7d8799; cursor: not-allowed; }
+
+/* 漫画展示过场 */
+@keyframes comicIn { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
+.comic-cell.is-present { animation: comicIn .42s both ease-out; }
