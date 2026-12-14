@@ -113,6 +113,11 @@ server.on('upgrade', (req, socket) => {
       return;
     }
     if (m.type === 'ready') { me.ready = !!m.ready; sendPlayers(room); return; }
+    if (m.type === 'rename') {
+      var nn = String(m.name || '').trim().slice(0, 12);
+      if (nn) { me.name = nn; sendPlayers(room); }
+      return;
+    }
     if (m.type === 'leave') { leave(room, me.id); socket.end(); return; }
     if (m.type === 'ping') { send(socket, { type: 'pong' }); return; }
     // 其余消息：房主权威逻辑，服务器只做中继（默认广播给房间其他人）
