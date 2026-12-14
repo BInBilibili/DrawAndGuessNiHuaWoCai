@@ -52,12 +52,12 @@
   }
 
   var MODES = [
-    { id: 'chain', name: '接龙', players: '4 - 16', icon: 'mode-chain.png' },
-    { id: 'comic', name: '漫画', players: '2 - 16', icon: 'mode-comic.png' },
-    { id: 'guess', name: '竞猜', players: '2 - 16', icon: 'mode-guess.png' },
-    { id: 'robot', name: '机器眼', players: '1 - 16', icon: 'mode-robot.png' },
-    { id: 'lounge', name: '茶绘', players: '1 - 16', icon: 'mode-lounge.png' },
-    { id: 'battle', name: '大逃杀', players: '1 - 16', icon: 'mode-battle.png' }
+    { id: 'chain', name: '接龙', players: '4 - 16', min: 4, icon: 'mode-chain.png' },
+    { id: 'comic', name: '漫画', players: '2 - 16', min: 2, icon: 'mode-comic.png' },
+    { id: 'guess', name: '竞猜', players: '2 - 16', min: 2, icon: 'mode-guess.png' },
+    { id: 'robot', name: '机器眼', players: '1 - 16', min: 1, icon: 'mode-robot.png' },
+    { id: 'lounge', name: '茶绘', players: '1 - 16', min: 1, icon: 'mode-lounge.png' },
+    { id: 'battle', name: '大逃杀', players: '1 - 16', min: 1, icon: 'mode-battle.png' }
   ];
 
   // 取值数组直接照搬反编译结果：
@@ -1632,6 +1632,14 @@
     $('#startBtn').addEventListener('click', function () {
       sfx('right');
       var online = window.DG_Net && DG_Net.state.connected;
+      if (online) {
+        var mm = MODES.filter(function (x) { return x.id === CONFIG.mode; })[0] || {};
+        var need = mm.min || 1;
+        if (DG_Net.state.players.length < need) {
+          toast('此模式至少需要 ' + need + ' 人（当前 ' + DG_Net.state.players.length + ' 人）');
+          return;
+        }
+      }
       if (online) {
         if (!DG_Net.state.isHost) { return; }
         syncLobbySummary();
