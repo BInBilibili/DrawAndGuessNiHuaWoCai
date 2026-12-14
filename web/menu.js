@@ -811,7 +811,7 @@
         if (row[0] === '词库列表') {
           var chip = document.createElement('span');
           chip.className = 'lb-wordlist';
-          chip.innerHTML = '<img src="assets/ui/wordlists.png" alt="">' + row[1];
+          chip.innerHTML = '<img src="assets/ui/wordlists-white.png" alt="">' + row[1];
           line.appendChild(chip);
         } else {
           var val = document.createElement('b');
@@ -909,6 +909,25 @@
     } else {
       toast('房间码 ' + code);
     }
+  }
+
+  function lobbyConfigPayload() {
+    return {
+      mode: CONFIG.mode, rounds: CONFIG.rounds, drawTime: CONFIG.drawTime,
+      guessTime: CONFIG.guessTime, chainCount: CONFIG.chainCount,
+      wordlist: CONFIG.wordlist, modifier: CONFIG.modifier, pixelGrain: CONFIG.pixelGrain,
+      comicPanels: CONFIG.comicPanels, comicPickTime: CONFIG.comicPickTime,
+      comicDirection: CONFIG.comicDirection, fastShow: CONFIG.fastShow,
+      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color
+    };
+  }
+
+  function applyRemoteConfig(cfg) {
+    if (!cfg) { return; }
+    Object.keys(cfg).forEach(function (k) { CONFIG[k] = cfg[k]; });
+    CONFIG.roomCode = (window.DG_Net && DG_Net.state.room) || CONFIG.roomCode;
+    syncLobbySummary();
+    renderLobby();
   }
 
   function myNickname() {
@@ -1502,6 +1521,9 @@
       DG_Net.on('welcome', function (st) {
         CONFIG.roomCode = st.room;
         if (window.DG_CONFIG) { DG_CONFIG.roomCode = st.room; }
+        if (window.DG_App && DG_App.setLobbyPlayers) {
+          DG_App.setLobbyPlayers(st.players.map(function (p) { return p.name; }));
+        }
         ['lbCode', 'ltCode', 'lobbySummary'].forEach(function (id) {
           var el = document.getElementById(id);
           if (!el) { return; }
@@ -1514,7 +1536,16 @@
         var el = document.getElementById('lobbySummary');
         if (el && !DG_Net.state.connected) { el.textContent = '本地模式（未连接服务器）'; }
       });
-      DG_Net.on('players', function (list) { renderNetRoster(list); });
+      DG_Net.on('players', function (list) {
+        renderNetRoster(list);
+        if (window.DG_App && DG_App.setLobbyPlayers) {
+          DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }));
+        }
+        if (DG_Net.state.isHost) {
+          DG_Net.broadcast({ type: 'roomConfig', config: lobbyConfigPayload() });
+        }
+      });
+      DG_Net.on('roomConfig', applyRemoteConfig);
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });

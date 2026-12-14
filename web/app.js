@@ -362,6 +362,16 @@ var TITLES = [];
     }, 0);
   }
 
+  function setLobbyPlayers(names) {
+    if (!Array.isArray(names) || !names.length) { return; }
+    S.players = names.map(function (n, i) {
+      var p = makePlayer(i);
+      if (n) { p.name = n; }
+      return p;
+    });
+    renderPlayerSetup();
+  }
+
   function renderPlayerSetup() {
     var box = $('#playerSetup');
     box.innerHTML = '';
@@ -2341,6 +2351,7 @@ var TITLES = [];
 
   /* 供主菜单调用：从游戏内退回菜单 */
   window.DG_App = {
+    setLobbyPlayers: setLobbyPlayers,
     startNet: function (cfg, players) {
       window.DG_CONFIG = Object.assign({}, window.DG_CONFIG || {}, cfg || {});
       if (players && players.length) {
