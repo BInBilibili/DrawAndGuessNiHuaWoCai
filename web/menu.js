@@ -884,6 +884,10 @@
     log.appendChild(line);
     log.scrollTop = log.scrollHeight;
     sfx('message', { volume: 0.6 });
+    if (window.DG_Net && DG_Net.state.connected) {
+      var selfName = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.id; })[0] || {}).name || who;
+      DG_Net.broadcast({ type: 'chat', name: selfName, text: text });
+    }
   }
 
   function toast(text) {
@@ -1487,7 +1491,7 @@
 
 
     if ($('#lobbyBack')) {
-      $('#lobbyBack').addEventListener('click', function () { sfx('click'); show('screenMenu'); inGame(false); });
+      $('#lobbyBack').addEventListener('click', function () { sfx('click'); if (window.DG_Net && DG_Net.state.connected) { DG_Net.leave(); } show('screenMenu'); inGame(false); });
     }
     if ($('#leaveBtn')) {
       $('#leaveBtn').addEventListener('click', function () { sfx('click'); show('screenMenu'); inGame(false); });
@@ -1543,8 +1547,12 @@
         CONFIG.roomCode = st.room;
         if (window.DG_CONFIG) { DG_CONFIG.roomCode = st.room; }
         if (window.DG_App && DG_App.setLobbyPlayers) {
-          DG_App.setLobbyPlayers(st.players.map(function (p) { return p.name; }));
+          var hostName = (st.players.filter(function (p) { return p.host; })[0] || {}).name || '';
+          DG_App.setLobbyPlayers(st.players.map(function (p) { return p.name; }), myNickname(), hostName);
         }
+        var logEl = document.getElementById('lobbyLog');
+        if (logEl) { logEl.innerHTML = ''; }
+        lobbyLine('房间 ' + st.room + ' 已连接 · 把房号 ' + st.room + ' 发给朋友');
         ['lbCode', 'ltCode', 'lobbySummary'].forEach(function (id) {
           var el = document.getElementById(id);
           if (!el) { return; }
@@ -1562,13 +1570,28 @@
         renderNetRoster(list);
         updateLobbyButtons();
         if (window.DG_App && DG_App.setLobbyPlayers) {
-          DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }));
+          var hn = (list.filter(function (p) { return p.host; })[0] || {}).name || '';
+          DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }), myNickname(), hn);
         }
         if (DG_Net.state.isHost) {
           DG_Net.broadcast({ type: 'roomConfig', config: lobbyConfigPayload() });
         }
       });
       DG_Net.on('roomConfig', applyRemoteConfig);
+      DG_Net.on('chat', function (d) {
+        if (!d || !d.text) { return; }
+        var lg = document.getElementById('lobbyLog');
+        if (!lg) { return; }
+        var ln = document.createElement('div');
+        ln.className = 'lb-line';
+        var bb = document.createElement('b');
+        bb.textContent = (d.name || '玩家') + '：';
+        ln.appendChild(bb);
+        ln.appendChild(document.createTextNode(d.text));
+        lg.appendChild(ln);
+        lg.scrollTop = lg.scrollHeight;
+      });
+      DG_Net.on('host', function () { updateLobbyButtons(); renderNetRoster(); });
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });
@@ -1596,6 +1619,7 @@
       $('#screenSetup').hidden = true;
     });
     $('#backToMenuBtn').addEventListener('click', function () {
+      if (window.DG_Net && DG_Net.state.connected) { DG_Net.leave(); }
       show('screenMenu');
       inGame(false);
     });
