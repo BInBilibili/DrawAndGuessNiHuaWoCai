@@ -2659,6 +2659,7 @@ var TITLES = [];
       var raw = $('#guessInput').value.trim();
       if (!raw) { return; }
       $('#guessInput').value = '';
+      if (S.mode === 'chain' && S.phase === 'chain-describe') { submitChainText(raw); return; }
       var idx = parseInt($('#guesserSel').value, 10);
       var who = S.players[idx] || S.players[(S.drawer + 1) % S.players.length];
       sfx('submit', { volume: 0.55 });
@@ -2676,7 +2677,6 @@ var TITLES = [];
         return;
       }
       netSend({ type: 'guess', text: raw, name: who.name });
-      if (S.mode === 'chain' && S.phase === 'chain-describe') { submitChainText(raw); return; }
       var wantsCloseHint = !matches(raw, S.word) && !!S.word;
       if (matches(raw, S.word)) {
         var gi = S.players.indexOf(who);
