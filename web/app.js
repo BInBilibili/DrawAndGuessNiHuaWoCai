@@ -1301,6 +1301,7 @@ var TITLES = [];
     if (Object.keys(t.voters).length < S.players.length) { return; }
     var accepted = t.yes > t.no;
     if (accepted) {
+      try { var tp0 = JSON.parse(localStorage.getItem('dg_trophies') || '{}') || {}; tp0.chain = (tp0.chain || 0) + 1; localStorage.setItem('dg_trophies', JSON.stringify(tp0)); } catch (e) {}
       var starter = S.players[S.chains[ci] && S.chains[ci].starter];
       if (starter) { starter.score += 2; }
       log('good', starter, '接龙投票通过：起始人 +2');
