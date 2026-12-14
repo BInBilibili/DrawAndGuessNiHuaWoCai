@@ -697,6 +697,7 @@ var TITLES = [];
     S.recent = [];
     S.panels = [];
     S.comics = [];
+    S.comicCurators = [];
     S.comicStep = 0;
     S.comicMine = 0;
     S.curateIdx = 0;
@@ -1053,7 +1054,14 @@ var TITLES = [];
       if (!S.comics[c].panels[S.comicStep]) { return; }
     }
     if (S.comicStep + 1 >= S.comicPanelCount) {
-      netSend({ type: 'comicPresent' });
+      var n0 = S.players.length;
+      S.comicCurators = S.comics.map(function (comic) {
+        var pool = [];
+        for (var ci0 = 0; ci0 < n0; ci0++) { if (ci0 !== comic.starter || n0 === 1) { pool.push(ci0); } }
+        if (!pool.length) { pool.push(comic.starter); }
+        return pool[Math.floor(Math.random() * pool.length)];
+      });
+      netSend({ type: 'comicPresent', curators: S.comicCurators });
       comicStartPresentation();
       return;
     }
@@ -1078,7 +1086,7 @@ var TITLES = [];
     var ci = S.curateIdx;
     var comic = S.comics[ci];
     var n = S.players.length;
-    var curatorIdx = (ci + 1) % n;
+    var curatorIdx = (S.comicCurators && typeof S.comicCurators[ci] === 'number') ? S.comicCurators[ci] : (ci + 1) % n;
     $('#roundEndTitle').textContent = '作品评选 · 《' + (comic.word || '') + '》';
     $('#roundEndDetail').textContent = S.players[curatorIdx].name + ' 选一格最有趣的画（该格作者 +25 分，作品被购买时生效）';
     $('#roundEndWord').textContent = '漫画评选';
@@ -1103,7 +1111,7 @@ var TITLES = [];
     var comic = S.comics[ci];
     var panel = comic && comic.panels[pi];
     if (!panel) { return; }
-    var curatorIdx = (ci + 1) % S.players.length;
+    var curatorIdx = (S.comicCurators && typeof S.comicCurators[ci] === 'number') ? S.comicCurators[ci] : (ci + 1) % S.players.length;
     if (window.DG_Net && DG_Net.state.connected && myPlayerIndex() >= 0 && myPlayerIndex() !== curatorIdx) {
       log('sys', null, '由 ' + S.players[curatorIdx].name + ' 评选');
       return;
@@ -2406,8 +2414,9 @@ var TITLES = [];
         resetRoundUi();
         comicBeginPanel();
       });
-      DG_Net.on('comicPresent', function () {
+      DG_Net.on('comicPresent', function (d) {
         if (!isGuestNet() || S.mode !== 'comic') { return; }
+        if (d && d.curators) { S.comicCurators = d.curators; }
         comicStartPresentation();
       });
       DG_Net.on('comicCurated', function (d) {
