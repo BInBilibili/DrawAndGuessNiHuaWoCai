@@ -57,6 +57,7 @@
     join: function (room, name) { connect(self.url || defaultUrl(), function () { send({ type: 'join', room: room, name: name }); }); },
     setUrl: function (u) { self.url = u; },
     ready: function (flag) { send({ type: 'ready', ready: !!flag }); },
+    rename: function (name) { send({ type: 'rename', name: name }); },
     leave: function () { send({ type: 'leave' }); if (ws) { try { ws.close(); } catch (e) {} } },
     send: send,
     broadcast: function (msg) { send(msg); }

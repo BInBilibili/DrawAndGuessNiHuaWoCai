@@ -922,7 +922,7 @@
       wordlist: CONFIG.wordlist, modifier: CONFIG.modifier, pixelGrain: CONFIG.pixelGrain,
       comicPanels: CONFIG.comicPanels, comicPickTime: CONFIG.comicPickTime,
       comicDirection: CONFIG.comicDirection, fastShow: CONFIG.fastShow,
-      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color
+      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color, loungeTopic: CONFIG.loungeTopic || ''
     };
   }
 

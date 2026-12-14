@@ -412,6 +412,12 @@ var TITLES = [];
       input.maxLength = 8;
       input.setAttribute('aria-label', '玩家' + (i + 1) + '名字');
       input.disabled = !p.isSelf;
+      input.addEventListener('change', function () {
+        if (!p.isSelf) { return; }
+        var nm = (input.value || '').trim();
+        if (nm && window.DG_Net && DG_Net.state.connected && DG_Net.rename) { DG_Net.rename(nm); }
+        if (nm) { try { localStorage.setItem('dg_name', nm); } catch (e) {} }
+      });
       input.addEventListener('input', function () {
         p.name = input.value.trim() || ('玩家' + (i + 1));
       });
@@ -1440,7 +1446,13 @@ var TITLES = [];
     sfx('levelup', { volume: 0.6 });
   }
 
+  function notifyRoundDone() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && net.isHost) { netSend({ type: 'roundDone' }); }
+  }
+
   function finishGuessTurn(allCorrect, lastGuesser) {
+    notifyRoundDone();
     S.running = false;
     stopTimer();
     stopFade();
@@ -1549,6 +1561,7 @@ var TITLES = [];
   }
 
   function finishPanel() {
+    notifyRoundDone();
     S.running = false;
     stopTimer();
     lockBoard(true);
@@ -1657,6 +1670,7 @@ var TITLES = [];
 
   /* 接龙：结束作画，进入猜词 */
   function finishChainDraw() {
+    notifyRoundDone();
     S.running = false;
     stopTimer();
     lockBoard(true);
@@ -2046,6 +2060,7 @@ var TITLES = [];
         pushUndo();
         floodFill(pt);
         sfx('fill');
+        netSend({ type: 'fill', x: pt.x / canvas.width, y: pt.y / canvas.height, color: color });
         return;
       }
       pushUndo();
@@ -2090,6 +2105,21 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('fill', function (d) {
+        if (!d) { return; }
+        var px = Math.round((d.x || 0) * canvas.width);
+        var py = Math.round((d.y || 0) * canvas.height);
+        var old = color;
+        color = d.color || color;
+        floodFill({ x: px, y: py });
+        color = old;
+      });
+      DG_Net.on('roundDone', function () {
+        if (!isGuestNet()) { return; }
+        stopTimer();
+        lockBoard(true);
+        log('sys', null, '房主结束了本回合，等待结算…');
+      });
       DG_Net.on('roundEnd', function (d) {
         if (!d || !isGuestNet()) { return; }
         (d.rows || []).forEach(function (r) {
