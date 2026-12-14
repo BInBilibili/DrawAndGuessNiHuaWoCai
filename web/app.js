@@ -384,12 +384,6 @@ var TITLES = [];
       var img = document.createElement('img');
       img.src = fullAvatarFor(p.avatar);
       img.alt = '角色';
-      img.title = '点击换角色';
-      img.addEventListener('click', function () {
-        var idx = AVATARS.indexOf(p.avatar);
-        p.avatar = AVATARS[(idx + 1) % AVATARS.length];
-        img.src = fullAvatarFor(p.avatar);
-      });
       art.appendChild(img);
       tile.appendChild(art);
 
