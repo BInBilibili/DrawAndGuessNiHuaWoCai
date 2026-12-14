@@ -482,8 +482,9 @@ var TITLES = [];
       $('#drawerFace').src = drawer.avatar;
       $('#drawerName').textContent = drawer.name;
     }
-    $('#roundNow').textContent = Math.max(1, S.round);
-    $('#roundTotal').textContent = S.rounds;
+    var mr = S.mode === 'guess' ? Math.max(1, S.players.length) : 1;
+    $('#roundNow').textContent = Math.ceil(Math.max(1, S.round) / mr);
+    $('#roundTotal').textContent = S.mode === 'guess' ? (S.majorRounds || S.rounds) : S.rounds;
   }
 
   function renderGuesserSelect() {
@@ -662,10 +663,15 @@ var TITLES = [];
     useWordPool(cfg);
 
     // 各模式的回合数由模式规则决定
+    S.majorRounds = S.rounds;
+    if (S.mode === 'guess') { S.rounds = S.majorRounds * Math.max(1, S.players.length); }
     if (S.mode === 'comic') { S.rounds = cfg.comicPanels || S.players.length; }
     if (S.mode === 'chain') {
-      S.chainLen = Math.max(2, Math.min(16, S.players.length + (cfg.chainCount || 0) * 2));
-      S.rounds = S.chainLen * 2 * (cfg.rounds || 3);
+      var cn = S.players.length - (cfg.provideOwnWords ? 1 : 0);
+      var even = Math.max(2, (cn % 2 === 0) ? cn : (cn - 1));
+      var cc = cfg.chainCount || 0;
+      S.chainLen = cc > 0 ? (even + cc * 2) : (cc < 0 ? Math.min(even, 16 + cc * 2) : even);
+      S.rounds = S.chainLen * (S.majorRounds || 3);
     }
     if (S.mode === 'battle') { S.rounds = Math.max(2, S.players.length - 1); }
     S.mlDrawings = [];
@@ -750,10 +756,10 @@ var TITLES = [];
     return Math.max(0, 6 - Math.floor(elapsed / 10));
   }
 
-  // SyncRoundManager.CurrentScoreGuesser
+  // SyncRoundManager.CurrentScoreGuesser：总人数（含画手）- 已猜中 + 1 + TimeBonus
   function guesserPossible() {
     var done = (S.correct || []).length;
-    return Math.max(1, guesserCount() - done + 1 + currentTimeBonus());
+    return Math.max(1, S.players.length - done + 1 + currentTimeBonus());
   }
 
   // SyncRoundManager.CurrentScoreCaller
@@ -805,7 +811,7 @@ var TITLES = [];
   }
 
   function showOwnWordInput(onDone) {
-    $('#wordPickRound').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 回合 · ' + modeName();
+    $('#wordPickRound').textContent = '第 ' + Math.ceil(S.round / (S.mode === 'guess' ? Math.max(1, S.players.length) : 1)) + ' / ' + (S.mode === 'guess' ? (S.majorRounds || S.rounds) : S.rounds) + ' 回合 · ' + modeName();
     $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（2–12 字），其他人看不到。';
     var box = $('#wordPickChoices');
     box.innerHTML = '<div class="own-word">' +
@@ -856,7 +862,7 @@ var TITLES = [];
       box.appendChild(b);
     });
     $('#wordPickSub').textContent = S.players[S.drawer].name + '，从下面 3 个词里选一个来画。';
-    $('#wordPickRound').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 回合 · ' + modeName();
+    $('#wordPickRound').textContent = '第 ' + Math.ceil(S.round / (S.mode === 'guess' ? Math.max(1, S.players.length) : 1)) + ' / ' + (S.mode === 'guess' ? (S.majorRounds || S.rounds) : S.rounds) + ' 回合 · ' + modeName();
     fitPick();
     $('#screenWordPick').hidden = false;
     startPickTimer(15, function () {
