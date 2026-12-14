@@ -1401,6 +1401,7 @@ var TITLES = [];
   }
 
   function finishMLRound() {
+    broadcastScores();
     // 置信度由画笔数据决定（笔画数 / 用色数），不再用随机数伪造识别结果
     var rows = S.players.map(function (p, i) {
       var d = (S.mlDrawings || []).filter(function (x) { return x.by === i; })[0];
@@ -1445,6 +1446,20 @@ var TITLES = [];
     $('#nextRoundBtn').hidden = false;
     $('#nextRoundBtn').textContent = (S.round >= S.rounds) ? '看最终结算' : '下一回合';
     sfx('levelup', { volume: 0.6 });
+  }
+
+  function broadcastScores() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && net.isHost) {
+      netSend({ type: 'scores', rows: S.players.map(function (p) { return { name: p.name, score: p.score }; }) });
+    }
+  }
+
+  function broadcastPhase() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && net.isHost) {
+      netSend({ type: 'phase', mode: S.mode, round: S.round, drawer: S.drawer, phase: S.phase, word: S.word, seconds: S.seconds });
+    }
   }
 
   function notifyRoundDone() {
@@ -1569,6 +1584,11 @@ var TITLES = [];
     var shot = snapshotCanvas();
     S.panels.push({ img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
     netSend({ type: 'comicPanel', img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
+    if (isGuestNet()) {
+      netSend({ type: 'panelDone' });
+      log('sys', null, '已提交本格漫画，等待房主开始下一格…');
+      return;
+    }
     sfx('paper');
     log('sys', null, '第 ' + S.round + ' 格完成（' + S.players[S.drawer].name + '）');
     if (S.round >= S.rounds) { return startComicConvention(); }
@@ -1577,6 +1597,7 @@ var TITLES = [];
     clearBoard();
     resetRoundUi();
     prepareComic();
+    broadcastPhase();
   }
 
   /* 漫画：投票 */
@@ -1589,6 +1610,7 @@ var TITLES = [];
   }
 
   function startComicConvention() {
+    broadcastScores();
     S.phase = 'convention';
     var count = S.panels.length;
     if (count === 0) { finishGame(); return; }
@@ -1691,6 +1713,13 @@ var TITLES = [];
     var actor = S.players[S.drawer];
     S.chain.push({ kind: 'text', by: actor.name, value: text });
     netSend({ type: 'chainText', text: text, by: actor.name });
+    if (isGuestNet()) {
+      netSend({ type: 'chainStep', text: text, by: actor.name });
+      S.running = false;
+      setInputEnabled(false);
+      log('sys', null, '已提交，等待房主推进下一步…');
+      return true;
+    }
     // ChainModeVoteMatches：猜对原词 = 该成员 +1，链条起始人 +2
     if (S.chainWord && matches(text, S.chainWord)) {
       actor.score += 1;
@@ -1709,6 +1738,7 @@ var TITLES = [];
     if (S.round > S.rounds) { finishGame(); return true; }
     resetRoundUi();
     prepareChain();
+    broadcastPhase();
     return true;
   }
 
@@ -2108,10 +2138,37 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('panelDone', function () {
+        if (!window.DG_Net || !DG_Net.state.isHost || S.mode !== 'comic') { return; }
+        S.panels.push({ img: null, by: '', topic: '', round: S.round });
+        if (S.round >= S.rounds) { startComicConvention(); return; }
+        S.round += 1;
+        S.drawer = (S.drawer + 1) % S.players.length;
+        clearBoard();
+        resetRoundUi();
+        prepareComic();
+        broadcastPhase();
+      });
       DG_Net.on('comicPanel', function (d) {
         if (!d || !d.img) { return; }
         S.panels.push({ img: d.img, by: d.by || '', topic: d.topic || '', round: d.round || S.round });
         log('sys', null, '收到第 ' + (d.round || '?') + ' 格漫画（' + (d.by || '') + '）');
+      });
+      DG_Net.on('chainStep', function (d) {
+        if (!window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
+        var actor = S.players[S.drawer];
+        if (d && d.text && S.chainWord && matches(d.text, S.chainWord)) {
+          actor.score += 1;
+          var starter = S.players[S.chainStarter];
+          if (starter && starter !== actor) { starter.score += 2; }
+          log('good', actor, d.text + '（猜对原词 +1，起始人 +2）');
+        }
+        broadcastScores();
+        S.round += 1;
+        if (S.round > S.rounds) { finishGame(); return; }
+        resetRoundUi();
+        prepareChain();
+        broadcastPhase();
       });
       DG_Net.on('chainText', function (d) {
         if (!d || !d.text) { return; }
@@ -2137,6 +2194,34 @@ var TITLES = [];
         color = d.color || color;
         floodFill({ x: px, y: py });
         color = old;
+      });
+      DG_Net.on('scores', function (d) {
+        if (!d || !isGuestNet() || !d.rows) { return; }
+        d.rows.forEach(function (r) {
+          var p = S.players.filter(function (x) { return x.name === r.name; })[0];
+          if (p) { p.score = r.score; }
+        });
+        renderHud();
+      });
+      DG_Net.on('phase', function (d) {
+        if (!d || !isGuestNet()) { return; }
+        if (typeof d.round === 'number') { S.round = d.round; }
+        if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
+        if (d.phase) { S.phase = d.phase; }
+        S.word = d.word || '';
+        stopTimer();
+        clearBoard();
+        resetRoundUi();
+        if (S.mode === 'comic' || S.phase === 'chain-draw') {
+          beginDrawing();
+        } else if (S.phase === 'chain-describe') {
+          lockBoard(true);
+          setInputEnabled(true);
+          $('#guessForm').hidden = false;
+          $('#guessInput').placeholder = '写下你看到的词…';
+          $('#guessInput').focus();
+          log('sys', null, '轮到你描述上一张画');
+        }
       });
       DG_Net.on('roundDone', function () {
         if (!isGuestNet()) { return; }
