@@ -2313,7 +2313,6 @@ var TITLES = [];
         if (typeof d.round === 'number') { S.round = d.round; }
         if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
         if (typeof d.seconds === 'number') { S.seconds = d.seconds; }
-        S.word = '';
         S.revealed = [];
         clearBoard();
         renderHud();
