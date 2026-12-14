@@ -678,6 +678,20 @@ var TITLES = [];
     S.mlIdx = 0;
     if (S.mode === 'lounge') { S.rounds = 1; }
 
+    if (S.mode === 'guess') {
+      var gn = S.players.length;
+      S.guessOrders = [];
+      for (var gr = 0; gr < (S.majorRounds || 1); gr++) {
+        var ord = [];
+        for (var gi = 0; gi < gn; gi++) { ord.push(gi); }
+        for (var gj = ord.length - 1; gj > 0; gj--) {
+          var gk = Math.floor(Math.random() * (gj + 1));
+          var gt = ord[gj]; ord[gj] = ord[gk]; ord[gk] = gt;
+        }
+        S.guessOrders.push(ord);
+      }
+      if (S.guessOrders[0]) { S.drawer = S.guessOrders[0][0]; }
+    }
     S.players.forEach(function (p) { p.score = 0; });
     stopPickTimer();
     S.recent = [];
@@ -1968,6 +1982,11 @@ var TITLES = [];
 
   function nextDrawer() {
     var n = S.players.length;
+    if (S.mode === 'guess' && S.guessOrders && S.guessOrders.length) {
+      var ti = Math.max(0, S.round - 1);
+      var o = S.guessOrders[Math.floor(ti / n) % S.guessOrders.length];
+      if (o && typeof o[ti % n] === 'number') { return o[ti % n]; }
+    }
     var i = S.drawer;
     for (var k = 0; k < n; k++) {
       i = (i + 1) % n;
