@@ -939,6 +939,12 @@
     var online = !!(net && net.connected);
     var start = document.getElementById('lobbyStart');
     if (start) { start.style.display = (!online || net.isHost) ? '' : 'none'; }
+    if (start) { /* 房主按钮 */ }
+    ['ltLock', 'lockIcon'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) { return; }
+      el.style.display = (!online || net.isHost) ? '' : 'none';
+    });
     var ready = document.getElementById('lobbyReady');
     if (ready) {
       var label = ready.querySelector('span') || ready;
@@ -1418,6 +1424,7 @@
     }
     if ($('#ltLock')) {
       $('#ltLock').addEventListener('click', function () {
+        if (window.DG_Net && DG_Net.state.connected && !DG_Net.state.isHost) { return; }
         CONFIG.locked = !CONFIG.locked;
         sfx('toggle');
         if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'lock', locked: CONFIG.locked }); }
@@ -1499,6 +1506,7 @@
     }
     if ($('#lockBtn')) {
       $('#lockBtn').addEventListener('click', function () {
+        if (window.DG_Net && DG_Net.state.connected && !DG_Net.state.isHost) { return; }
         CONFIG.locked = !CONFIG.locked;
         sfx('toggle');
         if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'lock', locked: CONFIG.locked }); }
@@ -1600,7 +1608,7 @@
         lg.appendChild(ln);
         lg.scrollTop = lg.scrollHeight;
       });
-      DG_Net.on('host', function () { updateLobbyButtons(); renderNetRoster(); });
+      DG_Net.on('host', function (d) { updateLobbyButtons(); renderNetRoster(); if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); } });
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });
