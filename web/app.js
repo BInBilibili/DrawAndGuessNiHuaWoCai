@@ -384,7 +384,7 @@ var TITLES = [];
       var art = document.createElement('div');
       art.className = 'pt-art';
       var img = document.createElement('img');
-      img.src = fullAvatarFor(p.avatar);
+      img.src = p.fullArt || fullAvatarFor(p.avatar);
       img.alt = '角色';
       art.appendChild(img);
       tile.appendChild(art);
@@ -1105,6 +1105,7 @@ var TITLES = [];
     bumpEmote();
     var who = chatPlayer();
     if (who) { log('emote', who, src); }
+    netSend({ type: 'emote', src: src, name: (who && who.name) || '' });
     sfx('blip', { volume: 0.6 });
     hideEmotePanel();
   }
@@ -1567,6 +1568,7 @@ var TITLES = [];
     lockBoard(true);
     var shot = snapshotCanvas();
     S.panels.push({ img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
+    netSend({ type: 'comicPanel', img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
     sfx('paper');
     log('sys', null, '第 ' + S.round + ' 格完成（' + S.players[S.drawer].name + '）');
     if (S.round >= S.rounds) { return startComicConvention(); }
@@ -1688,6 +1690,7 @@ var TITLES = [];
     if (!S.running || S.mode !== 'chain' || S.phase !== 'chain-describe') { return false; }
     var actor = S.players[S.drawer];
     S.chain.push({ kind: 'text', by: actor.name, value: text });
+    netSend({ type: 'chainText', text: text, by: actor.name });
     // ChainModeVoteMatches：猜对原词 = 该成员 +1，链条起始人 +2
     if (S.chainWord && matches(text, S.chainWord)) {
       actor.score += 1;
@@ -2105,6 +2108,27 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('comicPanel', function (d) {
+        if (!d || !d.img) { return; }
+        S.panels.push({ img: d.img, by: d.by || '', topic: d.topic || '', round: d.round || S.round });
+        log('sys', null, '收到第 ' + (d.round || '?') + ' 格漫画（' + (d.by || '') + '）');
+      });
+      DG_Net.on('chainText', function (d) {
+        if (!d || !d.text) { return; }
+        S.chain.push({ kind: 'text', by: d.by || '玩家', value: d.text });
+        log('chat', { name: d.by || '玩家' }, d.text);
+      });
+      DG_Net.on('emote', function (d) {
+        if (!d) { return; }
+        log('emote', { name: d.name || '玩家' }, d.src);
+      });
+      DG_Net.on('avatar', function (d) {
+        if (!d || !d.name) { return; }
+        for (var ai = 0; ai < S.players.length; ai++) {
+          if (S.players[ai].name === d.name && d.art) { S.players[ai].fullArt = d.art; }
+        }
+        renderPlayerSetup();
+      });
       DG_Net.on('fill', function (d) {
         if (!d) { return; }
         var px = Math.round((d.x || 0) * canvas.width);
@@ -2204,6 +2228,19 @@ var TITLES = [];
         log('chat', { name: d.name || '玩家' }, d.text || '');
       });
     }
+
+    window.addEventListener('dg-skin-changed', function () {
+      var me = S.players.filter(function (p) { return p.isSelf; })[0] || S.players[0];
+      if (!me) { return; }
+      var cur = 'splash-al4n';
+      try {
+        var st = JSON.parse(localStorage.getItem('dg_skins') || '{}') || {};
+        cur = st.current || cur;
+      } catch (e) {}
+      me.fullArt = 'assets/ui/' + cur + '.png';
+      netSend({ type: 'avatar', name: me.name, art: me.fullArt });
+      renderPlayerSetup();
+    });
 
     /* tools */
     Array.prototype.forEach.call(document.querySelectorAll('.tool[data-tool]'), function (btn) {

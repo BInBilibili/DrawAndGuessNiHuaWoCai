@@ -922,7 +922,7 @@
       wordlist: CONFIG.wordlist, modifier: CONFIG.modifier, pixelGrain: CONFIG.pixelGrain,
       comicPanels: CONFIG.comicPanels, comicPickTime: CONFIG.comicPickTime,
       comicDirection: CONFIG.comicDirection, fastShow: CONFIG.fastShow,
-      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color, loungeTopic: CONFIG.loungeTopic || ''
+      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color, loungeTopic: CONFIG.loungeTopic || '', locked: !!CONFIG.locked
     };
   }
 
@@ -1420,6 +1420,7 @@
       $('#ltLock').addEventListener('click', function () {
         CONFIG.locked = !CONFIG.locked;
         sfx('toggle');
+        if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'lock', locked: CONFIG.locked }); }
         $('#ltLock img').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png';
       });
     }
@@ -1500,6 +1501,7 @@
       $('#lockBtn').addEventListener('click', function () {
         CONFIG.locked = !CONFIG.locked;
         sfx('toggle');
+        if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'lock', locked: CONFIG.locked }); }
         $('#lockIcon').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png';
         lobbyLine(CONFIG.locked ? '房间已上锁，只有房间码能加入' : '房间已解锁');
       });
@@ -1578,6 +1580,13 @@
         }
       });
       DG_Net.on('roomConfig', applyRemoteConfig);
+      DG_Net.on('lock', function (d) {
+        if (!d) { return; }
+        CONFIG.locked = !!d.locked;
+        if ($('#lockIcon')) { $('#lockIcon').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png'; }
+        if ($('#ltLock img')) { $('#ltLock img').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png'; }
+        lobbyLine(CONFIG.locked ? '房主已上锁房间' : '房主已解锁房间');
+      });
       DG_Net.on('chat', function (d) {
         if (!d || !d.text) { return; }
         var lg = document.getElementById('lobbyLog');
