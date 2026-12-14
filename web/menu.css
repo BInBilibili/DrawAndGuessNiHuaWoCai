@@ -5091,3 +5091,7 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 }
 .lb-start:hover { background: #4a70c4; }
 .lb-ready.is-ready { background: #b9b4a5 !important; }
+
+/* 大厅座位：黄色=自己，房主只保留皇冠 */
+.screen-lobby .player-tile.is-host { background: #fffdf6; box-shadow: 0 10px 18px rgba(0,0,0,.16), inset 0 0 0 4px rgba(0,0,0,.04); }
+.screen-lobby .player-tile.is-me { background: #ffd447; box-shadow: 0 10px 18px rgba(0,0,0,.22), inset 0 0 0 4px rgba(255,255,255,.5); }

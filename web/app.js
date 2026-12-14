@@ -362,11 +362,13 @@ var TITLES = [];
     }, 0);
   }
 
-  function setLobbyPlayers(names) {
+  function setLobbyPlayers(names, selfName, hostName) {
     if (!Array.isArray(names) || !names.length) { return; }
     S.players = names.map(function (n, i) {
       var p = makePlayer(i);
       if (n) { p.name = n; }
+      p.isSelf = !!selfName && n === selfName;
+      p.isHost = !!hostName && n === hostName;
       return p;
     });
     renderPlayerSetup();
@@ -377,7 +379,7 @@ var TITLES = [];
     box.innerHTML = '';
     S.players.forEach(function (p, i) {
       var tile = document.createElement('div');
-      tile.className = 'player-tile' + (i === 0 ? ' is-host' : '');
+      tile.className = 'player-tile' + (p.isHost ? ' is-host' : '') + (p.isSelf ? ' is-me' : '') + (!p.isSelf && !p.isHost ? ' is-other' : '');
 
       var art = document.createElement('div');
       art.className = 'pt-art';
@@ -387,14 +389,14 @@ var TITLES = [];
       art.appendChild(img);
       tile.appendChild(art);
 
-      if (i === 0) {
+      if (p.isHost) {
         var crown = document.createElement('span');
         crown.className = 'pt-crown';
         crown.innerHTML = '<img src="assets/ui/host-crown.png" alt="房主">';
         tile.appendChild(crown);
       }
 
-      if (i === 0) {
+      if (p.isSelf) {
         var frame = document.createElement('span');
         frame.className = 'pt-frame lv-' + Math.min(5, myFrameLevel());
         tile.appendChild(frame);
@@ -409,6 +411,7 @@ var TITLES = [];
       input.value = p.name;
       input.maxLength = 8;
       input.setAttribute('aria-label', '玩家' + (i + 1) + '名字');
+      input.disabled = !p.isSelf;
       input.addEventListener('input', function () {
         p.name = input.value.trim() || ('玩家' + (i + 1));
       });
