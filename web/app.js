@@ -1228,6 +1228,76 @@ var TITLES = [];
     broadcastScores();
   }
 
+  function chainStartVote() {
+    S.phase = 'chain-vote'; S.voteChainIdx = 0; S.voteTally = {};
+    netSend({ type: 'chainVote', ci: 0 });
+    renderChainVote();
+  }
+  function chainVoteTallyFor(ci) {
+    if (!S.voteTally[ci]) { S.voteTally[ci] = { yes: 0, no: 0, voters: {} }; }
+    return S.voteTally[ci];
+  }
+  function renderChainVote() {
+    if (S.phase !== 'chain-vote') { return; }
+    if (S.voteChainIdx >= S.chains.length) { $('#screenRoundEnd').hidden = true; return; }
+    var c = S.chains[S.voteChainIdx]; var last = c.items[S.chainLen - 1] || {};
+    $('#roundEndTitle').textContent = '接龙投票 · 《' + (c.word || '') + '》';
+    $('#roundEndDetail').textContent = '最后一位猜的是「' + (last.value || '') + '」——大家觉得和起始词对上了吗？';
+    $('#roundEndWord').textContent = '接龙投票';
+    var table = $('#roundEndScores'); table.innerHTML = '';
+    var t = chainVoteTallyFor(S.voteChainIdx);
+    if (t.voters[chainMyIdx()]) {
+      var p = document.createElement('p'); p.className = 'page-note'; p.textContent = '已投票，等待其他玩家…'; table.appendChild(p);
+    } else {
+      var box = document.createElement('div'); box.className = 'comic-grid';
+      [['✓ 匹配', true], ['✗ 不匹配', false]].forEach(function (opt) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'comic-cell';
+        b.innerHTML = '<small>' + opt[0] + '</small>';
+        b.addEventListener('click', function () { chainVoteCast(opt[1]); });
+        box.appendChild(b);
+      });
+      table.appendChild(box);
+    }
+    $('#nextRoundBtn').hidden = true; $('#screenRoundEnd').hidden = false;
+  }
+  function chainVoteCast(accept) {
+    if (S.phase !== 'chain-vote' || S.voteDoneIdx === S.voteChainIdx) { return; }
+    var ci = S.voteChainIdx, me = chainMyIdx();
+    chainAddVote(ci, me, !!accept);
+    netSend({ type: 'chainVoteCast', ci: ci, accept: !!accept, voter: me });
+    renderChainVote();
+  }
+  function chainAddVote(ci, voter, accept) {
+    var t = chainVoteTallyFor(ci);
+    if (t.voters[voter]) { return; }
+    t.voters[voter] = true;
+    if (accept) { t.yes += 1; } else { t.no += 1; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    if (Object.keys(t.voters).length < S.players.length) { return; }
+    var accepted = t.yes > t.no;
+    if (accepted) {
+      var starter = S.players[S.chains[ci] && S.chains[ci].starter];
+      if (starter) { starter.score += 2; }
+      log('good', starter, '接龙投票通过：起始人 +2');
+      bumpPlayStats({ chainCorrect: 1 });
+      broadcastScores();
+    } else { log('bad', null, '接龙投票未通过'); }
+    S.voteChainIdx = ci + 1;
+    netSend({ type: 'chainVoteNext', ci: S.voteChainIdx, accepted: accepted });
+    if (S.voteChainIdx >= S.chains.length) { chainVoteFinished(); return; }
+    renderChainVote();
+  }
+  function chainVoteFinished() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    $('#screenRoundEnd').hidden = true;
+    if (S.round >= S.rounds) { finishGame(); return; }
+    S.round += 1;
+    netSend({ type: 'chainGo', round: S.round });
+    resetRoundUi(); prepareChain();
+  }
+
   function chainStoreItem(item) {
     if (!S.chains || !S.chains[S.chainChain]) { return; }
     S.chains[S.chainChain].items[S.chainStep] = item;
@@ -1241,22 +1311,7 @@ var TITLES = [];
     for (var i = 0; i < S.chains.length; i++) {
       if (!S.chains[i].items[S.chainStep]) { return; }
     }
-    if (S.chainStep + 1 >= S.chainLen) {
-      var mark = S.chainRoundKey = (S.round + '-' + S.chainStep);
-      if (S.chainScoredMark !== mark) {
-        S.chainScoredMark = mark;
-        S.chains.forEach(function (chain) {
-          var last = chain.items[S.chainLen - 1];
-          if (last && last.kind === 'text' && chain.word && matches(last.value || '', chain.word)) {
-            var starter = S.players[chain.starter];
-            if (starter) { starter.score += 2; }
-            log('good', starter, '接龙被大家接受：起始人 +2（' + (chain.word || '') + '）');
-            bumpPlayStats({ chainCorrect: 1 });
-          }
-        });
-        broadcastScores();
-      }
-    }
+    if (S.chainStep + 1 >= S.chainLen) { chainStartVote(); return; }
     if (S.round >= S.rounds) { finishGame(); return; }
     S.round += 1;
     netSend({ type: 'chainGo', round: S.round });
@@ -2442,6 +2497,18 @@ var TITLES = [];
         } else if (d.item && d.item.kind === 'text') {
           log('chat', { name: d.item.by || '玩家' }, d.item.value);
         }
+      });
+      DG_Net.on('chainVote', function (d) {
+        if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
+        S.phase = 'chain-vote'; S.voteChainIdx = d.ci || 0; S.voteTally = {}; renderChainVote();
+      });
+      DG_Net.on('chainVoteCast', function (d) {
+        if (!d || !window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
+        chainAddVote(d.ci, d.voter, d.accept);
+      });
+      DG_Net.on('chainVoteNext', function (d) {
+        if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
+        S.voteChainIdx = d.ci; if (d.accepted) { log('good', null, '房主宣布投票通过：起始人 +2'); } renderChainVote();
       });
       DG_Net.on('chainGo', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
