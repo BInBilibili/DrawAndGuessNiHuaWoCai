@@ -2381,6 +2381,7 @@ var TITLES = [];
       DG_Net.on('comicItem', function (d) {
         if (!d || !S.comics || !S.comics[d.c]) { return; }
         S.comics[d.c].panels[d.step] = d.panel;
+        if (!S.comics[d.c].word && d.panel && d.panel.topic) { S.comics[d.c].word = d.panel.topic; }
         if (S.mode === 'comic' && DG_Net.state.isHost) { comicMaybeAdvance(); }
       });
       DG_Net.on('comicGo', function (d) {
