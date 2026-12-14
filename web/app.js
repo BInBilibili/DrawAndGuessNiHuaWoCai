@@ -443,6 +443,8 @@ var TITLES = [];
   }
 
   function renderHud() {
+    if ($('#skipBtn')) { $('#skipBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
+
     var bar = $('#playersBar');
     bar.innerHTML = '';
     S.players.forEach(function (p, i) {
