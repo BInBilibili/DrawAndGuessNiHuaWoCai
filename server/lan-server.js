@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
     const list = Array.from(rooms.values()).map(r => ({
       code: r.code,
       host: (r.players.get(r.hostId) || {}).name || '',
-      players: Array.from(r.players.values()).map(x => x.name)
+      players: Array.from(r.players.values()).map(x => x.name), locked: !!r.locked
     }));
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
     return res.end(JSON.stringify(list));
@@ -96,6 +96,7 @@ server.on('upgrade', (req, socket) => {
       r = { code, hostId: null, players: new Map() };
       rooms.set(code, r);
     }
+    if (r.locked && !asHost) { send(socket, { type: 'error', message: '房间已上锁' }); return; }
     room = r;
     me = { id: uid(), name: name || '玩家', ready: false, socket };
     if (!r.hostId) r.hostId = me.id;
@@ -113,6 +114,11 @@ server.on('upgrade', (req, socket) => {
       return;
     }
     if (m.type === 'ready') { me.ready = !!m.ready; sendPlayers(room); return; }
+    if (m.type === 'lock') {
+      room.locked = !!m.locked;
+      broadcast(room, { type: 'relay', from: me.id, name: me.name, data: { type: 'lock', locked: room.locked } }, me.id);
+      return;
+    }
     if (m.type === 'rename') {
       var nn = String(m.name || '').trim().slice(0, 12);
       if (nn) { me.name = nn; sendPlayers(room); }
