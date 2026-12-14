@@ -1576,13 +1576,22 @@ var TITLES = [];
     return tmp.toDataURL('image/jpeg', 0.62);
   }
 
+  function mergeComicPanel(p) {
+    if (!p) { return; }
+    var idx = -1;
+    for (var i = 0; i < S.panels.length; i++) {
+      if (p.round && S.panels[i].round === p.round) { idx = i; break; }
+    }
+    if (idx >= 0) { S.panels[idx] = p; } else { S.panels.push(p); }
+  }
+
   function finishPanel() {
     notifyRoundDone();
     S.running = false;
     stopTimer();
     lockBoard(true);
     var shot = snapshotCanvas();
-    S.panels.push({ img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
+    mergeComicPanel({ img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
     netSend({ type: 'comicPanel', img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
     if (isGuestNet()) {
       netSend({ type: 'panelDone' });
@@ -1610,6 +1619,7 @@ var TITLES = [];
   }
 
   function startComicConvention() {
+    S.panels.sort(function (a, b) { return (a.round || 0) - (b.round || 0); });
     broadcastScores();
     S.phase = 'convention';
     var count = S.panels.length;
@@ -2140,7 +2150,7 @@ var TITLES = [];
       DG_Net.on('undo', function () { undo(); });
       DG_Net.on('panelDone', function () {
         if (!window.DG_Net || !DG_Net.state.isHost || S.mode !== 'comic') { return; }
-        S.panels.push({ img: null, by: '', topic: '', round: S.round });
+        mergeComicPanel({ img: null, by: '', topic: '', round: S.round });
         if (S.round >= S.rounds) { startComicConvention(); return; }
         S.round += 1;
         S.drawer = (S.drawer + 1) % S.players.length;
@@ -2151,7 +2161,7 @@ var TITLES = [];
       });
       DG_Net.on('comicPanel', function (d) {
         if (!d || !d.img) { return; }
-        S.panels.push({ img: d.img, by: d.by || '', topic: d.topic || '', round: d.round || S.round });
+        mergeComicPanel({ img: d.img, by: d.by || '', topic: d.topic || '', round: d.round || S.round });
         log('sys', null, '收到第 ' + (d.round || '?') + ' 格漫画（' + (d.by || '') + '）');
       });
       DG_Net.on('chainStep', function (d) {

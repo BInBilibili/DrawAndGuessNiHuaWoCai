@@ -115,6 +115,7 @@ server.on('upgrade', (req, socket) => {
     }
     if (m.type === 'ready') { me.ready = !!m.ready; sendPlayers(room); return; }
     if (m.type === 'lock') {
+      if (me.id !== room.hostId) { return; }
       room.locked = !!m.locked;
       broadcast(room, { type: 'relay', from: me.id, name: me.name, data: { type: 'lock', locked: room.locked } }, me.id);
       return;
