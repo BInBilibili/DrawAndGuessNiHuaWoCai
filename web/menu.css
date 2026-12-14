@@ -5081,3 +5081,13 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 /* 创建房间昵称 */
 .host-name { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; color: #6d675c; margin-right: auto; }
 .host-name input { width: 150px; height: 42px; border: 3px solid #cfc7b6; border-radius: 8px; background: #fff; font: inherit; padding: 0 10px; }
+
+/* 大厅：房主开始按钮 / 准备状态 */
+.lb-start {
+  position: absolute; right: 220px; top: 678px; height: 60px; min-width: 150px;
+  padding: 0 20px; border: none; border-radius: 4px;
+  background: #3f63b0; color: #fff; font: inherit; font-size: 24px; font-weight: 900;
+  cursor: pointer; box-shadow: 0 3px 0 #2c4780;
+}
+.lb-start:hover { background: #4a70c4; }
+.lb-ready.is-ready { background: #b9b4a5 !important; }

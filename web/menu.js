@@ -930,6 +930,25 @@
     renderLobby();
   }
 
+  function updateLobbyButtons() {
+    var net = window.DG_Net && DG_Net.state;
+    var online = !!(net && net.connected);
+    var start = document.getElementById('lobbyStart');
+    if (start) { start.style.display = (!online || net.isHost) ? '' : 'none'; }
+    var ready = document.getElementById('lobbyReady');
+    if (ready) {
+      var label = ready.querySelector('span') || ready;
+      if (online) {
+        var me = net.players.filter(function (p) { return p.id === net.id; })[0];
+        ready.classList.toggle('is-ready', !!(me && me.ready));
+        label.textContent = (me && me.ready) ? '取消准备' : '准备就绪';
+      } else {
+        ready.classList.remove('is-ready');
+        label.textContent = '准备就绪';
+      }
+    }
+  }
+
   function myNickname() {
     var n = localStorage.getItem('dg_name') || '玩家1';
     return n;
@@ -998,6 +1017,7 @@
     renderLobby();
     show('screenSetup');
     inGame(false);
+    updateLobbyButtons();
     if (window.DG_Net && !DG_Net.state.connected) {
       DG_Net.setUrl(DG_Net.defaultUrl());
       DG_Net.create(myNickname());
@@ -1510,6 +1530,7 @@
         if (window.DG_Net && DG_Net.state.connected) {
           var me = DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.id; })[0];
           DG_Net.ready(!(me && me.ready));
+          setTimeout(updateLobbyButtons, 250);
           return;
         }
         inGame(true);
@@ -1531,6 +1552,7 @@
           else { el.textContent = st.room; }
         });
         renderNetRoster();
+        updateLobbyButtons();
       });
       DG_Net.on('error', function () {
         var el = document.getElementById('lobbySummary');
@@ -1538,6 +1560,7 @@
       });
       DG_Net.on('players', function (list) {
         renderNetRoster(list);
+        updateLobbyButtons();
         if (window.DG_App && DG_App.setLobbyPlayers) {
           DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }));
         }
@@ -1548,6 +1571,12 @@
       DG_Net.on('roomConfig', applyRemoteConfig);
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
+      });
+    }
+    if ($('#lobbyStart')) {
+      $('#lobbyStart').addEventListener('click', function () {
+        sfx('right');
+        $('#startBtn').click();
       });
     }
     $('#startBtn').addEventListener('click', function () {
