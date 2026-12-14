@@ -253,7 +253,7 @@ var TITLES = [];
     paintTimer();
     S.tick = setInterval(paintTimer, 100);
     var net = window.DG_Net && DG_Net.state;
-    if (net && net.connected && net.isHost) {
+    if (net && net.connected && net.isHost && S.mode !== 'chain' && S.mode !== 'comic') {
       netSend({ type: 'turn', round: S.round, drawer: S.drawer, seconds: S.seconds, mode: S.mode });
     }
   }
@@ -682,7 +682,14 @@ var TITLES = [];
     stopPickTimer();
     S.recent = [];
     S.panels = [];
+    S.comics = [];
+    S.comicStep = 0;
+    S.comicMine = 0;
+    S.curateIdx = 0;
     S.chain = [];
+    S.chains = [];
+    S.chainStep = 0;
+    S.chainChain = 0;
     S.votes = {};
     S.voteOrder = [];
     S.out = [];
@@ -973,77 +980,191 @@ var TITLES = [];
     $('#wordValue').textContent = S.word;
     $('#revealWord').textContent = S.word;
     $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（作画）';
-    $('#handoverSub').textContent = S.players[S.drawer].name + ' 要把「' + S.word + '」画出来。';
+    $('#handoverSub').textContent = S.players[chainMyIdx()].name + ' 要把「' + S.word + '」画出来。';
     $('#beginBtn').textContent = '开始画';
     $('#screenHandover').hidden = false;
     sfx('paper', { volume: 0.6 });
   }
 
+  function comicMyIdx() { var m = myPlayerIndex(); return m >= 0 ? m : 0; }
+
   function prepareComic() {
+    S.comicPanelCount = S.rounds || 3;
+    S.comics = S.players.map(function (p, i) {
+      return { starter: i, word: '', panels: [], curatorIdx: -1, curatedPanel: -1 };
+    });
+    S.comicStep = 0;
+    S.phase = 'comic-word';
+    S.word = '';
+    S.drawer = comicMyIdx();
+    S.running = false;
+    clearBoard();
+    renderWordCard();
+    $('#screenHandover').hidden = true;
+    $('#guessForm').hidden = true;
+    showOwnWordInput(function (w) {
+      var txt = String(w || '').trim() || pickTitle();
+      S.comics[comicMyIdx()].word = txt;
+      S.word = txt;
+      comicBeginPanel();
+    });
+  }
+
+  function comicBeginPanel() {
+    var n = S.players.length;
+    var me = comicMyIdx();
+    var step = S.comicStep || 0;
+    var c = ((me - step) % n + n) % n;
+    S.comicMine = c;
+    S.drawer = me;
+    S.round = step + 1;
+    S.word = (S.comics[c] && S.comics[c].word) || '';
     S.phase = 'panel';
-    S.word = pickTitle();
-    S.revealed = [];
+    stopTimer();
+    resetRoundUi();
+    clearBoard();
     renderWordCard();
     $('#wordValue').textContent = S.word;
     $('#wordValue').classList.remove('is-hidden');
     $('#revealWord').textContent = S.word;
-    $('#handoverTitle').textContent = '第 ' + S.round + ' / ' + S.rounds + ' 格 · 漫画';
-    $('#handoverSub').textContent = S.players[S.drawer].name + ' 画第 ' + S.round +
-      ' 格，标题「' + S.word + '」。画完这格换下一位。';
-    $('#beginBtn').textContent = '开始这一格';
-    $('#screenHandover').hidden = false;
-    sfx('paper', { volume: 0.6 });
+    $('#screenHandover').hidden = true;
+    $('#screenWordPick').hidden = true;
+    beginDrawing();
+  }
+
+  function comicMaybeAdvance() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    for (var c = 0; c < S.comics.length; c++) {
+      if (!S.comics[c].panels[S.comicStep]) { return; }
+    }
+    if (S.comicStep + 1 >= S.comicPanelCount) {
+      netSend({ type: 'comicPresent' });
+      comicStartPresentation();
+      return;
+    }
+    S.comicStep += 1;
+    netSend({ type: 'comicGo', step: S.comicStep });
+    resetRoundUi();
+    comicBeginPanel();
+  }
+
+  function comicStartPresentation() {
+    S.running = false;
+    stopTimer();
+    lockBoard(true);
+    S.phase = 'comic-curate';
+    S.curateIdx = 0;
+    $('#screenRoundEnd').hidden = false;
+    renderComicCuration();
+  }
+
+  function renderComicCuration() {
+    if (S.curateIdx >= S.players.length) { startComicConvention(); return; }
+    var ci = S.curateIdx;
+    var comic = S.comics[ci];
+    var n = S.players.length;
+    var curatorIdx = (ci + 1) % n;
+    $('#roundEndTitle').textContent = '作品评选 · 《' + (comic.word || '') + '》';
+    $('#roundEndDetail').textContent = S.players[curatorIdx].name + ' 选一格最有趣的画（该格作者 +25 分，作品被购买时生效）';
+    $('#roundEndWord').textContent = '漫画评选';
+    var table = $('#roundEndScores');
+    table.innerHTML = '';
+    var grid = document.createElement('div');
+    grid.className = 'comic-grid';
+    comic.panels.forEach(function (panel, pi) {
+      if (!panel || !panel.img) { return; }
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'comic-cell' + (comic.curatedPanel === pi ? ' is-bought' : '');
+      b.innerHTML = '<img src="' + panel.img + '" alt=""><small>' + panel.by + '</small>';
+      b.addEventListener('click', function () { chooseCuratedPanel(ci, pi); });
+      grid.appendChild(b);
+    });
+    table.appendChild(grid);
+    $('#nextRoundBtn').hidden = true;
+  }
+
+  function chooseCuratedPanel(ci, pi) {
+    var comic = S.comics[ci];
+    var panel = comic && comic.panels[pi];
+    if (!panel) { return; }
+    var curatorIdx = (ci + 1) % S.players.length;
+    if (window.DG_Net && DG_Net.state.connected && myPlayerIndex() >= 0 && myPlayerIndex() !== curatorIdx) {
+      log('sys', null, '由 ' + S.players[curatorIdx].name + ' 评选');
+      return;
+    }
+    applyCurated(ci, pi, true);
+  }
+
+  function applyCurated(ci, pi, send) {
+    var comic = S.comics && S.comics[ci];
+    var panel = comic && comic.panels[pi];
+    if (!comic || !panel || comic.curatedPanel >= 0) { return; }
+    comic.curatedPanel = pi;
+    comic.curatorIdx = panel.byIdx;
+    log('sys', null, '《' + (comic.word || '') + '》选中 ' + panel.by + ' 的一格（+25 待结算）');
+    if (send) { netSend({ type: 'comicCurated', ci: ci, panelIdx: pi }); }
+    if (S.phase === 'comic-curate' && ci === S.curateIdx) {
+      S.curateIdx = ci + 1;
+      renderComicCuration();
+    }
   }
 
   /* ---------------------------------------------------------------- 接龙 */
   function chainPassLabel() {
-    var per = Math.max(1, (S.chainLen || S.players.length) * 2);
-    var total = Math.max(1, Math.round(S.rounds / per));
-    var pass = Math.min(total, Math.ceil(S.round / per));
-    return '第 ' + pass + ' / ' + total + ' 回合 · 第 ' + (((S.round - 1) % per) + 1) + ' / ' + per + ' 步';
+    var step = ((S.round - 1) % S.chainLen) + 1;
+    var pass = Math.floor((S.round - 1) / S.chainLen) + 1;
+    var total = Math.max(1, Math.round(S.rounds / S.chainLen));
+    return '第 ' + pass + ' / ' + total + ' 回合 · 第 ' + step + ' / ' + S.chainLen + ' 步';
+  }
+
+  function chainMyIdx() {
+    var m = myPlayerIndex();
+    return m >= 0 ? m : 0;
+  }
+
+  function initChainRound() {
+    S.chains = S.players.map(function (p, i) { return { starter: i, word: '', items: [] }; });
+    S.chainStep = 0;
   }
 
   function prepareChain() {
-    var idx = S.round - 1;
-    var actor = S.players[idx % S.players.length];
-    S.drawer = idx % S.players.length;
-    S.phase = idx % 2 === 0 ? 'chain-draw' : 'chain-describe';
-    S.word = S.phase === 'chain-draw'
-      ? (idx === 0 ? pickWord() : (S.chain[idx - 1] ? S.chain[idx - 1].value : pickWord()))
-      : '';
-    if (idx === 0) { S.chainWord = S.word; S.chainStarter = S.drawer; }
+    var n = S.players.length;
+    var step = (S.round - 1) % S.chainLen;
+    if (step === 0 || !S.chains || S.chains.length !== n) { initChainRound(); }
+    S.chainStep = step;
+    var me = chainMyIdx();
+    S.drawer = me;
+    var c = ((me - step) % n + n) % n;
+    S.chainChain = c;
+    var actor = S.players[me];
 
-    if (S.phase === 'chain-draw' && idx === 0) {
+    if (step === 0) {
+      S.phase = 'chain-draw';
       $('#screenHandover').hidden = true;
       if (window.DG_CONFIG && window.DG_CONFIG.provideOwnWords) {
         showOwnWordInput(function (w) {
           S.word = w;
-          S.chainWord = w;
-          S.chainStarter = S.drawer;
+          S.chains[me].word = w;
           chainFallbackDraw();
         });
         return;
       }
       showWordPicker(function (w) {
         S.word = w;
-        S.chainWord = w;
-        S.chainStarter = S.drawer;
+        S.chains[me].word = w;
         chainFallbackDraw();
       });
       return;
     }
-    if (S.phase === 'chain-draw') {
-      clearBoard();
-      $('#guessForm').hidden = true;
-      $('#wordValue').textContent = S.word;
-      $('#revealWord').textContent = S.word;
-      $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（作画）';
-      $('#handoverSub').textContent = actor.name + ' 要把「' + S.word + '」画出来。';
-      $('#beginBtn').textContent = '开始画';
-    } else {
-      // 描绘上一张画：把上一格的画面放回画布
-      var prev = S.chain[idx - 1];
-      if (prev && prev.img) { drawImageUrl(prev.img); }
+
+    var prev = S.chains[c] && S.chains[c].items[step - 1];
+    if (prev && prev.kind === 'draw') {
+      // 描述上一位玩家传来的画
+      S.phase = 'chain-describe';
+      S.word = '';
+      if (prev.img) { drawImageUrl(prev.img); }
       $('#guessForm').hidden = false;
       $('#wordValue').textContent = '？';
       $('#wordValue').classList.add('is-hidden');
@@ -1051,10 +1172,57 @@ var TITLES = [];
       $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（猜词）';
       $('#handoverSub').textContent = actor.name + ' 看这张画，写下你觉得画的是什么。';
       $('#beginBtn').textContent = '我想好了';
+    } else {
+      // 画上一位玩家写下的词
+      S.phase = 'chain-draw';
+      S.word = (prev && prev.value) || pickWord();
+      clearBoard();
+      $('#guessForm').hidden = true;
+      $('#wordValue').textContent = S.word;
+      $('#wordValue').classList.remove('is-hidden');
+      $('#revealWord').textContent = S.word;
+      $('#handoverTitle').textContent = chainPassLabel() + ' · 接龙（作画）';
+      $('#handoverSub').textContent = actor.name + ' 要把「' + S.word + '」画出来。';
+      $('#beginBtn').textContent = '开始画';
     }
     renderWordCard();
     $('#screenHandover').hidden = false;
     sfx('paper', { volume: 0.6 });
+  }
+
+  function chainScoreItem(item, c) {
+    var chain = S.chains && S.chains[c];
+    if (!item || !chain || !chain.word || item.kind !== 'text') { return; }
+    if (!matches(item.value || '', chain.word)) { return; }
+    var actor = S.players[item.byIdx];
+    var starter = S.players[chain.starter];
+    if (!actor) { return; }
+    actor.score += 1;
+    if (starter && starter !== actor) { starter.score += 2; }
+    log('good', actor, item.value + '（猜对原词 +1，起始人 +2）');
+    bumpPlayStats({ chainCorrect: 1 });
+    broadcastScores();
+  }
+
+  function chainStoreItem(item) {
+    if (!S.chains || !S.chains[S.chainChain]) { return; }
+    S.chains[S.chainChain].items[S.chainStep] = item;
+    netSend({ type: 'chainItem', c: S.chainChain, step: S.chainStep, item: item });
+    if (S.mode === 'chain' && !isGuestNet()) { chainScoreItem(item, S.chainChain); }
+    chainMaybeAdvance();
+  }
+
+  function chainMaybeAdvance() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    for (var i = 0; i < S.chains.length; i++) {
+      if (!S.chains[i].items[S.chainStep]) { return; }
+    }
+    if (S.round >= S.rounds) { finishGame(); return; }
+    S.round += 1;
+    netSend({ type: 'chainGo', round: S.round });
+    resetRoundUi();
+    prepareChain();
   }
 
   /* ---------------------------------------------------------------- 茶绘 */
@@ -1172,7 +1340,7 @@ var TITLES = [];
 
   function beginDrawing() {
     var net = window.DG_Net && DG_Net.state;
-    if (net && net.connected && net.isHost && S.word) {
+    if (net && net.connected && net.isHost && S.word && S.mode !== 'chain' && S.mode !== 'comic') {
       netSend({ type: 'word', word: S.word, drawer: S.drawer, round: S.round, mode: S.mode });
     }
     $('#screenHandover').hidden = true;
@@ -1317,6 +1485,7 @@ var TITLES = [];
   /* ---------------------------------------------------------------- 回合结束 */
   function endRound(won, guesser) {
     if (!S.running) { return; }
+    if (S.mode === 'chain' && S.phase === 'chain-describe') { stopTimer(); return; }
 
     if (S.mode === 'comic') { finishPanel(); return; }
     if (S.mode === 'robot' && S.phase === 'ml-draw') { finishMLDraw(); return; }
@@ -1618,31 +1787,23 @@ var TITLES = [];
   }
 
   function finishPanel() {
-    notifyRoundDone();
+    if (!S.running) { return; }
     S.running = false;
     stopTimer();
     lockBoard(true);
     var shot = snapshotCanvas();
-    mergeComicPanel({ img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
-    netSend({ type: 'comicPanel', img: shot, by: S.players[S.drawer].name, topic: S.word, round: S.round });
-    if (isGuestNet()) {
-      netSend({ type: 'panelDone' });
-      log('sys', null, '已提交本格漫画，等待房主开始下一格…');
-      return;
-    }
+    var me = comicMyIdx();
+    var step = S.comicStep || 0;
+    var c = S.comicMine;
+    if (!S.comics || !S.comics[c]) { return; }
+    var panel = { img: shot, by: S.players[me].name, byIdx: me, round: step + 1, topic: S.word };
+    S.comics[c].panels[step] = panel;
     sfx('paper');
-    log('sys', null, '第 ' + S.round + ' 格完成（' + S.players[S.drawer].name + '）');
-    if (S.round >= S.rounds) { return startComicConvention(); }
-    S.round += 1;
-    S.drawer = (S.drawer + 1) % S.players.length;
-    clearBoard();
-    resetRoundUi();
-    prepareComic();
-    broadcastPhase();
+    log('sys', null, '第 ' + (step + 1) + ' 格完成（' + S.players[me].name + '）');
+    netSend({ type: 'comicItem', c: c, step: step, panel: panel });
+    comicMaybeAdvance();
   }
 
-  /* 漫画：投票 */
-  /* ------------------------------------------------ 漫画：购买（Convention） */
   // ComicRoundManager.StartConventionPhase：数量 <5 可买 1 本、<6 可买 2 本、否则 3 本
   function maxPurchasableFor(numAvailable) {
     if (numAvailable < 5) { return 1; }
@@ -1650,23 +1811,17 @@ var TITLES = [];
     return 3;
   }
 
-  function requestMissingPanels() {
-    if (isGuestNet()) { netSend({ type: 'needPanels' }); }
-  }
-
   function startComicConvention() {
-    requestMissingPanels();
-    S.panels.sort(function (a, b) { return (a.round || 0) - (b.round || 0); });
     broadcastScores();
     S.phase = 'convention';
-    var count = S.panels.length;
+    var count = S.comics ? S.comics.length : 0;
     if (count === 0) { finishGame(); return; }
     if (count < 3) {
-      // 少于 3 本时跳过展览会，每人 +100
       S.players.forEach(function (p) { p.score += 100; });
+      broadcastScores();
       showRoundEnd({
         title: '作品太少，跳过展览会',
-        detail: '只有 ' + count + ' 格漫画，原版规则给每人 +100 分。',
+        detail: '只有 ' + count + ' 本漫画，原版规则给每人 +100 分。',
         word: '—',
         rows: S.players
       });
@@ -1682,44 +1837,64 @@ var TITLES = [];
 
   function renderComicConvention() {
     var buyer = S.players[S.buyIdx];
+    if (!buyer) { return; }
     var left = S.buyLimit - S.purchases[S.buyIdx].length;
+    var connected = window.DG_Net && DG_Net.state.connected;
+    var mine = !connected || myPlayerIndex() === S.buyIdx;
     $('#roundEndTitle').textContent = '展览会 · ' + buyer.name + ' 选购（还可买 ' + left + ' 本）';
-    $('#roundEndDetail').textContent =
-      '每本：作者 +75 分。每人最多 ' + S.buyLimit + ' 本（按原版：作品 <5 本买 1、<6 买 2、否则 3）。';
+    $('#roundEndDetail').textContent = '每本：作者（漫画发起人）+75 分，被评选格子的作者 +25 分。每人最多 ' + S.buyLimit + ' 本。';
     $('#roundEndWord').textContent = '漫画展览会';
-
     var table = $('#roundEndScores');
     table.innerHTML = '';
     var grid = document.createElement('div');
     grid.className = 'comic-grid';
-    S.panels.forEach(function (panel, i) {
-      var bought = S.purchases[S.buyIdx].indexOf(i) !== -1;
+    S.comics.forEach(function (comic, ci) {
+      var bought = S.purchases[S.buyIdx].indexOf(ci) !== -1;
+      var cover = '';
+      for (var pi = 0; pi < comic.panels.length; pi++) {
+        if (comic.panels[pi] && comic.panels[pi].img) { cover = comic.panels[pi].img; break; }
+      }
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'comic-cell' + (bought ? ' is-bought' : '');
-      b.innerHTML = '<img src="' + panel.img + '" alt=""><small>' + panel.by + ' · ' + panel.topic +
-        (bought ? ' · 已购买' : '') + '</small>';
-      b.addEventListener('click', function () {
-        if (S.purchases[S.buyIdx].indexOf(i) !== -1) { return; }
-        if (S.purchases[S.buyIdx].length >= S.buyLimit) { return; }
-        buyComic(i);
-      });
+      b.innerHTML = '<img src="' + cover + '" alt=""><small>《' + (comic.word || '') + '》· ' + S.players[comic.starter].name + (bought ? ' · 已购买' : '') + '</small>';
+      b.addEventListener('click', function () { chooseComicBuy(S.buyIdx, ci); });
       grid.appendChild(b);
     });
     table.appendChild(grid);
+    if (!mine) {
+      var note = document.createElement('p');
+      note.className = 'page-note';
+      note.textContent = '等待 ' + buyer.name + ' 选购…';
+      table.appendChild(note);
+    }
     $('#nextRoundBtn').hidden = true;
     $('#screenRoundEnd').hidden = false;
   }
 
-  function buyComic(panelIdx) {
-    var buyer = S.players[S.buyIdx];
-    var panel = S.panels[panelIdx];
-    S.purchases[S.buyIdx].push(panelIdx);
-    var author = S.players.filter(function (p) { return p.name === panel.by; })[0];
-    if (author && author !== buyer) { author.score += 75; }
-    if (author) { log('sys', null, buyer.name + ' 买了 ' + author.name + ' 的漫画（作者 +75）'); }
+  function chooseComicBuy(buyerIdx, ci) {
+    var connected = window.DG_Net && DG_Net.state.connected;
+    if (connected && myPlayerIndex() !== buyerIdx) { return; }
+    applyComicBuy(buyerIdx, ci, true);
+  }
+
+  function applyComicBuy(buyerIdx, ci, send) {
+    if (!S.comics || !S.comics[ci] || !S.purchases || !S.purchases[buyerIdx]) { return; }
+    var list = S.purchases[buyerIdx];
+    if (list.indexOf(ci) !== -1 || list.length >= S.buyLimit) { return; }
+    list.push(ci);
+    var comic = S.comics[ci];
+    var author = S.players[comic.starter];
+    if (author) { author.score += 75; }
+    if (comic.curatorIdx >= 0) {
+      var collab = S.players[comic.curatorIdx];
+      if (collab) { collab.score += 25; }
+    }
+    log('sys', null, S.players[buyerIdx].name + ' 买了《' + (comic.word || '') + '》（作者 +75' + (comic.curatorIdx >= 0 ? '，评选者 +25' : '') + '）');
     sfx('right');
-    if (S.purchases[S.buyIdx].length >= S.buyLimit) {
+    if (send) { netSend({ type: 'comicBuy', buyerIdx: buyerIdx, ci: ci }); }
+    if (S.buyIdx !== buyerIdx) { return; }
+    if (list.length >= S.buyLimit) {
       S.buyIdx += 1;
       if (S.buyIdx >= S.players.length) { endComicConvention(); return; }
     }
@@ -1730,7 +1905,7 @@ var TITLES = [];
     $('#nextRoundBtn').hidden = false;
     $('#nextRoundBtn').textContent = '看最终结算';
     $('#roundEndTitle').textContent = '展览会结束';
-    $('#roundEndDetail').textContent = '作者们按被购买次数拿到 75 分/本。';
+    $('#roundEndDetail').textContent = '漫画发起人按被购买次数 +75，被评选的格子作者 +25。';
     var table = $('#roundEndScores');
     table.innerHTML = '';
     S.players.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (p) {
@@ -1739,53 +1914,33 @@ var TITLES = [];
     sfx('victory');
   }
 
-  /* 接龙：结束作画，进入猜词 */
+  /* 接龙：提交自己的画（并行链） */
   function finishChainDraw() {
-    notifyRoundDone();
+    if (!S.running) { return; }
     S.running = false;
     stopTimer();
     lockBoard(true);
     var shot = snapshotCanvas();
-    S.chain.push({ kind: 'draw', by: S.players[S.drawer].name, value: S.word, img: shot });
+    var me = chainMyIdx();
+    var item = { kind: 'draw', value: S.word, img: shot, by: S.players[me].name, byIdx: me };
     sfx('paper');
-    S.round += 1;
-    if (S.round > S.rounds) { return finishGame(); }
-    resetRoundUi();
-    prepareChain();
+    log('sys', null, S.players[me].name + ' 画完了');
+    chainStoreItem(item);
+    if (isGuestNet()) { log('sys', null, '已提交画作，等待其他玩家…'); }
   }
 
-  /* 接龙：提交猜词 */
+  /* 接龙：提交猜词（并行链） */
   function submitChainText(text) {
     if (!S.running || S.mode !== 'chain' || S.phase !== 'chain-describe') { return false; }
-    var actor = S.players[S.drawer];
-    S.chain.push({ kind: 'text', by: actor.name, value: text });
-    netSend({ type: 'chainText', text: text, by: actor.name });
-    if (isGuestNet()) {
-      netSend({ type: 'chainStep', text: text, by: actor.name });
-      S.running = false;
-      setInputEnabled(false);
-      log('sys', null, '已提交，等待房主推进下一步…');
-      return true;
-    }
-    // ChainModeVoteMatches：猜对原词 = 该成员 +1，链条起始人 +2
-    if (S.chainWord && matches(text, S.chainWord)) {
-      actor.score += 1;
-      var starter = S.players[S.chainStarter];
-      if (starter && starter !== actor) { starter.score += 2; }
-      log('good', actor, text + '（猜对原词 +1，起始人 +2）');
-      bumpPlayStats({ chainCorrect: 1 });
-      sfx('correct');
-    }
+    var me = chainMyIdx();
+    var actor = S.players[me];
     $('#guessInput').value = '';
     log('bad', actor, text);
     sfx('submit');
     S.running = false;
     setInputEnabled(false);
-    S.round += 1;
-    if (S.round > S.rounds) { finishGame(); return true; }
-    resetRoundUi();
-    prepareChain();
-    broadcastPhase();
+    chainStoreItem({ kind: 'text', value: text, by: actor.name, byIdx: me });
+    if (isGuestNet()) { log('sys', null, '已提交，等待其他玩家…'); }
     return true;
   }
 
@@ -2204,31 +2359,51 @@ var TITLES = [];
           }
         });
       });
+      DG_Net.on('comicItem', function (d) {
+        if (!d || !S.comics || !S.comics[d.c]) { return; }
+        S.comics[d.c].panels[d.step] = d.panel;
+        if (S.mode === 'comic' && DG_Net.state.isHost) { comicMaybeAdvance(); }
+      });
+      DG_Net.on('comicGo', function (d) {
+        if (!d || !isGuestNet() || S.mode !== 'comic') { return; }
+        S.comicStep = d.step;
+        stopTimer();
+        resetRoundUi();
+        comicBeginPanel();
+      });
+      DG_Net.on('comicPresent', function () {
+        if (!isGuestNet() || S.mode !== 'comic') { return; }
+        comicStartPresentation();
+      });
+      DG_Net.on('comicCurated', function (d) {
+        if (!d || !S.comics || !S.comics[d.ci]) { return; }
+        applyCurated(d.ci, d.panelIdx, false);
+      });
+      DG_Net.on('comicBuy', function (d) {
+        if (!d || S.mode !== 'comic') { return; }
+        applyComicBuy(d.buyerIdx, d.ci, false);
+      });
       DG_Net.on('comicPanel', function (d) {
         if (!d || !d.img) { return; }
         mergeComicPanel({ img: d.img, by: d.by || '', topic: d.topic || '', round: d.round || S.round });
         log('sys', null, '收到第 ' + (d.round || '?') + ' 格漫画（' + (d.by || '') + '）');
       });
-      DG_Net.on('chainStep', function (d) {
-        if (!window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
-        var actor = S.players[S.drawer];
-        if (d && d.text && S.chainWord && matches(d.text, S.chainWord)) {
-          actor.score += 1;
-          var starter = S.players[S.chainStarter];
-          if (starter && starter !== actor) { starter.score += 2; }
-          log('good', actor, d.text + '（猜对原词 +1，起始人 +2）');
+      DG_Net.on('chainItem', function (d) {
+        if (!d || !S.chains || !S.chains[d.c]) { return; }
+        S.chains[d.c].items[d.step] = d.item;
+        if (S.mode === 'chain' && DG_Net.state.isHost) {
+          chainScoreItem(d.item, d.c);
+          chainMaybeAdvance();
+        } else if (d.item && d.item.kind === 'text') {
+          log('chat', { name: d.item.by || '玩家' }, d.item.value);
         }
-        broadcastScores();
-        S.round += 1;
-        if (S.round > S.rounds) { finishGame(); return; }
+      });
+      DG_Net.on('chainGo', function (d) {
+        if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
+        S.round = d.round;
+        stopTimer();
         resetRoundUi();
         prepareChain();
-        broadcastPhase();
-      });
-      DG_Net.on('chainText', function (d) {
-        if (!d || !d.text) { return; }
-        S.chain.push({ kind: 'text', by: d.by || '玩家', value: d.text });
-        log('chat', { name: d.by || '玩家' }, d.text);
       });
       DG_Net.on('chat', function (d) {
         if (!d || !d.text) { return; }
@@ -2263,7 +2438,7 @@ var TITLES = [];
         renderHud();
       });
       DG_Net.on('phase', function (d) {
-        if (!d || !isGuestNet()) { return; }
+        if (!d || !isGuestNet() || d.mode === 'chain') { return; }
         if (typeof d.round === 'number') { S.round = d.round; }
         if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
         if (d.phase) { S.phase = d.phase; }
@@ -2315,7 +2490,7 @@ var TITLES = [];
         beginDrawing();
       });
       DG_Net.on('turn', function (d) {
-        if (!d) { return; }
+        if (!d || S.mode === 'chain' || S.mode === 'comic') { return; }
         if (typeof d.round === 'number') { S.round = d.round; }
         if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
         if (typeof d.seconds === 'number') { S.seconds = d.seconds; }
@@ -2328,7 +2503,7 @@ var TITLES = [];
         log('sys', null, '第 ' + S.round + ' 回合开始 · ' + (S.players[S.drawer] ? S.players[S.drawer].name : '') + ' 作画');
       });
       DG_Net.on('word', function (d) {
-        if (!d || !d.word) { return; }
+        if (!d || !d.word || S.mode === 'chain' || S.mode === 'comic') { return; }
         if (d.round) { S.round = d.round; }
         if (typeof d.drawer === 'number') { S.drawer = d.drawer; }
         S.word = d.word;
