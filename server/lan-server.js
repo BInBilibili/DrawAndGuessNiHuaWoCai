@@ -98,7 +98,10 @@ server.on('upgrade', (req, socket) => {
     }
     if (r.locked && !asHost) { send(socket, { type: 'error', message: '房间已上锁' }); return; }
     room = r;
-    me = { id: uid(), name: name || '玩家', ready: false, socket };
+    var baseName = String(name || '玩家').trim() || '玩家';
+    var uname = baseName, ukn = 2;
+    while (Array.from(r.players.values()).some(function (x) { return x.name === uname; })) { uname = baseName + '#' + ukn; ukn++; }
+    me = { id: uid(), name: uname, ready: false, socket };
     if (!r.hostId) r.hostId = me.id;
     r.players.set(me.id, me);
     send(socket, { type: 'welcome', id: me.id, room: r.code, hostId: r.hostId, players: roster(r) });

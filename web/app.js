@@ -1222,7 +1222,6 @@ var TITLES = [];
     if (!S.chains || !S.chains[S.chainChain]) { return; }
     S.chains[S.chainChain].items[S.chainStep] = item;
     netSend({ type: 'chainItem', c: S.chainChain, step: S.chainStep, item: item });
-    if (S.mode === 'chain' && !isGuestNet()) { chainScoreItem(item, S.chainChain); }
     chainMaybeAdvance();
   }
 
@@ -1231,6 +1230,22 @@ var TITLES = [];
     if (net && net.connected && !net.isHost) { return; }
     for (var i = 0; i < S.chains.length; i++) {
       if (!S.chains[i].items[S.chainStep]) { return; }
+    }
+    if (S.chainStep + 1 >= S.chainLen) {
+      var mark = S.chainRoundKey = (S.round + '-' + S.chainStep);
+      if (S.chainScoredMark !== mark) {
+        S.chainScoredMark = mark;
+        S.chains.forEach(function (chain) {
+          var last = chain.items[S.chainLen - 1];
+          if (last && last.kind === 'text' && chain.word && matches(last.value || '', chain.word)) {
+            var starter = S.players[chain.starter];
+            if (starter) { starter.score += 2; }
+            log('good', starter, '接龙被大家接受：起始人 +2（' + (chain.word || '') + '）');
+            bumpPlayStats({ chainCorrect: 1 });
+          }
+        });
+        broadcastScores();
+      }
     }
     if (S.round >= S.rounds) { finishGame(); return; }
     S.round += 1;
@@ -2412,7 +2427,6 @@ var TITLES = [];
         if (!d || !S.chains || !S.chains[d.c]) { return; }
         S.chains[d.c].items[d.step] = d.item;
         if (S.mode === 'chain' && DG_Net.state.isHost) {
-          chainScoreItem(d.item, d.c);
           chainMaybeAdvance();
         } else if (d.item && d.item.kind === 'text') {
           log('chat', { name: d.item.by || '玩家' }, d.item.value);

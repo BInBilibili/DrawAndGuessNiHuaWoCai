@@ -1564,6 +1564,8 @@
     }
     if (window.DG_Net) {
       DG_Net.on('welcome', function (st) {
+        var selfP = (st.players || []).filter(function (p) { return p.id === st.id; })[0];
+        if (selfP && selfP.name) { try { localStorage.setItem('dg_name', selfP.name); } catch (e) {} }
         CONFIG.roomCode = st.room;
         if (window.DG_CONFIG) { DG_CONFIG.roomCode = st.room; }
         if (window.DG_App && DG_App.setLobbyPlayers) {
