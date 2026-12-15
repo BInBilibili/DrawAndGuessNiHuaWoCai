@@ -1215,22 +1215,7 @@
     }
 
     modal('设置', shell(), function (body) {
-      window.addEventListener('dg-abort-lobby', function (ev) {
-    try {
-      stopTimerSafe();
-    } catch (e) {}
-    show('screenSetup');
-    if (window.DG_App && DG_App.setLobbyPlayers && DG_Net.state.players && DG_Net.state.players.length) {
-      var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
-      DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn);
-    }
-    renderLobby(); updateLobbyButtons(); inGame(false);
-    if (ev && ev.detail && ev.detail.msg) { lobbyLine(ev.detail.msg); toast(ev.detail.msg); }
-  });
-
-  function stopTimerSafe() {}
-
-  function bind() {
+    function bind() {
         $$('[data-tab]', body).forEach(function (b) {
           b.addEventListener('click', function () {
             tab = b.dataset.tab;
@@ -1756,6 +1741,16 @@
   window.DG_SETTINGS_CAPTURE = true;
 
   window.DG_openSettings = openGameSettings;
+
+  window.addEventListener('dg-abort-lobby', function (ev) {
+    show('screenSetup');
+    if (window.DG_App && DG_App.setLobbyPlayers && DG_Net.state.players && DG_Net.state.players.length) {
+      var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
+      DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn);
+    }
+    renderLobby(); updateLobbyButtons(); inGame(false);
+    if (ev && ev.detail && ev.detail.msg) { lobbyLine(ev.detail.msg); toast(ev.detail.msg); }
+  });
 
   window.DG_Menu = {
     openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }
