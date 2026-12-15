@@ -1090,7 +1090,7 @@ var TITLES = [];
     $('#roundEndWord').textContent = '漫画展示';
     var table = $('#roundEndScores'); table.innerHTML = '';
     var grid = document.createElement('div'); grid.className = 'comic-grid'; table.appendChild(grid);
-    $('#nextRoundBtn').hidden = true;
+    $('#nextRoundBtn').hidden = true; $('#nextRoundBtn').style.display = 'none';
     try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(comic.word || ''); u.lang = 'zh-CN'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); } } catch (e) {}
     var fast = (window.DG_CONFIG && DG_CONFIG.fastShow) ? 350 : 650;
     comic.panels.forEach(function (p, pi) {
@@ -1252,6 +1252,29 @@ var TITLES = [];
     broadcastScores();
   }
 
+  function trophyCounts() {
+    try { return JSON.parse(localStorage.getItem('dg_trophies') || '{}') || {}; } catch (e) { return {}; }
+  }
+  function showTrophyBadge() {
+    var cnt = trophyCounts().chain || 0;
+    var el = document.getElementById('trophyBadge');
+    if (cnt <= 0) { if (el) { el.hidden = true; } return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'trophyBadge'; el.className = 'trophy-badge';
+      document.body.appendChild(el);
+    }
+    el.innerHTML = '<img src="assets/ui/trophy.png" alt=""><b>接龙奖杯 ×' + cnt + '</b>';
+    el.hidden = false;
+    el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop');
+  }
+  function awardTrophy(kind) {
+    var tp = trophyCounts();
+    tp[kind] = (tp[kind] || 0) + 1;
+    try { localStorage.setItem('dg_trophies', JSON.stringify(tp)); } catch (e) {}
+    showTrophyBadge();
+    log('good', null, '🏆 获得接龙奖杯 ×' + tp[kind]);
+  }
+
   function chainStartVote() {
     S.phase = 'chain-vote'; S.voteChainIdx = 0; S.voteTally = {};
     netSend({ type: 'chainVote', ci: 0 });
@@ -1301,7 +1324,8 @@ var TITLES = [];
     if (Object.keys(t.voters).length < S.players.length) { return; }
     var accepted = t.yes > t.no;
     if (accepted) {
-      try { var tp0 = JSON.parse(localStorage.getItem('dg_trophies') || '{}') || {}; tp0.chain = (tp0.chain || 0) + 1; localStorage.setItem('dg_trophies', JSON.stringify(tp0)); } catch (e) {}
+      awardTrophy('chain');
+      netSend({ type: 'trophy', kind: 'chain' });
       var starter = S.players[S.chains[ci] && S.chains[ci].starter];
       if (starter) { starter.score += 2; }
       log('good', starter, '接龙投票通过：起始人 +2');
@@ -1945,6 +1969,7 @@ var TITLES = [];
         rows: S.players
       });
       $('#nextRoundBtn').hidden = false;
+      $('#nextRoundBtn').style.display = '';
       $('#nextRoundBtn').textContent = '看最终结算';
       return;
     }
@@ -2022,6 +2047,7 @@ var TITLES = [];
 
   function endComicConvention() {
     $('#nextRoundBtn').hidden = false;
+    $('#nextRoundBtn').style.display = '';
     $('#nextRoundBtn').textContent = '看最终结算';
     $('#roundEndTitle').textContent = '展览会结束';
     $('#roundEndDetail').textContent = '漫画发起人按被购买次数 +75，被评选的格子作者 +25。';
@@ -2531,6 +2557,10 @@ var TITLES = [];
         if (!d || !window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
         chainAddVote(d.ci, d.voter, d.accept);
       });
+      DG_Net.on('trophy', function (d) {
+        if (!d || !d.kind) { return; }
+        awardTrophy(d.kind);
+      });
       DG_Net.on('chainVoteNext', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
         S.voteChainIdx = d.ci; if (d.accepted) { log('good', null, '房主宣布投票通过：起始人 +2'); } renderChainVote();
@@ -2890,6 +2920,7 @@ var TITLES = [];
   setTimeout(fitCanvas, 300);
 
   /* 供主菜单调用：从游戏内退回菜单 */
+  setTimeout(showTrophyBadge, 800);
   window.DG_App = {
     setLobbyPlayers: setLobbyPlayers,
     startNet: function (cfg, players) {
