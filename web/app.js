@@ -1300,6 +1300,36 @@ var TITLES = [];
     log('good', null, '🏆 获得接龙奖杯 ×' + tp[kind]);
   }
 
+
+  function abortGameToLobby(msg) {
+    stopTimer(); S.running = false;
+    try { window.dispatchEvent(new CustomEvent('dg-abort-lobby', { detail: { msg: msg || '人数不足，本局结束，返回房间' } })); } catch (e) {}
+  }
+  function handleNetLeft(d) {
+    if (!d) { return; }
+    var setup = document.getElementById('screenSetup');
+    if (!setup || !setup.hidden) { return; }
+    var idx = -1;
+    for (var i = 0; i < S.players.length; i++) { if (S.players[i].name === d.name) { idx = i; break; } }
+    if (idx < 0) { return; }
+    log('sys', null, (d.name || '玩家') + ' 离开了房间');
+    var wasDrawer = S.drawer === idx;
+    S.players.splice(idx, 1);
+    if (!S.players.length) { abortGameToLobby('房间没有玩家了'); return; }
+    if (S.drawer > idx) { S.drawer -= 1; }
+    if (S.drawer >= S.players.length) { S.drawer = 0; }
+    var mins = { guess: 2, comic: 2, chain: 4, robot: 1, lounge: 1, battle: 1 };
+    if (S.players.length < (mins[S.mode] || 1)) {
+      var net = window.DG_Net && DG_Net.state;
+      if (!net || !net.connected || net.isHost) { netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); }
+      else { S.pendingAbort = true; }
+      return;
+    }
+    if (wasDrawer && (S.mode === 'guess' || S.mode === 'robot') && S.running) {
+      try { finishGuessTurn(false, null); } catch (e) {}
+    }
+  }
+
   function chainStartVote() {
     S.phase = 'chain-vote'; S.voteChainIdx = 0; S.voteTally = {};
     netSend({ type: 'chainVote', ci: 0 });
@@ -2583,6 +2613,9 @@ var TITLES = [];
         if (!d || !window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
         chainAddVote(d.ci, d.voter, d.accept);
       });
+      DG_Net.on('left', function (d) { handleNetLeft(d); });
+      DG_Net.on('host', function () { if (S.pendingAbort && DG_Net.state.isHost) { S.pendingAbort = false; netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); } });
+      DG_Net.on('abortLobby', function (d) { abortGameToLobby(d && d.reason); });
       DG_Net.on('trophy', function (d) {
         if (!d || !d.kind) { return; }
         awardTrophy(d.kind, d.id);
