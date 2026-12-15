@@ -5123,3 +5123,30 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 .trophy-badge img { width: 28px; height: 28px; object-fit: contain; }
 .trophy-badge.is-pop { animation: trophyPop .5s ease-out; }
 @keyframes trophyPop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+/* 角色详情：窄窗/半屏响应式（修复皮肤卡被挤成竖排、画册奖励裁切） */
+@media (max-width: 1400px) {
+  .char-detail .cd-book { width: min(96vw, 1560px) !important; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr) !important; gap: 14px !important; }
+  .char-detail .cd-card-wrap, .char-detail .cd-left { margin: 0 !important; padding: 14px !important; }
+  .char-detail .cd-cabinet { margin: 0 !important; min-width: 0 !important; }
+  .char-detail .cd-right { margin: 0 !important; padding: 14px 16px !important; }
+  .char-detail .cd-card { height: min(40vh, 400px) !important; }
+  .char-detail .cd-rewards { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .char-detail .cd-reward-name { font-size: 13px !important; }
+  .char-detail .cd-skins { grid-template-columns: repeat(4, minmax(118px, 1fr)) !important; gap: 10px !important; }
+  .char-detail .cd-skin-name { font-size: 12px !important; padding: 3px 4px !important; }
+  .char-detail .cd-skin img { height: 128px !important; }
+}
+@media (max-width: 1024px) {
+  .char-detail { align-items: flex-start !important; overflow-y: auto !important; padding: 10px 0 !important; }
+  .char-detail .cd-book { display: flex !important; flex-direction: column !important; width: 94vw !important; height: auto !important; gap: 10px !important; }
+  .char-detail .cd-card-wrap { width: 100% !important; box-sizing: border-box; }
+  .char-detail .cd-card { height: 44vh !important; }
+  .char-detail .cd-right { width: 100% !important; box-sizing: border-box; }
+  .char-detail .cd-skins { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+/* 窄屏堆叠时：去掉名称横幅负外边距，避免顶部被裁 */
+@media (max-width: 1024px) {
+  .char-detail .cd-name { margin: 0 0 6px !important; }
+}
