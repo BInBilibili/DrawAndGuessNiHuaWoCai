@@ -1267,7 +1267,15 @@ var TITLES = [];
     el.hidden = false;
     el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop');
   }
-  function awardTrophy(kind) {
+  function awardTrophy(kind, id) {
+    if (id) {
+      try {
+        var seen = JSON.parse(localStorage.getItem('dg_trophy_seen') || '[]') || [];
+        if (seen.indexOf(id) !== -1) { return; }
+        seen.push(id); if (seen.length > 400) { seen = seen.slice(-400); }
+        localStorage.setItem('dg_trophy_seen', JSON.stringify(seen));
+      } catch (e) {}
+    }
     var tp = trophyCounts();
     tp[kind] = (tp[kind] || 0) + 1;
     try { localStorage.setItem('dg_trophies', JSON.stringify(tp)); } catch (e) {}
@@ -1324,8 +1332,9 @@ var TITLES = [];
     if (Object.keys(t.voters).length < S.players.length) { return; }
     var accepted = t.yes > t.no;
     if (accepted) {
-      awardTrophy('chain');
-      netSend({ type: 'trophy', kind: 'chain' });
+      var tid = 'tv-' + Date.now() + '-' + ci + '-' + Math.random().toString(36).slice(2, 7);
+      awardTrophy('chain', tid);
+      netSend({ type: 'trophy', kind: 'chain', id: tid });
       var starter = S.players[S.chains[ci] && S.chains[ci].starter];
       if (starter) { starter.score += 2; }
       log('good', starter, '接龙投票通过：起始人 +2');
@@ -2559,7 +2568,7 @@ var TITLES = [];
       });
       DG_Net.on('trophy', function (d) {
         if (!d || !d.kind) { return; }
-        awardTrophy(d.kind);
+        awardTrophy(d.kind, d.id);
       });
       DG_Net.on('chainVoteNext', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
@@ -2920,6 +2929,9 @@ var TITLES = [];
   setTimeout(fitCanvas, 300);
 
   /* 供主菜单调用：从游戏内退回菜单 */
+  window.addEventListener('storage', function (e) {
+    if (e && (e.key === 'dg_trophies' || e.key === 'dg_trophies')) { showTrophyBadge(); }
+  });
   setTimeout(showTrophyBadge, 800);
   window.DG_App = {
     setLobbyPlayers: setLobbyPlayers,
