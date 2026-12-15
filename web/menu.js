@@ -1584,6 +1584,11 @@
         renderNetRoster();
         updateLobbyButtons();
       });
+      DG_Net.on('kicked', function (d) {
+        try { DG_Net.leave(); } catch (e) {}
+        show('screenMenu'); inGame(false);
+        toast((d && d.message) || '你已被房主移出房间');
+      });
       DG_Net.on('error', function () {
         var el = document.getElementById('lobbySummary');
         if (el && !DG_Net.state.connected) { el.textContent = '本地模式（未连接服务器）'; }
@@ -1620,7 +1625,7 @@
         lg.appendChild(ln);
         lg.scrollTop = lg.scrollHeight;
       });
-      DG_Net.on('host', function (d) { updateLobbyButtons(); renderNetRoster(); if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); } });
+      DG_Net.on('host', function (d) { updateLobbyButtons(); renderNetRoster(); if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); } if (window.DG_App && DG_App.setLobbyPlayers) { var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || ''; DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn); } });
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });

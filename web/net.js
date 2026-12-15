@@ -34,6 +34,7 @@
     if (msg.type === 'host') { self.hostId = msg.id; self.isHost = self.id === self.hostId; emit('host', msg); return; }
     if (msg.type === 'left') { emit('left', msg); return; }
     if (msg.type === 'error') { emit('error', msg); return; }
+    if (msg.type === 'kicked') { emit('kicked', msg); return; }
     if (msg.type === 'pong') { return; }
     if (msg.type === 'relay') { emit(msg.data && msg.data.type, msg.data, msg); emit('message', msg.data, msg); return; }
   }
@@ -59,6 +60,8 @@
     ready: function (flag) { send({ type: 'ready', ready: !!flag }); },
     rename: function (name) { send({ type: 'rename', name: name }); },
     leave: function () { send({ type: 'leave' }); if (ws) { try { ws.close(); } catch (e) {} } },
+    transferHost: function (id) { send({ type: 'transfer', targetId: id }); },
+    kick: function (id) { send({ type: 'kick', targetId: id }); },
     send: send,
     broadcast: function (msg) { send(msg); }
   };

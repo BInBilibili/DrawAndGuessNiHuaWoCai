@@ -128,6 +128,25 @@ server.on('upgrade', (req, socket) => {
       if (nn) { me.name = nn; sendPlayers(room); }
       return;
     }
+    if (m.type === 'transfer') {
+      if (me.id !== room.hostId) { return; }
+      var tt = room.players.get(m.targetId);
+      if (!tt || tt.id === room.hostId) { return; }
+      room.hostId = tt.id;
+      broadcast(room, { type: 'host', id: tt.id });
+      sendPlayers(room);
+      return;
+    }
+    if (m.type === 'kick') {
+      if (me.id !== room.hostId) { return; }
+      var kt = room.players.get(m.targetId);
+      if (!kt || kt.id === room.hostId) { return; }
+      send(kt.socket, { type: 'kicked', message: '你已被房主移出房间' });
+      room.players.delete(kt.id);
+      try { kt.socket.end(); } catch (e) {}
+      sendPlayers(room);
+      return;
+    }
     if (m.type === 'leave') { leave(room, me.id); socket.end(); return; }
     if (m.type === 'ping') { send(socket, { type: 'pong' }); return; }
     // 其余消息：房主权威逻辑，服务器只做中继（默认广播给房间其他人）
