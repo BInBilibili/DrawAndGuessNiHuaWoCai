@@ -322,10 +322,15 @@ var TITLES = [];
   function openTileMenu(idx) {
     var old = document.getElementById('tileMenu');
     if (old) { old.remove(); }
+    var net = window.DG_Net && DG_Net.state;
+    var online = !!(net && net.connected);
+    if (online && !net.isHost) { return; }
+    if (online && idx === myPlayerIndex()) { return; }
+    var target = S.players[idx];
+    if (!target) { return; }
     var menu = document.createElement('div');
     menu.id = 'tileMenu';
     menu.className = 'tile-menu';
-    var target = S.players[idx];
     menu.innerHTML = '<b>' + target.name + '</b>' +
       '<button type="button" data-act="host">转让房主</button>' +
       '<button type="button" data-act="kick">踢出房间</button>' +
@@ -338,6 +343,11 @@ var TITLES = [];
       var act = ev.target.dataset && ev.target.dataset.act;
       if (!act) { return; }
       if (act === 'host') {
+        if (online) {
+          var tp = net.players[idx];
+          if (tp) { DG_Net.transferHost(tp.id); log('sys', null, '已把房主转让给 ' + target.name); }
+          menu.remove(); sfx('click'); return;
+        }
         var p = S.players.splice(idx, 1)[0];
         S.players.unshift(p);
         log('sys', null, p.name + ' 成为新房主');
@@ -346,6 +356,11 @@ var TITLES = [];
         openReport(idx);
         return;
       } else if (act === 'kick') {
+        if (online) {
+          var kp = net.players[idx];
+          if (kp) { DG_Net.kick(kp.id); log('sys', null, '已把 ' + target.name + ' 移出房间'); }
+          menu.remove(); sfx('click'); return;
+        }
         if (S.players.length <= 2) { log('sys', null, '至少保留 2 名玩家'); menu.remove(); return; }
         var gone = S.players.splice(idx, 1)[0];
         S.drawer = Math.min(S.drawer, S.players.length - 1);
@@ -423,7 +438,9 @@ var TITLES = [];
       });
       tile.appendChild(input);
 
-      if (i > 0) {
+      var nst0 = window.DG_Net && DG_Net.state;
+      var showMore = !p.isSelf && (!nst0 || !nst0.connected || nst0.isHost);
+      if (showMore) {
         var more = document.createElement('button');
         more.type = 'button';
         more.className = 'pt-more';
