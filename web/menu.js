@@ -1386,30 +1386,67 @@
     $('#modalBody').appendChild(btn);
   }
 
+  function loungeActive() {
+    var app = document.getElementById('app');
+    var setup = document.getElementById('screenSetup');
+    return !!(window.DG_App && DG_App.state && DG_App.state.mode === 'lounge' && app && app.getAttribute('aria-hidden') === 'false' && setup && setup.hidden);
+  }
+  function requestEnterLounge() {
+    if (loungeActive()) { return; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { DG_Net.broadcast({ type: 'loungeRequest' }); toast('已请房主开启茶绘'); return; }
+    enterLoungeHost();
+  }
+  function enterLoungeHost() {
+    if (CONFIG.mode !== 'lounge') { CONFIG.prevLoungeMode = CONFIG.mode; }
+    CONFIG.mode = 'lounge';
+    window.DG_CONFIG = window.DG_CONFIG || {};
+    window.DG_CONFIG.mode = 'lounge';
+    window.DG_CONFIG.rounds = 1;
+    if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
+    $('#startBtn').click();
+  }
+  function applyLobbyAfterLounge(cfg) {
+    if (cfg) { Object.keys(cfg).forEach(function (k) { CONFIG[k] = cfg[k]; }); }
+    if (window.DG_App && DG_App.quit) { DG_App.quit(); }
+    var app = document.getElementById('app');
+    if (app) { app.classList.remove('is-lounge'); }
+    show('screenSetup');
+    inGame(false);
+    renderLobby();
+    updateLobbyButtons();
+    if ($('#tabRoom')) { $('#tabRoom').classList.add('is-on'); }
+    if ($('#tabLounge')) { $('#tabLounge').classList.remove('is-on'); }
+  }
+  function requestExitLounge() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { DG_Net.broadcast({ type: 'loungeExitRequest' }); toast('已请房主切回房间'); return; }
+    exitLoungeHost();
+  }
+  function exitLoungeHost() {
+    var prev = CONFIG.prevLoungeMode || 'guess';
+    CONFIG.mode = prev;
+    window.DG_CONFIG = window.DG_CONFIG || {};
+    window.DG_CONFIG.mode = prev;
+    var cfg = lobbyConfigPayload();
+    if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'loungeExit', config: cfg }); }
+    applyLobbyAfterLounge(cfg);
+  }
+
   function bindLounge() {
     if ($('#tabLounge')) {
       $('#tabLounge').addEventListener('click', function () {
-        CONFIG.mode = 'lounge';
-        window.DG_CONFIG = window.DG_CONFIG || {};
-        window.DG_CONFIG.mode = 'lounge';
-        window.DG_CONFIG.rounds = 1;
-        sfx('right');
-        if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
-        inGame(true);
-        $('#screenSetup').hidden = true;
-        $('#startBtn').click();
+        sfx('tab');
+        requestEnterLounge();
       });
+    }
+    if ($('#ltLounge')) {
+      $('#ltLounge').addEventListener('click', function () { sfx('tab'); requestEnterLounge(); });
     }
     if ($('#ltRoom')) {
       $('#ltRoom').addEventListener('click', function () {
         sfx('click');
-        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
-        var app = document.getElementById('app');
-        if (app) { app.classList.remove('is-lounge'); }
-        CONFIG.mode = 'guess';
-        renderLobby();
-        show('screenSetup');
-        inGame(false);
+        requestExitLounge();
       });
     }
     if ($('#ltBack')) {
@@ -1537,13 +1574,7 @@
       });
     }
     if ($('#tabLounge')) {
-      $('#tabLounge').addEventListener('click', function () {
-        CONFIG.mode = 'lounge';
-        $('#tabLounge').classList.add('is-on');
-        $('#tabRoom').classList.remove('is-on');
-        sfx('tab');
-        renderLobby();
-      });
+      $('#tabLounge').addEventListener('click', function () { sfx('tab'); requestEnterLounge(); });
     }
     if ($('#lobbyChatForm')) {
       $('#lobbyChatForm').addEventListener('submit', function (ev) { ev.preventDefault(); lobbySay(); });
@@ -1605,6 +1636,9 @@
         }
       });
       DG_Net.on('roomConfig', applyRemoteConfig);
+      DG_Net.on('loungeRequest', function () { if (DG_Net.state.isHost) { enterLoungeHost(); } });
+      DG_Net.on('loungeExitRequest', function () { if (DG_Net.state.isHost) { exitLoungeHost(); } });
+      DG_Net.on('loungeExit', function (d) { applyLobbyAfterLounge(d && d.config); });
       DG_Net.on('lock', function (d) {
         if (!d) { return; }
         CONFIG.locked = !!d.locked;
