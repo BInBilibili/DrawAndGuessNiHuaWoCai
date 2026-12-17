@@ -2497,7 +2497,7 @@ var TITLES = [];
     /* drawing */
     canvas.addEventListener('pointerdown', function (ev) {
       if (S.boardLocked) { return; }
-      if (window.DG_Net && DG_Net.state.connected && myPlayerIndex() !== -1 && myPlayerIndex() !== S.drawer) { return; }
+      if (window.DG_Net && DG_Net.state.connected && S.mode !== 'lounge' && myPlayerIndex() !== -1 && myPlayerIndex() !== S.drawer) { return; }
       canvas.setPointerCapture(ev.pointerId);
       var pt = pointOf(ev);
       if (tool === 'fill') {
