@@ -324,6 +324,7 @@
           if (s2.owned.indexOf(ch.id) === -1) { s2.owned.push(ch.id); }
           s2.current = ch.id;
           saveSkins(s2);
+      window.dispatchEvent(new Event('dg-skin-changed'));
           if (window.DG_Sound) { window.DG_Sound.play('right'); }
           box.remove();
           render();
@@ -339,6 +340,7 @@
         if (s2.owned.indexOf(ch.id) === -1) { s2.owned.push(ch.id); }
         s2.current = ch.id;
         saveSkins(s2);
+      window.dispatchEvent(new Event('dg-skin-changed'));
         if (window.DG_Sound) { window.DG_Sound.play('right'); }
         box.remove();
         render();
