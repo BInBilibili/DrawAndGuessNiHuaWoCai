@@ -1752,6 +1752,26 @@
     if (ev && ev.detail && ev.detail.msg) { lobbyLine(ev.detail.msg); toast(ev.detail.msg); }
   });
 
+  function updateMenuAvatar() {
+    var img = document.querySelector('.profile-chip img');
+    if (!img) { return; }
+    var cur = 'splash-al4n';
+    try {
+      var st = JSON.parse(localStorage.getItem('dg_skins') || '{}') || {};
+      cur = st.current || cur;
+    } catch (e) {}
+    var name = String(cur).replace(/^(full|splash)-/, '');
+    var head = 'assets/avatars/avt_' + name + '_basic_head.png';
+    var splash = 'assets/ui/' + cur + '.png';
+    img.onerror = function () {
+      if (this.getAttribute('src').indexOf('/ui/') === -1) { this.onerror = null; this.src = splash; }
+      else { this.onerror = null; this.src = 'assets/avatars/avt_al4n_basic_head.png'; }
+    };
+    img.src = head;
+  }
+  window.addEventListener('dg-skin-changed', updateMenuAvatar);
+  setTimeout(updateMenuAvatar, 500);
+
   window.DG_Menu = {
     openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }
   };
