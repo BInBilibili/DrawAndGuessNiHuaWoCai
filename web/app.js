@@ -1326,7 +1326,10 @@ var TITLES = [];
       return;
     }
     if (wasDrawer && (S.mode === 'guess' || S.mode === 'robot') && S.running) {
-      try { finishGuessTurn(false, null); } catch (e) {}
+      var hn2 = window.DG_Net && DG_Net.state;
+      if (!hn2 || !hn2.connected || hn2.isHost) {
+        try { finishGuessTurn(false, null); } catch (e) {}
+      }
     }
   }
 
@@ -2614,7 +2617,16 @@ var TITLES = [];
         chainAddVote(d.ci, d.voter, d.accept);
       });
       DG_Net.on('left', function (d) { handleNetLeft(d); });
-      DG_Net.on('host', function () { if (S.pendingAbort && DG_Net.state.isHost) { S.pendingAbort = false; netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); } });
+      DG_Net.on('host', function () {
+        if (!DG_Net.state.isHost) { return; }
+        if (S.pendingAbort) { S.pendingAbort = false; netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); return; }
+        var setupEl = document.getElementById('screenSetup');
+        if (setupEl && setupEl.hidden && S.mode) {
+          var rs = '房主离开了对局，本局结束，返回房间';
+          netSend({ type: 'abortLobby', reason: rs });
+          abortGameToLobby(rs);
+        }
+      });
       DG_Net.on('abortLobby', function (d) { abortGameToLobby(d && d.reason); });
       DG_Net.on('trophy', function (d) {
         if (!d || !d.kind) { return; }
