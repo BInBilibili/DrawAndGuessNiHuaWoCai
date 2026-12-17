@@ -1452,20 +1452,17 @@
     if ($('#ltBack')) {
       $('#ltBack').addEventListener('click', function () {
         sfx('click');
-        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
-        var appEl = document.getElementById('app');
-        if (appEl) { appEl.classList.remove('is-lounge'); }
-        CONFIG.mode = 'guess';
-        renderLobby();
-        show('screenSetup');
-        inGame(false);
+        requestExitLounge();
       });
     }
     if ($('#ltLeave')) {
       $('#ltLeave').addEventListener('click', function () {
         sfx('click');
+        if (window.DG_Net && DG_Net.state.connected) { DG_Net.leave(); }
         if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
-        show('screenSetup');
+        var ale = document.getElementById('app');
+        if (ale) { ale.classList.remove('is-lounge'); }
+        show('screenMenu');
         inGame(false);
       });
     }
@@ -1549,7 +1546,7 @@
       $('#lobbyBack').addEventListener('click', function () { sfx('click'); if (window.DG_Net && DG_Net.state.connected) { DG_Net.leave(); } show('screenMenu'); inGame(false); });
     }
     if ($('#leaveBtn')) {
-      $('#leaveBtn').addEventListener('click', function () { sfx('click'); show('screenMenu'); inGame(false); });
+      $('#leaveBtn').addEventListener('click', function () { sfx('click'); if (window.DG_Net && DG_Net.state.connected) { DG_Net.leave(); } show('screenMenu'); inGame(false); });
     }
     if ($('#lockBtn')) {
       $('#lockBtn').addEventListener('click', function () {
