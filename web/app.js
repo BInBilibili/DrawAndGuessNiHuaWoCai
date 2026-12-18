@@ -1350,15 +1350,11 @@ var TITLES = [];
       hostRestartRoundLocal();
       return;
     }
-    if (S.mode === 'robot') {
+    if (S.mode === 'robot' || S.mode === 'battle') {
       netSend({ type: 'hostRestartRound' });
       hostRestartRoundLocal();
       return;
     }
-    // 大逃杀：结构较复杂，尚未支持迁移 → 安全回大厅
-    var rs = '房主离开了对局，本局结束，返回房间';
-    netSend({ type: 'abortLobby', reason: rs });
-    abortGameToLobby(rs);
   }
   function hostRestartRoundLocal() {
     stopTimer();
@@ -1376,6 +1372,12 @@ var TITLES = [];
       prepareComic();
     } else if (S.mode === 'robot') {
       S.mlDrawings = []; S.mlIdx = 0;
+      resetRoundUi();
+      prepareRound();
+    } else if (S.mode === 'battle') {
+      S.out = [];
+      S.round = 1;
+      S.rounds = Math.max(2, S.players.length - 1);
       resetRoundUi();
       prepareRound();
     }
