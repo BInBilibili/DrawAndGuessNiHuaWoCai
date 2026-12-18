@@ -5154,3 +5154,8 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 /* 茶绘：暂停/恢复参与作画 */
 .lounge-drawer-btn { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9500;
   padding: 10px 22px; border-radius: 999px; border: none; background: #3f8fd0; color: #fff; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+
+/* 玩家卡：已准备标记 + 房主开始按钮上移避免遮住聊天发送 */
+.pt-ready { position: absolute; left: 8px; top: 8px; z-index: 5; padding: 3px 10px; border-radius: 6px; background: #4caf6a; color: #fff; font-size: 15px; font-weight: 900; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+.player-tile.is-ready { box-shadow: 0 0 0 5px #7bd688, 0 10px 18px rgba(0,0,0,.22); }
+.lb-start { right: 34px !important; top: 606px !important; min-width: 174px; }
