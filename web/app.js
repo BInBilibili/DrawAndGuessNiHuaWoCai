@@ -1426,6 +1426,15 @@ var TITLES = [];
       img.src = d.board;
     }
     S.tick = null;
+    if (S.mode === 'chain') {
+      var cmi = chainMyIdx(); var cstep = (S.round - 1) % S.chainLen; var cn2 = S.players.length;
+      var cc2 = ((cmi - cstep) % cn2 + cn2) % cn2;
+      S.chainStep = cstep; S.chainChain = cc2; S.running = false; stopTimer();
+      if (S.chains && S.chains[cc2] && S.chains[cc2].items[cstep]) {
+        lockBoard(true); renderHud(); log('sys', null, '已提交本步，等待其他玩家…');
+      } else { resetRoundUi(); prepareChain(); }
+      return;
+    }
     if (S.running) {
       var oldLeft = d.left || 0;
       beginDrawing();
