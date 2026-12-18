@@ -57,11 +57,11 @@ const roomCode = () => {
 };
 
 function roster(room) {
-  return Array.from(room.players.values()).map(p => ({ id: p.id, name: p.name, ready: !!p.ready, host: p.id === room.hostId }));
+  return Array.from(room.players.values()).map(p => ({ id: p.id, name: p.name, ready: !!p.ready, host: p.id === room.hostId, offline: !!p.offline }));
 }
 function broadcast(room, msg, except) {
   const buf = frame(JSON.stringify(msg));
-  for (const p of room.players.values()) if (p.id !== except && p.socket.writable) p.socket.write(buf);
+  for (const p of room.players.values()) if (p.id !== except && p.socket && p.socket.writable) p.socket.write(buf);
 }
 function send(socket, msg) { if (socket.writable) socket.write(frame(JSON.stringify(msg))); }
 function sendPlayers(room) { broadcast(room, { type: 'players', players: roster(room) }); }
@@ -77,6 +77,19 @@ function leave(room, id) {
   }
   if (!room.players.size) rooms.delete(room.code);
   else sendPlayers(room);
+}
+
+function markOffline(room, id) {
+  const p = room.players.get(id);
+  if (!p || p.offline) return;
+  p.socket = null; p.offline = true;
+  if (room.hostId === id && room.players.size > 1) {
+    // 房主掉线：立即交接（与原行为一致），宽限期内回归则作为普通成员
+    const next = Array.from(room.players.values()).find(x => !x.offline);
+    if (next) { room.hostId = next.id; broadcast(room, { type: 'host', id: next.id, config: room.config || null }); }
+  }
+  sendPlayers(room);
+  p.timer = setTimeout(function () { if (p.offline) { leave(room, id); sendPlayers(room); } }, 30000);
 }
 
 server.on('upgrade', (req, socket) => {
@@ -111,6 +124,16 @@ server.on('upgrade', (req, socket) => {
   const onMessage = (text) => {
     let m;
     try { m = JSON.parse(text); } catch (e) { return; }
+    if (!room && m.type === 'rejoin') {
+      var rr = rooms.get(String(m.room || ''));
+      var pp = rr && rr.players.get(m.id);
+      if (!pp) { send(socket, { type: 'error', message: '房间已关闭或重连已超时' }); return; }
+      if (rr.inGame) { send(socket, { type: 'error', message: '对局进行中，无法重连' }); return; }
+      room = rr; me = pp; pp.socket = socket; pp.offline = false; if (pp.timer) { clearTimeout(pp.timer); pp.timer = null; }
+      send(socket, { type: 'welcome', id: me.id, room: rr.code, hostId: rr.hostId, players: roster(rr) });
+      sendPlayers(rr);
+      return;
+    }
     if (!room) {
       if (m.type === 'create') joinRoom(roomCode(), m.name, true);
       else if (m.type === 'join') joinRoom(String(m.room || ''), m.name, false);
@@ -150,6 +173,8 @@ server.on('upgrade', (req, socket) => {
     if (m.type === 'leave') { leave(room, me.id); socket.end(); return; }
     if (m.type === 'ping') { send(socket, { type: 'pong' }); return; }
     if (m.type === 'roomConfig' && me.id === room.hostId) { room.config = m.config || null; }
+    if (m.type === 'start') { room.inGame = true; }
+    if (m.type === 'gameEnd' || m.type === 'abortLobby') { room.inGame = false; }
     // 其余消息：房主权威逻辑，服务器只做中继（默认广播给房间其他人）
     broadcast(room, { type: 'relay', from: me.id, name: me.name, data: m }, me.id);
   };
@@ -173,12 +198,12 @@ server.on('upgrade', (req, socket) => {
       }
       buf = buf.slice(off + len);
       const opcode = opcode0;
-      if (opcode === 0x8) { if (room && me) leave(room, me.id); socket.end(); return; }
+      if (opcode === 0x8) { if (room && me && room.players.has(me.id)) markOffline(room, me.id); socket.end(); return; }
       if (opcode === 0x9) { socket.write(Buffer.concat([Buffer.from([0x8a, 0]), payload])); continue; }
       if (opcode === 0x1) onMessage(payload.toString('utf8'));
     }
-  }).on('close', () => { if (room && me) leave(room, me.id); })
-    .on('error', () => { if (room && me) leave(room, me.id); });
+  }).on('close', () => { if (room && me && room.players.has(me.id)) markOffline(room, me.id); })
+    .on('error', () => { if (room && me && room.players.has(me.id)) markOffline(room, me.id); });
 });
 
 server.listen(PORT, () => {
