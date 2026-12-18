@@ -1670,7 +1670,16 @@
         lg.appendChild(ln);
         lg.scrollTop = lg.scrollHeight;
       });
-      DG_Net.on('host', function (d) { if (d && d.config) { applyRemoteConfig(d.config); } updateLobbyButtons(); renderNetRoster(); if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); } if (window.DG_App && DG_App.setLobbyPlayers) { var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || ''; DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn); } });
+      DG_Net.on('host', function (d) {
+        if (d && d.config) { applyRemoteConfig(d.config); }
+        updateLobbyButtons(); renderNetRoster();
+        if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); }
+        var setupEl2 = document.getElementById('screenSetup');
+        if (window.DG_App && DG_App.setLobbyPlayers && setupEl2 && !setupEl2.hidden) {
+          var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
+          DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn);
+        }
+      });
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });

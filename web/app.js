@@ -1325,6 +1325,48 @@ var TITLES = [];
     stopTimer(); S.running = false;
     try { window.dispatchEvent(new CustomEvent('dg-abort-lobby', { detail: { msg: msg || '人数不足，本局结束，返回房间' } })); } catch (e) {}
   }
+  function resumeTimerIfNeeded() {
+    if (!S.running) { return; }
+    if (S.tick) { return; }
+    if (S.deadline && S.deadline > performance.now()) {
+      S.tick = setInterval(paintTimer, 100);
+      return;
+    }
+    try { endRound(false, null); } catch (e) {}
+  }
+  function resumeHostAuthority() {
+    if (!S.mode) { return; }
+    if (S.mode === 'lounge') { loungeCheckReady(); return; }
+    if (S.mode === 'chain') {
+      if (S.phase === 'chain-vote') {
+        if (S.voteTally) { delete S.voteTally[S.voteChainIdx]; }
+        netSend({ type: 'chainVote', ci: S.voteChainIdx });
+        renderChainVote();
+        return;
+      }
+      try { chainMaybeAdvance(); } catch (e) {}
+      resumeTimerIfNeeded();
+      return;
+    }
+    if (S.mode === 'comic') {
+      try { comicMaybeAdvance(); } catch (e) {}
+      resumeTimerIfNeeded();
+      return;
+    }
+    if (S.mode === 'guess') {
+      if (S.phase === 'pick') {
+        if (myPlayerIndex() === S.drawer) { try { prepareGuess(); } catch (e) {} }
+        return;
+      }
+      resumeTimerIfNeeded();
+      return;
+    }
+    if (S.mode === 'robot' || S.mode === 'battle') {
+      resumeTimerIfNeeded();
+      return;
+    }
+  }
+
   function handleNetLeft(d) {
     if (!d) { return; }
     var setup = document.getElementById('screenSetup');
@@ -2707,10 +2749,7 @@ var TITLES = [];
         if (S.pendingAbort) { S.pendingAbort = false; netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); return; }
         var setupEl = document.getElementById('screenSetup');
         if (setupEl && setupEl.hidden && S.mode) {
-          if (S.mode === 'lounge') { loungeCheckReady(); return; }
-          var rs = '房主离开了对局，本局结束，返回房间';
-          netSend({ type: 'abortLobby', reason: rs });
-          abortGameToLobby(rs);
+          resumeHostAuthority();
         }
       });
       DG_Net.on('abortLobby', function (d) { abortGameToLobby(d && d.reason); });
