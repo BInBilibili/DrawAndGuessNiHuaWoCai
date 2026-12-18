@@ -1337,22 +1337,6 @@ var TITLES = [];
   function resumeHostAuthority() {
     if (!S.mode) { return; }
     if (S.mode === 'lounge') { loungeCheckReady(); return; }
-    if (S.mode === 'chain') {
-      if (S.phase === 'chain-vote') {
-        if (S.voteTally) { delete S.voteTally[S.voteChainIdx]; }
-        netSend({ type: 'chainVote', ci: S.voteChainIdx });
-        renderChainVote();
-        return;
-      }
-      try { chainMaybeAdvance(); } catch (e) {}
-      resumeTimerIfNeeded();
-      return;
-    }
-    if (S.mode === 'comic') {
-      try { comicMaybeAdvance(); } catch (e) {}
-      resumeTimerIfNeeded();
-      return;
-    }
     if (S.mode === 'guess') {
       if (S.phase === 'pick') {
         if (myPlayerIndex() === S.drawer) { try { prepareGuess(); } catch (e) {} }
@@ -1361,10 +1345,10 @@ var TITLES = [];
       resumeTimerIfNeeded();
       return;
     }
-    if (S.mode === 'robot' || S.mode === 'battle') {
-      resumeTimerIfNeeded();
-      return;
-    }
+    // 接龙/漫画/机器眼/大逃杀：结构按人数索引，尚未支持移除玩家后的迁移 → 安全回大厅
+    var rs = '房主离开了对局，本局结束，返回房间';
+    netSend({ type: 'abortLobby', reason: rs });
+    abortGameToLobby(rs);
   }
 
   function handleNetLeft(d) {
