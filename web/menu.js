@@ -1634,7 +1634,7 @@
           DG_Net.broadcast({ type: 'roomConfig', config: lobbyConfigPayload() });
         }
       });
-      DG_Net.on('roomConfig', applyRemoteConfig);
+      DG_Net.on('roomConfig', function (d) { applyRemoteConfig(d && d.config ? d.config : d); });
       DG_Net.on('loungeRequest', function () { if (DG_Net.state.isHost) { enterLoungeHost(); } });
       DG_Net.on('loungeExitRequest', function () { if (DG_Net.state.isHost) { exitLoungeHost(); } });
       DG_Net.on('loungeExit', function (d) { applyLobbyAfterLounge(d && d.config); });
