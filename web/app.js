@@ -2707,6 +2707,7 @@ var TITLES = [];
         if (S.pendingAbort) { S.pendingAbort = false; netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); return; }
         var setupEl = document.getElementById('screenSetup');
         if (setupEl && setupEl.hidden && S.mode) {
+          if (S.mode === 'lounge') { loungeCheckReady(); return; }
           var rs = '房主离开了对局，本局结束，返回房间';
           netSend({ type: 'abortLobby', reason: rs });
           abortGameToLobby(rs);
