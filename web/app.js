@@ -680,6 +680,7 @@ var TITLES = [];
     var cfg = window.DG_CONFIG || {};
     S.mode = MODES[cfg.mode] ? cfg.mode : 'guess';
     S.loungeTopic = cfg.loungeTopic || '';
+    S.loungeReadyMap = {};
     S.rounds = cfg.rounds || parseInt($('#rounds').value, 10) || 5;
     S.seconds = cfg.seconds || parseInt($('#seconds').value, 10) || 80;
     S.modifier = cfg.modifier || 'none';
@@ -2167,6 +2168,29 @@ var TITLES = [];
     return true;
   }
 
+  function loungeToggleReady() {
+    if (S.mode !== 'lounge' || !S.running) { return; }
+    S.loungeReadyMap = S.loungeReadyMap || {};
+    var idx = myPlayerIndex(); if (idx < 0) { idx = 0; }
+    var nm = S.players[idx] ? S.players[idx].name : '玩家';
+    var now = !S.loungeReadyMap[nm];
+    S.loungeReadyMap[nm] = now;
+    var btn = document.getElementById('skipBtn');
+    if (btn) { btn.textContent = now ? '已准备结束 ✓' : '结束茶绘'; }
+    log('sys', null, nm + (now ? ' 准备结束茶绘' : ' 取消准备结束'));
+    netSend({ type: 'loungeReady', name: nm, ready: now });
+    loungeCheckReady();
+  }
+  function loungeCheckReady() {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    S.loungeReadyMap = S.loungeReadyMap || {};
+    for (var i = 0; i < S.players.length; i++) {
+      if (!S.loungeReadyMap[S.players[i].name]) { return; }
+    }
+    finishLounge();
+  }
+
   /* 茶绘：结束 */
   function finishLounge() {
     if (S.mode !== 'lounge') { return; }
@@ -2427,7 +2451,7 @@ var TITLES = [];
 
   function skipWord() {
     if (S.mode === 'robot' && S.phase === 'ml-draw') { finishMLDraw(); return; }
-    if (S.mode === 'lounge') { finishLounge(); return; }
+    if (S.mode === 'lounge') { loungeToggleReady(); return; }
     if (S.mode === 'comic' && S.phase === 'panel') { finishPanel(); return; }
     if (S.mode === 'chain' && S.phase === 'chain-draw') { finishChainDraw(); return; }
     if (!S.running || S.skips <= 0) { return; }
@@ -2568,6 +2592,13 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('loungeReady', function (d) {
+        if (!d || S.mode !== 'lounge') { return; }
+        S.loungeReadyMap = S.loungeReadyMap || {};
+        S.loungeReadyMap[d.name] = !!d.ready;
+        log('sys', null, d.name + (d.ready ? ' 准备结束茶绘' : ' 取消准备结束'));
+        loungeCheckReady();
+      });
       DG_Net.on('loungeSnapshot', function (d) {
         if (!d || !d.data || S.mode !== 'lounge') { return; }
         drawImageUrl(d.data);
@@ -2881,7 +2912,7 @@ var TITLES = [];
     /* word card */
     if ($('#peekBtn')) { $('#peekBtn').hidden = true; $('#peekBtn').style.display = 'none'; }
     if ($('#hintBtn')) { $('#hintBtn').hidden = true; $('#hintBtn').style.display = 'none'; }
-    $('#skipBtn').addEventListener('click', skipWord);
+    $('#skipBtn').addEventListener('click', function () { if (S.mode === 'lounge') { sfx('click'); loungeToggleReady(); return; } skipWord(); });
 
     if ($('#emoteBtn')) {
       $('#emoteBtn').addEventListener('click', function (ev) { ev.preventDefault(); toggleEmotePanel(); });
