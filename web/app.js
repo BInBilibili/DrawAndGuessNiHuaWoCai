@@ -1757,7 +1757,7 @@ var TITLES = [];
 
     // 竞猜 / 机器眼 / 大逃杀
     lockBoard(false);
-    setInputEnabled(true);
+    setInputEnabled(myPlayerIndex() !== S.drawer);
     renderGuesserSelect();
     startTimer();
     if (S.modifier === 'invisible') { startFade(); }
@@ -3017,11 +3017,13 @@ var TITLES = [];
           $('#wordValue').textContent = maskedWord();
         }
         log('sys', null, '房主已选好词，开始作画');
+        if (!S.running) { beginDrawing(); } else { renderHud(); }
       });
       DG_Net.on('guessRequest', function (d) {
         if (!d || !window.DG_Net || !DG_Net.state.isHost || !S.word) { return; }
         var who = S.players.filter(function (p) { return p.name === d.name; })[0] || S.players[d.idx] || S.players[0];
         var gi = S.players.indexOf(who);
+        if ((S.mode === 'guess' || S.mode === 'robot' || S.mode === 'battle') && gi === S.drawer) { return; }
         var ok = matches(d.text || '', S.word);
         var pts = 0;
         if (ok && (S.correct || []).indexOf(gi) === -1) {
