@@ -1408,6 +1408,7 @@
     window.DG_CONFIG.rounds = 1;
     if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
     $('#startBtn').click();
+    setTimeout(function () { var lc = document.querySelector('.lounge-bar .lb-chip'); if (lc && lc.childNodes.length) { lc.childNodes[0].nodeValue = '1 - 16 '; } }, 50);
   }
   function applyLobbyAfterLounge(cfg) {
     if (cfg) { Object.keys(cfg).forEach(function (k) { CONFIG[k] = cfg[k]; }); }
@@ -1611,6 +1612,7 @@
         if (window.DG_App && DG_App.setLobbyPlayers) {
           var hostName = (st.players.filter(function (p) { return p.host; })[0] || {}).name || '';
           DG_App.setLobbyPlayers(st.players.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hostName);
+          if (DG_App.setLobbyReady) { DG_App.setLobbyReady(st.players); }
           if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         }
         var logEl = document.getElementById('lobbyLog');
@@ -1651,6 +1653,7 @@
         if (window.DG_App && DG_App.setLobbyPlayers && document.getElementById('screenSetup') && !document.getElementById('screenSetup').hidden) {
           var hn = (list.filter(function (p) { return p.host; })[0] || {}).name || '';
           DG_App.setLobbyPlayers(list.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hn);
+          if (DG_App.setLobbyReady) { DG_App.setLobbyReady(list); }
           if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         } else if (window.DG_App && DG_App.handleOfflinePlayers) {
           DG_App.handleOfflinePlayers(list);
@@ -1694,6 +1697,7 @@
         }
       });
       DG_Net.on('start', function (data) {
+        if (data && data.config && data.config.mode === 'lounge') { var lcx = document.querySelector('.lounge-bar .lb-chip'); if (lcx && lcx.childNodes.length) { lcx.childNodes[0].nodeValue = '1 - 16 '; } }
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });
     }

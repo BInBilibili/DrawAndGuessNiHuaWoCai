@@ -405,12 +405,25 @@ var TITLES = [];
     if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'avatar', name: me.name, art: art }); }
   }
 
+  function setLobbyReady(list) {
+    if (!Array.isArray(list)) { return; }
+    var map = {};
+    list.forEach(function (p) { map[p.name] = !!p.ready; });
+    S.players.forEach(function (p) { p.ready = !!map[p.name]; });
+    renderPlayerSetup();
+  }
+
   function renderPlayerSetup() {
     var box = $('#playerSetup');
     box.innerHTML = '';
     S.players.forEach(function (p, i) {
       var tile = document.createElement('div');
       tile.className = 'player-tile' + (p.isHost ? ' is-host' : '') + (p.isSelf ? ' is-me' : '') + (!p.isSelf && !p.isHost ? ' is-other' : '');
+      if (p.ready) {
+        tile.classList.add('is-ready');
+        var rbadge = document.createElement('span'); rbadge.className = 'pt-ready'; rbadge.textContent = '已准备';
+        tile.appendChild(rbadge);
+      }
 
       var art = document.createElement('div');
       art.className = 'pt-art';
@@ -477,6 +490,7 @@ var TITLES = [];
 
   function renderHud() {
     if ($('#skipBtn')) { $('#skipBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
+    if (S.mode === 'lounge') { var lcnt = document.querySelector('.lounge-bar .lb-chip'); if (lcnt && lcnt.childNodes.length) { lcnt.childNodes[0].nodeValue = '1 - 16 '; } }
     if ($('#loungeDrawerBtn')) { $('#loungeDrawerBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
 
     var bar = $('#playersBar');
@@ -3264,6 +3278,7 @@ var TITLES = [];
   setTimeout(showTrophyBadge, 800);
   window.DG_App = {
     setLobbyPlayers: setLobbyPlayers,
+    setLobbyReady: setLobbyReady,
     broadcastMyAvatar: broadcastMyAvatar,
     handleOfflinePlayers: handleOfflinePlayers,
     beginReconnect: beginReconnect,
