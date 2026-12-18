@@ -2549,6 +2549,10 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('loungeSnapshot', function (d) {
+        if (!d || !d.data || S.mode !== 'lounge') { return; }
+        drawImageUrl(d.data);
+      });
       DG_Net.on('panelDone', function () {
         if (!window.DG_Net || !DG_Net.state.isHost || S.mode !== 'comic') { return; }
         mergeComicPanel({ img: null, by: '', topic: '', round: S.round });
@@ -2828,7 +2832,16 @@ var TITLES = [];
         if (window.DG_Menu && window.DG_Menu.openLobby) { window.DG_Menu.openLobby(); }
       });
     }
-    $('#undoBtn').addEventListener('click', function () { sfx('blip'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].undos += 1; } undo(); netSend({ type: 'undo' }); });
+    $('#undoBtn').addEventListener('click', function () {
+      sfx('blip');
+      if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].undos += 1; }
+      undo();
+      if (S.mode === 'lounge' && window.DG_Net && DG_Net.state.connected) {
+        try { netSend({ type: 'loungeSnapshot', data: canvas.toDataURL('image/png') }); } catch (e) {}
+        return;
+      }
+      netSend({ type: 'undo' });
+    });
     $('#clearBtn').addEventListener('click', function () { sfx('clear'); if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].clears += 1; } clearBoard(); netSend({ type: 'clear' }); });
     $('#weight').addEventListener('input', function (ev) {
       weight = parseInt(ev.target.value, 10) || 10;
