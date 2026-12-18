@@ -477,6 +477,7 @@ var TITLES = [];
 
   function renderHud() {
     if ($('#skipBtn')) { $('#skipBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
+    if ($('#loungeDrawerBtn')) { $('#loungeDrawerBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
 
     var bar = $('#playersBar');
     bar.innerHTML = '';
@@ -681,6 +682,7 @@ var TITLES = [];
     S.mode = MODES[cfg.mode] ? cfg.mode : 'guess';
     S.loungeTopic = cfg.loungeTopic || '';
     S.loungeReadyMap = {};
+    S.loungeDrawers = {};
     S.rounds = cfg.rounds || parseInt($('#rounds').value, 10) || 5;
     S.seconds = cfg.seconds || parseInt($('#seconds').value, 10) || 80;
     S.modifier = cfg.modifier || 'none';
@@ -1573,6 +1575,7 @@ var TITLES = [];
       lockBoard(false);
       setInputEnabled(false);
       renderLoungeControls();
+      applyLoungeDrawer();
       $('#wordValue').textContent = S.loungeTopic ? ('主题：' + S.loungeTopic) : '自由画布';
       $('#wordValue').classList.remove('is-hidden');
       log('sys', null, S.loungeTopic ? ('茶绘开始 · 主题「' + S.loungeTopic + '」') : '茶绘开始，随便画');
@@ -2168,6 +2171,26 @@ var TITLES = [];
     return true;
   }
 
+  function loungeToggleDrawer() {
+    if (S.mode !== 'lounge') { return; }
+    S.loungeDrawers = S.loungeDrawers || {};
+    var idx = myPlayerIndex(); if (idx < 0) { idx = 0; }
+    var nm = S.players[idx] ? S.players[idx].name : '玩家';
+    var on = S.loungeDrawers[nm] === false;
+    S.loungeDrawers[nm] = on;
+    applyLoungeDrawer();
+    netSend({ type: 'loungeDrawer', name: nm, on: on });
+    log('sys', null, nm + (on ? ' 恢复作画' : ' 暂停作画（只观看）'));
+  }
+  function applyLoungeDrawer() {
+    if (S.mode !== 'lounge') { return; }
+    var idx = myPlayerIndex(); if (idx < 0) { idx = 0; }
+    var nm = S.players[idx] ? S.players[idx].name : '';
+    var on = !(S.loungeDrawers && S.loungeDrawers[nm] === false);
+    if (S.running) { lockBoard(!on); }
+    var b = document.getElementById('loungeDrawerBtn');
+    if (b) { b.textContent = on ? '暂停作画' : '参与作画'; }
+  }
   function loungeToggleReady() {
     if (S.mode !== 'lounge' || !S.running) { return; }
     S.loungeReadyMap = S.loungeReadyMap || {};
@@ -2540,6 +2563,7 @@ var TITLES = [];
     /* drawing */
     canvas.addEventListener('pointerdown', function (ev) {
       if (S.boardLocked) { return; }
+      if (S.mode === 'lounge') { var ldi = myPlayerIndex(); if (ldi < 0) { ldi = 0; } var ldn = S.players[ldi] ? S.players[ldi].name : ''; if (S.loungeDrawers && S.loungeDrawers[ldn] === false) { return; } }
       if (window.DG_Net && DG_Net.state.connected && S.mode !== 'lounge' && myPlayerIndex() !== -1 && myPlayerIndex() !== S.drawer) { return; }
       canvas.setPointerCapture(ev.pointerId);
       var pt = pointOf(ev);
@@ -2592,6 +2616,13 @@ var TITLES = [];
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       });
       DG_Net.on('undo', function () { undo(); });
+      DG_Net.on('loungeDrawer', function (d) {
+        if (!d || S.mode !== 'lounge') { return; }
+        S.loungeDrawers = S.loungeDrawers || {};
+        S.loungeDrawers[d.name] = !!d.on;
+        applyLoungeDrawer();
+        log('sys', null, d.name + (d.on ? ' 恢复作画' : ' 暂停作画（只观看）'));
+      });
       DG_Net.on('loungeReady', function (d) {
         if (!d || S.mode !== 'lounge') { return; }
         S.loungeReadyMap = S.loungeReadyMap || {};
@@ -2913,6 +2944,13 @@ var TITLES = [];
     if ($('#peekBtn')) { $('#peekBtn').hidden = true; $('#peekBtn').style.display = 'none'; }
     if ($('#hintBtn')) { $('#hintBtn').hidden = true; $('#hintBtn').style.display = 'none'; }
     $('#skipBtn').addEventListener('click', function () { if (S.mode === 'lounge') { sfx('click'); loungeToggleReady(); return; } skipWord(); });
+    (function () {
+      if (document.getElementById('loungeDrawerBtn')) { return; }
+      var lb = document.createElement('button');
+      lb.id = 'loungeDrawerBtn'; lb.type = 'button'; lb.className = 'lounge-drawer-btn'; lb.textContent = '暂停作画';
+      lb.addEventListener('click', function () { sfx('click'); loungeToggleDrawer(); });
+      document.body.appendChild(lb);
+    })();
 
     if ($('#emoteBtn')) {
       $('#emoteBtn').addEventListener('click', function (ev) { ev.preventDefault(); toggleEmotePanel(); });
