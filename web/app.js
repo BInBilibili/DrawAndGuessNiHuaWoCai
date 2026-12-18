@@ -679,6 +679,7 @@ var TITLES = [];
     if (skinA && S.players[0]) { S.players[0].avatar = skinA; }
     var cfg = window.DG_CONFIG || {};
     S.mode = MODES[cfg.mode] ? cfg.mode : 'guess';
+    S.loungeTopic = cfg.loungeTopic || '';
     S.rounds = cfg.rounds || parseInt($('#rounds').value, 10) || 5;
     S.seconds = cfg.seconds || parseInt($('#seconds').value, 10) || 80;
     S.modifier = cfg.modifier || 'none';
@@ -1452,7 +1453,7 @@ var TITLES = [];
     $('#wordValue').textContent = '自由画布';
     $('#wordValue').classList.remove('is-hidden');
     $('#handoverTitle').textContent = '茶绘 · 自由画布';
-    $('#handoverSub').textContent = '没有词、没有倒计时、不计分。大家一起画，随时可以结束。';
+    $('#handoverSub').textContent = S.loungeTopic ? ('主题「' + S.loungeTopic + '」 · 没有倒计时、不计分，大家一起画。') : '没有词、没有倒计时、不计分。大家一起画，随时可以结束。';
     $('#revealWord').textContent = '☕';
     $('#beginBtn').textContent = '进入画布';
     $('#guessForm').hidden = true;
@@ -1571,7 +1572,9 @@ var TITLES = [];
       lockBoard(false);
       setInputEnabled(false);
       renderLoungeControls();
-      log('sys', null, '茶绘开始，随便画');
+      $('#wordValue').textContent = S.loungeTopic ? ('主题：' + S.loungeTopic) : '自由画布';
+      $('#wordValue').classList.remove('is-hidden');
+      log('sys', null, S.loungeTopic ? ('茶绘开始 · 主题「' + S.loungeTopic + '」') : '茶绘开始，随便画');
       return;
     }
 
