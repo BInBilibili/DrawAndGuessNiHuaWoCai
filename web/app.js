@@ -273,7 +273,7 @@ var TITLES = [];
       S.lastTick = secs;
       sfx(secs % 2 ? 'tick-high' : 'tick-low', { volume: 0.6 });
     }
-    if (left <= 0) { if (isGuestNet()) { stopTimer(); } else { endRound(false, null); } }
+    if (left <= 0) { if (isGuestNet() && S.mode !== 'chain' && S.mode !== 'comic') { stopTimer(); } else { endRound(false, null); } }
   }
 
   /* -------------------------------------------------------------- game state */
