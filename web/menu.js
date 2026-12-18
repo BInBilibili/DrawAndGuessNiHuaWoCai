@@ -1610,7 +1610,7 @@
         if (window.DG_CONFIG) { DG_CONFIG.roomCode = st.room; }
         if (window.DG_App && DG_App.setLobbyPlayers) {
           var hostName = (st.players.filter(function (p) { return p.host; })[0] || {}).name || '';
-          DG_App.setLobbyPlayers(st.players.map(function (p) { return p.name; }), myNickname(), hostName);
+          DG_App.setLobbyPlayers(st.players.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hostName);
           if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         }
         var logEl = document.getElementById('lobbyLog');
@@ -1636,7 +1636,8 @@
         show('screenMenu'); inGame(false);
         toast((d && d.message) || '你已被房主移出房间');
       });
-      DG_Net.on('error', function () {
+      DG_Net.on('error', function (e) {
+        if (window.__rejoining) { window.__rejoining = false; toast((e && e.message) || '重连失败'); try { sessionStorage.removeItem('dg_rejoin'); } catch (x) {} }
         var el = document.getElementById('lobbySummary');
         if (el && !DG_Net.state.connected) { el.textContent = '本地模式（未连接服务器）'; }
       });
@@ -1645,7 +1646,7 @@
         updateLobbyButtons();
         if (window.DG_App && DG_App.setLobbyPlayers && document.getElementById('screenSetup') && !document.getElementById('screenSetup').hidden) {
           var hn = (list.filter(function (p) { return p.host; })[0] || {}).name || '';
-          DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }), myNickname(), hn);
+          DG_App.setLobbyPlayers(list.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hn);
           if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         } else if (window.DG_App && DG_App.handleOfflinePlayers) {
           DG_App.handleOfflinePlayers(list);
@@ -1685,7 +1686,7 @@
         var setupEl2 = document.getElementById('screenSetup');
         if (window.DG_App && DG_App.setLobbyPlayers && setupEl2 && !setupEl2.hidden) {
           var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
-          DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn);
+          DG_App.setLobbyPlayers(DG_Net.state.players.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hn);
         }
       });
       DG_Net.on('start', function (data) {
@@ -1809,7 +1810,7 @@
     show('screenSetup');
     if (window.DG_App && DG_App.setLobbyPlayers && DG_Net.state.players && DG_Net.state.players.length) {
       var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
-      DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn);
+      DG_App.setLobbyPlayers(DG_Net.state.players.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hn);
     }
     renderLobby(); updateLobbyButtons(); inGame(false);
     if (ev && ev.detail && ev.detail.msg) { lobbyLine(ev.detail.msg); toast(ev.detail.msg); }
