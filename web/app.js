@@ -384,9 +384,25 @@ var TITLES = [];
       if (n) { p.name = n; }
       p.isSelf = !!selfName && n === selfName;
       p.isHost = !!hostName && n === hostName;
+      if (S.avatarArt && S.avatarArt[n]) { p.fullArt = S.avatarArt[n]; }
       return p;
     });
     renderPlayerSetup();
+  }
+
+  function broadcastMyAvatar() {
+    var idx = myPlayerIndex();
+    if (idx < 0) { idx = 0; }
+    var me = S.players[idx];
+    if (!me) { return; }
+    var cur = 'splash-al4n';
+    try { cur = JSON.parse(localStorage.getItem('dg_skins') || '{}').current || cur; } catch (e) {}
+    var art = 'assets/ui/' + cur + '.png';
+    S.avatarArt = S.avatarArt || {};
+    S.avatarArt[me.name] = art;
+    me.fullArt = art;
+    renderPlayerSetup();
+    if (window.DG_Net && DG_Net.state.connected) { DG_Net.broadcast({ type: 'avatar', name: me.name, art: art }); }
   }
 
   function renderPlayerSetup() {
@@ -2657,6 +2673,8 @@ var TITLES = [];
       });
       DG_Net.on('avatar', function (d) {
         if (!d || !d.name) { return; }
+        S.avatarArt = S.avatarArt || {};
+        if (d.art) { S.avatarArt[d.name] = d.art; }
         for (var ai = 0; ai < S.players.length; ai++) {
           if (S.players[ai].name === d.name && d.art) { S.players[ai].fullArt = d.art; }
         }
@@ -2806,6 +2824,8 @@ var TITLES = [];
         cur = st.current || cur;
       } catch (e) {}
       me.fullArt = 'assets/ui/' + cur + '.png';
+      S.avatarArt = S.avatarArt || {};
+      S.avatarArt[me.name] = me.fullArt;
       netSend({ type: 'avatar', name: me.name, art: me.fullArt });
       renderPlayerSetup();
     });
@@ -3010,6 +3030,7 @@ var TITLES = [];
   setTimeout(showTrophyBadge, 800);
   window.DG_App = {
     setLobbyPlayers: setLobbyPlayers,
+    broadcastMyAvatar: broadcastMyAvatar,
     startNet: function (cfg, players) {
       window.DG_CONFIG = Object.assign({}, window.DG_CONFIG || {}, cfg || {});
       if (players && players.length) {

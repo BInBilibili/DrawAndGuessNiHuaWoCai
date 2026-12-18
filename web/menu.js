@@ -1599,6 +1599,7 @@
         if (window.DG_App && DG_App.setLobbyPlayers) {
           var hostName = (st.players.filter(function (p) { return p.host; })[0] || {}).name || '';
           DG_App.setLobbyPlayers(st.players.map(function (p) { return p.name; }), myNickname(), hostName);
+          if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         }
         var logEl = document.getElementById('lobbyLog');
         if (logEl) { logEl.innerHTML = ''; }
@@ -1627,6 +1628,7 @@
         if (window.DG_App && DG_App.setLobbyPlayers && document.getElementById('screenSetup') && !document.getElementById('screenSetup').hidden) {
           var hn = (list.filter(function (p) { return p.host; })[0] || {}).name || '';
           DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }), myNickname(), hn);
+          if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         }
         if (DG_Net.state.isHost) {
           DG_Net.broadcast({ type: 'roomConfig', config: lobbyConfigPayload() });
@@ -1656,7 +1658,7 @@
         lg.appendChild(ln);
         lg.scrollTop = lg.scrollHeight;
       });
-      DG_Net.on('host', function (d) { updateLobbyButtons(); renderNetRoster(); if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); } if (window.DG_App && DG_App.setLobbyPlayers) { var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || ''; DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn); } });
+      DG_Net.on('host', function (d) { if (d && d.config) { applyRemoteConfig(d.config); } updateLobbyButtons(); renderNetRoster(); if (d && d.id) { lobbyLine('房主已变更，新房主接管房间'); } if (window.DG_App && DG_App.setLobbyPlayers) { var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || ''; DG_App.setLobbyPlayers(DG_Net.state.players.map(function (p) { return p.name; }), myNickname(), hn); } });
       DG_Net.on('start', function (data) {
         if (window.DG_App && DG_App.startNet) { DG_App.startNet(data.config || {}, data.players || []); }
       });
