@@ -1627,8 +1627,12 @@
         try { sessionStorage.setItem('dg_rejoin', JSON.stringify({ url: DG_Net.state.url || '', id: st.id, room: st.room })); } catch (e) {}
         if (window.__rejoining) {
           window.__rejoining = false;
-          show('screenSetup'); inGame(false); renderLobby(); updateLobbyButtons();
-          toast('已重新连接房间 ' + st.room);
+          if (st.inGame && window.DG_App && DG_App.beginReconnect) {
+            DG_App.beginReconnect();
+          } else {
+            show('screenSetup'); inGame(false); renderLobby(); updateLobbyButtons();
+            toast('已重新连接房间 ' + st.room);
+          }
         }
       });
       DG_Net.on('kicked', function (d) {

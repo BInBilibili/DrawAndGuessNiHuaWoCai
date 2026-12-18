@@ -128,9 +128,8 @@ server.on('upgrade', (req, socket) => {
       var rr = rooms.get(String(m.room || ''));
       var pp = rr && rr.players.get(m.id);
       if (!pp) { send(socket, { type: 'error', message: '房间已关闭或重连已超时' }); return; }
-      if (rr.inGame) { send(socket, { type: 'error', message: '对局进行中，无法重连' }); return; }
       room = rr; me = pp; pp.socket = socket; pp.offline = false; if (pp.timer) { clearTimeout(pp.timer); pp.timer = null; }
-      send(socket, { type: 'welcome', id: me.id, room: rr.code, hostId: rr.hostId, players: roster(rr) });
+      send(socket, { type: 'welcome', id: me.id, room: rr.code, hostId: rr.hostId, players: roster(rr), inGame: !!rr.inGame });
       sendPlayers(rr);
       return;
     }
