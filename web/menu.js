@@ -1624,6 +1624,12 @@
         });
         renderNetRoster();
         updateLobbyButtons();
+        try { sessionStorage.setItem('dg_rejoin', JSON.stringify({ url: DG_Net.state.url || '', id: st.id, room: st.room })); } catch (e) {}
+        if (window.__rejoining) {
+          window.__rejoining = false;
+          show('screenSetup'); inGame(false); renderLobby(); updateLobbyButtons();
+          toast('已重新连接房间 ' + st.room);
+        }
       });
       DG_Net.on('kicked', function (d) {
         try { DG_Net.leave(); } catch (e) {}
@@ -1825,6 +1831,17 @@
   }
   window.addEventListener('dg-skin-changed', updateMenuAvatar);
   setTimeout(updateMenuAvatar, 500);
+
+  (function tryReconnect() {
+    try {
+      var j = JSON.parse(sessionStorage.getItem('dg_rejoin') || 'null');
+      if (j && j.room && j.id && window.DG_Net) {
+        window.__rejoining = true;
+        if (j.url) { DG_Net.setUrl(j.url); }
+        DG_Net.rejoin(j.id, j.room);
+      }
+    } catch (e) {}
+  })();
 
   window.DG_Menu = {
     openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }
