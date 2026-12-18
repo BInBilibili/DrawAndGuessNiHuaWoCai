@@ -1345,10 +1345,31 @@ var TITLES = [];
       resumeTimerIfNeeded();
       return;
     }
-    // 接龙/漫画/机器眼/大逃杀：结构按人数索引，尚未支持移除玩家后的迁移 → 安全回大厅
+    if (S.mode === 'chain' || S.mode === 'comic') {
+      netSend({ type: 'hostRestartRound' });
+      hostRestartRoundLocal();
+      return;
+    }
+    // 机器眼/大逃杀：结构较复杂，尚未支持迁移 → 安全回大厅
     var rs = '房主离开了对局，本局结束，返回房间';
     netSend({ type: 'abortLobby', reason: rs });
     abortGameToLobby(rs);
+  }
+  function hostRestartRoundLocal() {
+    stopTimer();
+    S.running = false;
+    lockBoard(true);
+    if (S.mode === 'chain') {
+      var per = S.chainLen || S.players.length;
+      S.round = Math.floor((S.round - 1) / per) * per + 1;
+      initChainRound();
+      resetRoundUi();
+      prepareChain();
+    } else if (S.mode === 'comic') {
+      S.round = 1;
+      resetRoundUi();
+      prepareComic();
+    }
   }
 
   function handleNetLeft(d) {
@@ -2758,6 +2779,11 @@ var TITLES = [];
         $('#screenRoundEnd').hidden = true;
         resetRoundUi();
         prepareRound();
+      });
+      DG_Net.on('hostRestartRound', function () {
+        if (!isGuestNet()) { return; }
+        hostRestartRoundLocal();
+        log('sys', null, '房主变更：本轮重新开始');
       });
       DG_Net.on('chainGo', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
