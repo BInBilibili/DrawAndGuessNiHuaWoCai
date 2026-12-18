@@ -1372,6 +1372,16 @@ var TITLES = [];
     }
   }
 
+
+  function handleOfflinePlayers(list) {
+    if (!Array.isArray(list)) { return; }
+    var active = {};
+    list.forEach(function (p) { if (!p.offline) { active[p.name] = 1; } });
+    var removed = [];
+    (S.players || []).forEach(function (p) { if (!active[p.name]) { removed.push(p.name); } });
+    removed.forEach(function (n) { handleNetLeft({ name: n }); });
+  }
+
   function handleNetLeft(d) {
     if (!d) { return; }
     var setup = document.getElementById('screenSetup');
@@ -3167,6 +3177,7 @@ var TITLES = [];
   window.DG_App = {
     setLobbyPlayers: setLobbyPlayers,
     broadcastMyAvatar: broadcastMyAvatar,
+    handleOfflinePlayers: handleOfflinePlayers,
     startNet: function (cfg, players) {
       window.DG_CONFIG = Object.assign({}, window.DG_CONFIG || {}, cfg || {});
       if (players && players.length) {

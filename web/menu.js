@@ -1647,6 +1647,8 @@
           var hn = (list.filter(function (p) { return p.host; })[0] || {}).name || '';
           DG_App.setLobbyPlayers(list.map(function (p) { return p.name; }), myNickname(), hn);
           if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
+        } else if (window.DG_App && DG_App.handleOfflinePlayers) {
+          DG_App.handleOfflinePlayers(list);
         }
         if (DG_Net.state.isHost) {
           DG_Net.broadcast({ type: 'roomConfig', config: lobbyConfigPayload() });
