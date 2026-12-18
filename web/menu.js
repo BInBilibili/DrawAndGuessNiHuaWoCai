@@ -941,7 +941,7 @@
     if (start) {
       start.style.display = (!online || net.isHost) ? '' : 'none';
       if (online && net.isHost) {
-        var waiting = net.players.filter(function (p) { return !p.host && !p.ready; });
+        var waiting = net.players.filter(function (p) { return !p.host && !p.ready && !p.offline; });
         start.disabled = waiting.length > 0;
         start.title = waiting.length ? ('等待 ' + waiting.map(function (p) { return p.name; }).join('、') + ' 准备') : '';
       } else {
@@ -1702,8 +1702,9 @@
       if (online) {
         var mm = MODES.filter(function (x) { return x.id === CONFIG.mode; })[0] || {};
         var need = mm.min || 1;
-        if (DG_Net.state.players.length < need) {
-          toast('此模式至少需要 ' + need + ' 人（当前 ' + DG_Net.state.players.length + ' 人）');
+        var activeCount = DG_Net.state.players.filter(function (p) { return !p.offline; }).length;
+        if (activeCount < need) {
+          toast('此模式至少需要 ' + need + ' 人（当前在线 ' + activeCount + ' 人）');
           return;
         }
       }
@@ -1713,7 +1714,7 @@
         DG_Net.broadcast({
           type: 'start',
           config: window.DG_CONFIG || {},
-          players: DG_Net.state.players.map(function (p) { return { name: p.name }; })
+          players: DG_Net.state.players.filter(function (p) { return !p.offline; }).map(function (p) { return { name: p.name }; })
         });
       }
       if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
