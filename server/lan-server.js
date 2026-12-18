@@ -73,7 +73,7 @@ function leave(room, id) {
   broadcast(room, { type: 'left', id, name: p.name });
   if (room.hostId === id && room.players.size) {
     room.hostId = room.players.keys().next().value;
-    broadcast(room, { type: 'host', id: room.hostId });
+    broadcast(room, { type: 'host', id: room.hostId, config: room.config || null });
   }
   if (!room.players.size) rooms.delete(room.code);
   else sendPlayers(room);
@@ -133,7 +133,7 @@ server.on('upgrade', (req, socket) => {
       var tt = room.players.get(m.targetId);
       if (!tt || tt.id === room.hostId) { return; }
       room.hostId = tt.id;
-      broadcast(room, { type: 'host', id: tt.id });
+      broadcast(room, { type: 'host', id: tt.id, config: room.config || null });
       sendPlayers(room);
       return;
     }
@@ -149,6 +149,7 @@ server.on('upgrade', (req, socket) => {
     }
     if (m.type === 'leave') { leave(room, me.id); socket.end(); return; }
     if (m.type === 'ping') { send(socket, { type: 'pong' }); return; }
+    if (m.type === 'roomConfig' && me.id === room.hostId) { room.config = m.config || null; }
     // 其余消息：房主权威逻辑，服务器只做中继（默认广播给房间其他人）
     broadcast(room, { type: 'relay', from: me.id, name: me.name, data: m }, me.id);
   };
