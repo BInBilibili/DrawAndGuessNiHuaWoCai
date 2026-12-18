@@ -1415,7 +1415,8 @@ var TITLES = [];
     var me = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.id; })[0] || {}).name || '';
     var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
     S.players.forEach(function (p) { p.isSelf = p.name === me; p.isHost = p.name === hn; p.offline = false; });
-    inGame(true);
+    var appEl = document.getElementById('app');
+    if (appEl) { appEl.setAttribute('aria-hidden', 'false'); }
     var setupEl = document.getElementById('screenSetup');
     if (setupEl) { setupEl.hidden = true; }
     ['screenWordPick', 'screenHandover', 'screenRoundEnd', 'screenFinal'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.hidden = true; } });
@@ -1430,9 +1431,10 @@ var TITLES = [];
       var cmi = chainMyIdx(); var cstep = (S.round - 1) % S.chainLen; var cn2 = S.players.length;
       var cc2 = ((cmi - cstep) % cn2 + cn2) % cn2;
       S.chainStep = cstep; S.chainChain = cc2; S.running = false; stopTimer();
+      window.__rsDiag = { cmi: cmi, cstep: cstep, cc2: cc2, n: cn2, len: (S.chains && S.chains[cc2] && S.chains[cc2].items.length), val: !!(S.chains && S.chains[cc2] && S.chains[cc2].items[cstep]), round: S.round, chainLen: S.chainLen, items: (S.chains||[]).map(function(c){return c.items.length;}) };
       if (S.chains && S.chains[cc2] && S.chains[cc2].items[cstep]) {
         lockBoard(true); renderHud(); log('sys', null, '已提交本步，等待其他玩家…');
-      } else { resetRoundUi(); prepareChain(); }
+      } else { try { resetRoundUi(); prepareChain(); window.__rsOk = true; } catch (e) { window.__rsErr = (e && (e.message + ' | ' + e.stack)) || String(e); } }
       return;
     }
     if (S.running) {
@@ -2768,7 +2770,7 @@ var TITLES = [];
         if (!d || !d.snap) { return; }
         var stn2 = window.DG_Net && DG_Net.state;
         if (!stn2 || d.to !== stn2.id) { return; }
-        applySnapshot(d);
+        try { applySnapshot(d); } catch (e) { window.__apErr = (e && (e.message + ' | ' + e.stack)) || String(e); }
       });
       DG_Net.on('loungeSnapshot', function (d) {
         if (!d || !d.data || S.mode !== 'lounge') { return; }
