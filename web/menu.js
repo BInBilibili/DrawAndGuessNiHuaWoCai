@@ -1038,6 +1038,9 @@
     show('screenSetup');
     inGame(false);
     updateLobbyButtons();
+    if (window.DG_Net && DG_Net.state.connected && DG_Net.state.isHost) {
+      DG_Net.broadcast({ type: 'roomConfig', config: lobbyConfigPayload() });
+    }
     if (window.DG_Net && !DG_Net.state.connected) {
       DG_Net.setUrl(DG_Net.defaultUrl());
       DG_Net.create(myNickname());
@@ -1572,6 +1575,15 @@
     }
     if ($('#tabLounge')) {
       $('#tabLounge').addEventListener('click', function () { sfx('tab'); requestEnterLounge(); });
+    }
+    if ($('#lbRows')) {
+      $('#lbRows').style.cursor = 'pointer';
+      $('#lbRows').title = '房主点击修改房间设置';
+      $('#lbRows').addEventListener('click', function () {
+        var nn = window.DG_Net && DG_Net.state;
+        if (nn && nn.connected && !nn.isHost) { toast('只有房主可以修改房间设置'); return; }
+        buildModeStrip(); renderSettings(); show('screenCreate'); inGame(false);
+      });
     }
     if ($('#lobbyChatForm')) {
       $('#lobbyChatForm').addEventListener('submit', function (ev) { ev.preventDefault(); lobbySay(); });
