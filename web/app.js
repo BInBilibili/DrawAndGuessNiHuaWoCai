@@ -1350,7 +1350,12 @@ var TITLES = [];
       hostRestartRoundLocal();
       return;
     }
-    // 机器眼/大逃杀：结构较复杂，尚未支持迁移 → 安全回大厅
+    if (S.mode === 'robot') {
+      netSend({ type: 'hostRestartRound' });
+      hostRestartRoundLocal();
+      return;
+    }
+    // 大逃杀：结构较复杂，尚未支持迁移 → 安全回大厅
     var rs = '房主离开了对局，本局结束，返回房间';
     netSend({ type: 'abortLobby', reason: rs });
     abortGameToLobby(rs);
@@ -1369,6 +1374,10 @@ var TITLES = [];
       S.round = 1;
       resetRoundUi();
       prepareComic();
+    } else if (S.mode === 'robot') {
+      S.mlDrawings = []; S.mlIdx = 0;
+      resetRoundUi();
+      prepareRound();
     }
   }
 
