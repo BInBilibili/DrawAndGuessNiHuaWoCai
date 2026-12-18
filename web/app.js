@@ -1386,12 +1386,56 @@ var TITLES = [];
 
   function handleOfflinePlayers(list) {
     if (!Array.isArray(list)) { return; }
-    var active = {};
-    list.forEach(function (p) { if (!p.offline) { active[p.name] = 1; } });
-    var removed = [];
-    (S.players || []).forEach(function (p) { if (!active[p.name]) { removed.push(p.name); } });
-    removed.forEach(function (n) { handleNetLeft({ name: n }); });
+    var byName = {};
+    list.forEach(function (p) { byName[p.name] = p; });
+    (S.players || []).forEach(function (p) {
+      var np = byName[p.name];
+      var off = np ? !!np.offline : true;
+      if (off && !p.offline) { p.offline = true; log('sys', null, p.name + ' 掉线，等待重连…'); }
+      if (!off && p.offline) { p.offline = false; log('sys', null, p.name + ' 已重新连接'); }
+    });
   }
+  function beginReconnect() {
+    S._rejoinPending = true;
+    netSend({ type: 'needSnapshot', to: (window.DG_Net && DG_Net.state.id) || '' });
+    log('sys', null, '正在从房主恢复对局状态…');
+  }
+  function buildSnapshot() {
+    var snap;
+    try { snap = JSON.parse(JSON.stringify(S)); } catch (e) { snap = null; }
+    if (!snap) { return null; }
+    delete snap.tick; delete snap._rejoinPending;
+    return { snap: snap, board: canvas.toDataURL('image/jpeg', 0.75), left: S.running ? Math.max(0, (S.deadline - performance.now()) / 1000) : 0 };
+  }
+  function applySnapshot(d) {
+    if (!d || !d.snap) { return; }
+    var snap = d.snap;
+    Object.keys(S).forEach(function (k) { if (!(k in snap)) { delete S[k]; } });
+    Object.keys(snap).forEach(function (k) { S[k] = snap[k]; });
+    var me = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.id; })[0] || {}).name || '';
+    var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
+    S.players.forEach(function (p) { p.isSelf = p.name === me; p.isHost = p.name === hn; p.offline = false; });
+    inGame(true);
+    var setupEl = document.getElementById('screenSetup');
+    if (setupEl) { setupEl.hidden = true; }
+    ['screenWordPick', 'screenHandover', 'screenRoundEnd', 'screenFinal'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.hidden = true; } });
+    renderWordCard(); renderHud(); renderPlayerSetup();
+    if (d.board) {
+      var img = new Image();
+      img.onload = function () { ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+      img.src = d.board;
+    }
+    S.tick = null;
+    if (S.running) {
+      var oldLeft = d.left || 0;
+      beginDrawing();
+      S.deadline = performance.now() + oldLeft * 1000;
+      S.total = Math.max(1, oldLeft);
+      paintTimer();
+    } else if (S.phase === 'chain-vote') { renderChainVote(); }
+    log('sys', null, '已恢复对局状态');
+  }
+
 
   function handleNetLeft(d) {
     if (!d) { return; }
@@ -2702,6 +2746,21 @@ var TITLES = [];
         log('sys', null, d.name + (d.ready ? ' 准备结束茶绘' : ' 取消准备结束'));
         loungeCheckReady();
       });
+      DG_Net.on('needSnapshot', function (d) {
+        if (!d || !d.to) { return; }
+        var stn = window.DG_Net && DG_Net.state;
+        if (!stn || !stn.isHost) { return; }
+        var setupEl3 = document.getElementById('screenSetup');
+        if (!setupEl3 || !setupEl3.hidden) { return; }
+        var snap = buildSnapshot();
+        if (snap) { netSend({ type: 'gameSnapshot', to: d.to, snap: snap.snap, board: snap.board, left: snap.left }); }
+      });
+      DG_Net.on('gameSnapshot', function (d) {
+        if (!d || !d.snap) { return; }
+        var stn2 = window.DG_Net && DG_Net.state;
+        if (!stn2 || d.to !== stn2.id) { return; }
+        applySnapshot(d);
+      });
       DG_Net.on('loungeSnapshot', function (d) {
         if (!d || !d.data || S.mode !== 'lounge') { return; }
         drawImageUrl(d.data);
@@ -3189,6 +3248,7 @@ var TITLES = [];
     setLobbyPlayers: setLobbyPlayers,
     broadcastMyAvatar: broadcastMyAvatar,
     handleOfflinePlayers: handleOfflinePlayers,
+    beginReconnect: beginReconnect,
     startNet: function (cfg, players) {
       window.DG_CONFIG = Object.assign({}, window.DG_CONFIG || {}, cfg || {});
       if (players && players.length) {

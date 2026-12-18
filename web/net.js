@@ -21,6 +21,7 @@
   function handle(msg) {
     if (msg.type === 'welcome') {
       self.id = msg.id; self.room = msg.room; self.hostId = msg.hostId;
+      self.inGame = !!msg.inGame;
       self.players = msg.players || []; self.connected = true;
       self.isHost = self.id === self.hostId;
       emit('welcome', self);
