@@ -2275,6 +2275,10 @@ var TITLES = [];
     if (S.mode !== 'chain') {
       S.drawer = nextDrawer();
     }
+    var ngo = window.DG_Net && DG_Net.state;
+    if (ngo && ngo.connected && ngo.isHost && S.mode !== 'chain' && S.mode !== 'comic') {
+      netSend({ type: 'roundGo', round: S.round, drawer: S.drawer });
+    }
     prepareRound();
   }
 
@@ -2760,6 +2764,16 @@ var TITLES = [];
       DG_Net.on('chainVoteNext', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
         S.voteChainIdx = d.ci; if (d.accepted) { log('good', null, '房主宣布投票通过：起始人 +2'); } renderChainVote();
+      });
+      DG_Net.on('roundGo', function (d) {
+        if (!d || !isGuestNet()) { return; }
+        if (S.mode === 'chain' || S.mode === 'comic') { return; }
+        S.round = d.round;
+        S.drawer = d.drawer;
+        stopTimer();
+        $('#screenRoundEnd').hidden = true;
+        resetRoundUi();
+        prepareRound();
       });
       DG_Net.on('chainGo', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
