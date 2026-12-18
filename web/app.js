@@ -1437,6 +1437,13 @@ var TITLES = [];
       } else { try { resetRoundUi(); prepareChain(); window.__rsOk = true; } catch (e) { window.__rsErr = (e && (e.message + ' | ' + e.stack)) || String(e); } }
       return;
     }
+    if (S.mode === 'comic') {
+      var mci = myPlayerIndex(); if (mci < 0) { mci = 0; }
+      S.drawer = mci;
+      var mcn = S.players.length || 1;
+      S.comicMine = ((mci - (S.comicStep || 0)) % mcn + mcn) % mcn;
+      if (S.comics && S.comics[S.comicMine]) { S.word = S.comics[S.comicMine].word || S.word; }
+    }
     if (S.running) {
       var oldLeft = d.left || 0;
       beginDrawing();
