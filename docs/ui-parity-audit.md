@@ -52,3 +52,7 @@ BrushCursor
 - 茶绘 `玩家` 图标（原版 TogglePlayersDialogue）：点击弹窗列出房间玩家（房主/掉线标注），可关闭。
 - 茶绘 `导出` 图标（原版 SmallNavButton-Export）：下载当前画布 PNG。
 - 仍缺：原版导出前的 SaveDrawingDialogue、DragChatIn 可拖聊天层。
+
+## 6. 纠正（第5轮）
+- 上轮把 `Header(Exit/Settings/Friends/Tab)` 当大厅顶栏是错的。读 TMP 文本发现 Tab.Text = **"Gallery"**，Friends 的 NumberText = "9+" → 这是**佳作簿页面**的顶栏，不是房间页。
+- 房间页真正的 Header 仍需按场景对象实际激活状态/父级来定位，后续不再拿错节点做依据。
