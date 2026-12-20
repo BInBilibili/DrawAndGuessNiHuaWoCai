@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>你画我猜 · 网页版</title>
-<link rel="stylesheet" href="style.css?v=20261298">
-<link rel="stylesheet" href="menu.css?v=20261298">
+<link rel="stylesheet" href="style.css?v=20261299">
+<link rel="stylesheet" href="menu.css?v=20261299">
 </head>
 <body>
 
@@ -121,8 +121,8 @@
     <button class="lounge-tab" id="ltRoom" type="button">房间</button>
     <button class="lounge-tab is-on" id="ltLounge" type="button">茶绘</button>
     <div class="lounge-icons">
-      <button class="lounge-ico" type="button" title="玩家"><img src="assets/ui/playercount.png" alt=""></button>
-      <button class="lounge-ico" type="button" title="存档"><img src="assets/icons/words.png" alt=""></button>
+      <button class="lounge-ico" type="button" title="玩家" id="ltPlayers"><img src="assets/ui/playercount.png" alt=""></button>
+      <button class="lounge-ico" type="button" title="导出" id="ltExport"><img src="assets/icons/words.png" alt=""></button>
       <button class="lounge-ico" id="ltLock" type="button" title="上锁"><img src="assets/ui/lock-off.png" alt=""></button>
       <button class="lounge-ico" id="ltLeave" type="button" title="离开"><img src="assets/ui/leave-btn.png" alt=""></button>
       <span class="lb-chip">1 - 16 <img src="assets/ui/playercount.png" alt=""></span>
@@ -133,6 +133,7 @@
     </div>
   </div>
 
+  <div class="lt-dialog" id="ltPlayersDialog" hidden><div class="lt-dialog-box"><h3>房间玩家</h3><div id="ltPlayersList"></div><button class="lt-dialog-close" id="ltPlayersClose" type="button">关闭</button></div></div>
   <div class="lounge-badges">
     <button class="lounge-chatbtn" id="loungeChatBtn" type="button" title="聊天"><img src="assets/ui/message.png" alt=""></button>
     <span class="lounge-readybadge">0/1</span>
@@ -538,21 +539,21 @@
   </div>
 </section>
 
-<script src="sound.js?v=20261298"></script>
-<script src="assets/i18n.js?v=20261298"></script>
-<script src="lang.js?v=20261298"></script>
+<script src="sound.js?v=20261299"></script>
+<script src="assets/i18n.js?v=20261299"></script>
+<script src="lang.js?v=20261299"></script>
 <script src="net.js"></script>
-<script src="assets/words.js?v=20261298"></script>
-<script src="assets/wordlists.js?v=20261298"></script>
-<script src="assets/titles.js?v=20261298"></script>
-<script src="assets/mode-text.js?v=20261298"></script>
-<script src="assets/accolades.js?v=20261298"></script>
-<script src="app.js?v=20261298"></script>
-<script src="menu.js?v=20261298"></script>
-<script src="artbook.js?v=20261298"></script>
-<script src="assets/skins.js?v=20261298"></script>
-<script src="collection.js?v=20261298"></script>
-<script src="gallery.js?v=20261298"></script>
-<script src="pages.js?v=20261298"></script>
+<script src="assets/words.js?v=20261299"></script>
+<script src="assets/wordlists.js?v=20261299"></script>
+<script src="assets/titles.js?v=20261299"></script>
+<script src="assets/mode-text.js?v=20261299"></script>
+<script src="assets/accolades.js?v=20261299"></script>
+<script src="app.js?v=20261299"></script>
+<script src="menu.js?v=20261299"></script>
+<script src="artbook.js?v=20261299"></script>
+<script src="assets/skins.js?v=20261299"></script>
+<script src="collection.js?v=20261299"></script>
+<script src="gallery.js?v=20261299"></script>
+<script src="pages.js?v=20261299"></script>
 </body>
 </html>
