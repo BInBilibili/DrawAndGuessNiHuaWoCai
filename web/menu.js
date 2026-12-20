@@ -18,6 +18,7 @@
       if (el) { el.hidden = s !== id; }
     });
     if (id === 'screenMenu' && window.DG_Sound) { window.DG_Sound.music(); }
+    if (id === 'screenSetup') { var sb = document.getElementById('skipBtn'); if (sb) { sb.style.display = 'none'; } }
   }
 
   function inGame(on) {
@@ -778,6 +779,7 @@
   }
 
   function renderLobby() {
+    if ($('#skipBtn')) { $('#skipBtn').style.display = 'none'; }
     var mode = MODES.filter(function (m) { return m.id === CONFIG.mode; })[0] || MODES[0];
     var modeIcon = $('#lbModeIcon');
     var modeName = $('#lbModeName');
