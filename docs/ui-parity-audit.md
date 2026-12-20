@@ -56,3 +56,8 @@ BrushCursor
 ## 6. 纠正（第5轮）
 - 上轮把 `Header(Exit/Settings/Friends/Tab)` 当大厅顶栏是错的。读 TMP 文本发现 Tab.Text = **"Gallery"**，Friends 的 NumberText = "9+" → 这是**佳作簿页面**的顶栏，不是房间页。
 - 房间页真正的 Header 仍需按场景对象实际激活状态/父级来定位，后续不再拿错节点做依据。
+
+## 7. 20261300 截图验证
+- 截图：docs/screenshots/ui-verify-lobby-ready-host.png、ui-verify-lounge-host.png、ui-verify-lounge-players-dialog.png（+ guest 两张）
+- 截图确认：已准备徽章+绿框生效；开始按钮不再挡聊天；茶绘顶栏无人数/房号；玩家弹层可用。
+- 截图发现：大厅底部露出茶绘「暂停作画」#skipBtn → 已在 show('screenSetup') 隐藏；复测 computed display=none。
