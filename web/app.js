@@ -3616,15 +3616,17 @@ var TITLES = [];
         resetRoundUi();
         prepareChain();
       });
-      DG_Net.on('chat', function (d) {
+      DG_Net.on('chat', function (d, env) {
         if (!d || !d.text) { return; }
-        var sender = S.players.filter(function (p) { return p.name === d.name; })[0];
-        log('chat', sender || { name: d.name || '玩家', avatar: AVATARS[0] }, d.text);
+        var senderName = (env && env.name) || d.name || '玩家';
+        var sender = S.players.filter(function (p) { return p.name === senderName; })[0];
+        log('chat', sender || { name: senderName, avatar: AVATARS[0] }, d.text);
       });
-      DG_Net.on('emote', function (d) {
+      DG_Net.on('emote', function (d, env) {
         if (!d) { return; }
-        var sender = S.players.filter(function (p) { return p.name === d.name; })[0];
-        log('emote', sender || { name: d.name || '玩家', avatar: AVATARS[0] }, d.src);
+        var senderName = (env && env.name) || d.name || '玩家';
+        var sender = S.players.filter(function (p) { return p.name === senderName; })[0];
+        log('emote', sender || { name: senderName, avatar: AVATARS[0] }, d.src);
       });
       DG_Net.on('avatar', function (d) {
         if (!d || !d.name) { return; }

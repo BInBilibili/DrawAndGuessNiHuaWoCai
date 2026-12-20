@@ -872,10 +872,20 @@
     var text = typeof preset === 'string' ? preset : (input.value || '').trim();
     if (!text) { return; }
     input.value = '';
-    var who = '我';
-    if (window.DG_App && window.DG_App.state && window.DG_App.state.players[0]) {
-      who = window.DG_App.state.players[0].name;
+    // 大厅的本地回声必须使用“本机玩家”的昵称。players[0] 永远是房主，
+    // 客机之前把“自己刚发的消息”也显示成了房主；房主端 / 服务器里的原消息其实是对的。
+    var selfName = '';
+    var ns = window.DG_Net && DG_Net.state;
+    if (ns && ns.connected) {
+      var selfP = (ns.players || []).filter(function (p) { return p.id === ns.id; })[0];
+      if (selfP && selfP.name) { selfName = selfP.name; }
     }
+    if (!selfName && window.DG_App && window.DG_App.state) {
+      var appSelf = (window.DG_App.state.players || []).filter(function (p) { return p.isSelf; })[0];
+      if (appSelf && appSelf.name) { selfName = appSelf.name; }
+    }
+    if (!selfName) { selfName = myNickname(); }
+    var who = selfName || '我';
     var log = $('#lobbyLog');
     if (!log) { return; }
     var line = document.createElement('div');
@@ -888,7 +898,6 @@
     log.scrollTop = log.scrollHeight;
     sfx('message', { volume: 0.6 });
     if (window.DG_Net && DG_Net.state.connected) {
-      var selfName = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.id; })[0] || {}).name || who;
       DG_Net.broadcast({ type: 'chat', name: selfName, text: text });
     }
   }
@@ -1793,14 +1802,14 @@
         if ($('#ltLock img')) { $('#ltLock img').src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png'; }
         lobbyLine(CONFIG.locked ? '房主已上锁房间' : '房主已解锁房间');
       });
-      DG_Net.on('chat', function (d) {
+      DG_Net.on('chat', function (d, env) {
         if (!d || !d.text) { return; }
         var lg = document.getElementById('lobbyLog');
         if (!lg) { return; }
         var ln = document.createElement('div');
         ln.className = 'lb-line';
         var bb = document.createElement('b');
-        bb.textContent = (d.name || '玩家') + '：';
+        bb.textContent = ((env && env.name) || d.name || '玩家') + '：';
         ln.appendChild(bb);
         ln.appendChild(document.createTextNode(d.text));
         lg.appendChild(ln);

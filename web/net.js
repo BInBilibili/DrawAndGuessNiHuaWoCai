@@ -1,12 +1,12 @@
-﻿/* 局域网联机客户端：WebSocket 房间 + 房主权威消息总线 */
+/* 局域网联机客户端：WebSocket 房间 + 房主权威消息总线 */
 (function () {
   'use strict';
   var listeners = {};
   var ws = null;
   var self = { id: null, room: null, hostId: null, players: [], isHost: false, connected: false };
 
-  function emit(type, payload) {
-    (listeners[type] || []).forEach(function (fn) { try { fn(payload); } catch (e) {} });
+  function emit(type, payload, extra) {
+    (listeners[type] || []).forEach(function (fn) { try { fn(payload, extra); } catch (e) {} });
   }
 
   function defaultUrl() {
