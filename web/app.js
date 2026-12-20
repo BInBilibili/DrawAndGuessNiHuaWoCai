@@ -1398,6 +1398,17 @@ var TITLES = [];
   }
 
 
+
+  function exportLoungePng() {
+    try {
+      var a = document.createElement('a');
+      a.download = '茶绘_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
+      a.href = canvas.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      log('sys', null, '已导出当前画布 PNG');
+    } catch (e) { try { log('sys', null, '导出失败'); } catch (x) {} }
+  }
+
   function handleOfflinePlayers(list) {
     if (!Array.isArray(list)) { return; }
     var byName = {};
@@ -3283,6 +3294,7 @@ var TITLES = [];
     setLobbyReady: setLobbyReady,
     broadcastMyAvatar: broadcastMyAvatar,
     handleOfflinePlayers: handleOfflinePlayers,
+    exportLoungePng: exportLoungePng,
     beginReconnect: beginReconnect,
     startNet: function (cfg, players) {
       window.DG_CONFIG = Object.assign({}, window.DG_CONFIG || {}, cfg || {});

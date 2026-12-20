@@ -1447,6 +1447,25 @@
     if ($('#ltLounge')) {
       $('#ltLounge').addEventListener('click', function () { sfx('tab'); requestEnterLounge(); });
     }
+    if ($('#ltPlayers')) {
+      $('#ltPlayers').addEventListener('click', function () {
+        var box = $('#ltPlayersList'); if (!box) { return; }
+        box.textContent = '';
+        (DG_Net.state.players || []).forEach(function (p) {
+          var row = document.createElement('div'); row.className = 'lt-player-row';
+          row.textContent = p.name + (p.host ? ' （房主）' : '') + (p.offline ? ' （掉线）' : '');
+          box.appendChild(row);
+        });
+        var dlg = $('#ltPlayersDialog'); if (dlg) { dlg.hidden = false; }
+      });
+    }
+    if ($('#ltPlayersClose')) { $('#ltPlayersClose').addEventListener('click', function () { var d = $('#ltPlayersDialog'); if (d) { d.hidden = true; } }); }
+    if ($('#ltExport')) {
+      $('#ltExport').addEventListener('click', function () {
+        if (window.DG_App && DG_App.exportLoungePng) { DG_App.exportLoungePng(); }
+        else { toast('导出失败'); }
+      });
+    }
     if ($('#ltRoom')) {
       $('#ltRoom').addEventListener('click', function () {
         sfx('click');

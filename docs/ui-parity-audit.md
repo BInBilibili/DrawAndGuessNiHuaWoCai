@@ -47,3 +47,8 @@ BrushCursor
 - 20261295：玩家卡「已准备」徽章 + 绿框；房主开始按钮上移不再盖住聊天发送。
 - 20261296：茶绘顶栏人数标签静态文本 4-16 → 1-16（随后 20261298 隐藏整个信息 chip）。
 - 20261298：依据 LobbyDrawingUI 层级，茶绘页隐藏房间信息 chip。
+
+## 5. 20261299 更新
+- 茶绘 `玩家` 图标（原版 TogglePlayersDialogue）：点击弹窗列出房间玩家（房主/掉线标注），可关闭。
+- 茶绘 `导出` 图标（原版 SmallNavButton-Export）：下载当前画布 PNG。
+- 仍缺：原版导出前的 SaveDrawingDialogue、DragChatIn 可拖聊天层。
