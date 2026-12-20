@@ -1,0 +1,1875 @@
+{
+ "source": "原版 Draw & Guess beta AudioClip (267 clips)",
+ "format": "Ogg Vorbis q4",
+ "entries": [
+  {
+   "name": "AppAppear",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/AppAppear__2381.wav",
+   "file": "AppAppear.ogg",
+   "srcBytes": 32880,
+   "bytes": 8607
+  },
+  {
+   "name": "AppDisappear",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/AppDisappear__2378.wav",
+   "file": "AppDisappear.ogg",
+   "srcBytes": 90340,
+   "bytes": 12290
+  },
+  {
+   "name": "BRML_Finale_Init",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/BRML_Finale_Init__10014.wav",
+   "file": "BRML_Finale_Init.ogg",
+   "srcBytes": 23206444,
+   "bytes": 1923504
+  },
+  {
+   "name": "BRML_Finale_Loop",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/BRML_Finale_Loop__10005.wav",
+   "file": "BRML_Finale_Loop.ogg",
+   "srcBytes": 22892844,
+   "bytes": 1896081
+  },
+  {
+   "name": "BRML_Lobby_Init",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/BRML_Lobby_Init__10059.wav",
+   "file": "BRML_Lobby_Init.ogg",
+   "srcBytes": 33132564,
+   "bytes": 2688242
+  },
+  {
+   "name": "BRML_Lobby_Loop",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/BRML_Lobby_Loop__9974.wav",
+   "file": "BRML_Lobby_Loop.ogg",
+   "srcBytes": 29451176,
+   "bytes": 2464499
+  },
+  {
+   "name": "Beep-Accept",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Beep-Accept__44.wav",
+   "file": "Beep-Accept.ogg",
+   "srcBytes": 82680,
+   "bytes": 10358
+  },
+  {
+   "name": "Beep-Fail",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Beep-Fail__28.wav",
+   "file": "Beep-Fail.ogg",
+   "srcBytes": 62652,
+   "bytes": 10449
+  },
+  {
+   "name": "Beep-FinalLoss",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Beep-FinalLoss__43.wav",
+   "file": "Beep-FinalLoss.ogg",
+   "srcBytes": 155872,
+   "bytes": 17222
+  },
+  {
+   "name": "Beep-Victory",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Beep-Victory__45.wav",
+   "file": "Beep-Victory.ogg",
+   "srcBytes": 103472,
+   "bytes": 11784
+  },
+  {
+   "name": "CafeDoorBell",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/CafeDoorBell__4308.wav",
+   "file": "CafeDoorBell.ogg",
+   "srcBytes": 222580,
+   "bytes": 21968
+  },
+  {
+   "name": "CashRegister",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/CashRegister__10098.wav",
+   "file": "CashRegister.ogg",
+   "srcBytes": 222296,
+   "bytes": 17122
+  },
+  {
+   "name": "ChatBack",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ChatBack__2455.wav",
+   "file": "ChatBack.ogg",
+   "srcBytes": 48116,
+   "bytes": 9323
+  },
+  {
+   "name": "ChatIn",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ChatIn__2453.wav",
+   "file": "ChatIn.ogg",
+   "srcBytes": 67636,
+   "bytes": 10720
+  },
+  {
+   "name": "ClickClack",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ClickClack__10077.wav",
+   "file": "ClickClack.ogg",
+   "srcBytes": 43884,
+   "bytes": 7833
+  },
+  {
+   "name": "Coin-01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-01__4330.wav",
+   "file": "Coin-01.ogg",
+   "srcBytes": 71328,
+   "bytes": 9306
+  },
+  {
+   "name": "Coin-02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-02__4337.wav",
+   "file": "Coin-02.ogg",
+   "srcBytes": 296480,
+   "bytes": 24069
+  },
+  {
+   "name": "Coin-03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-03__4348.wav",
+   "file": "Coin-03.ogg",
+   "srcBytes": 372664,
+   "bytes": 28496
+  },
+  {
+   "name": "Coin-04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-04__4347.wav",
+   "file": "Coin-04.ogg",
+   "srcBytes": 120740,
+   "bytes": 12823
+  },
+  {
+   "name": "Coin-05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-05__4354.wav",
+   "file": "Coin-05.ogg",
+   "srcBytes": 158408,
+   "bytes": 15066
+  },
+  {
+   "name": "Coin-06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-06__4328.wav",
+   "file": "Coin-06.ogg",
+   "srcBytes": 236504,
+   "bytes": 21262
+  },
+  {
+   "name": "Coin-07",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-07__4335.wav",
+   "file": "Coin-07.ogg",
+   "srcBytes": 247916,
+   "bytes": 22879
+  },
+  {
+   "name": "Coin-08",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-08__4333.wav",
+   "file": "Coin-08.ogg",
+   "srcBytes": 231716,
+   "bytes": 21148
+  },
+  {
+   "name": "Coin-09",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-09__4331.wav",
+   "file": "Coin-09.ogg",
+   "srcBytes": 261280,
+   "bytes": 23079
+  },
+  {
+   "name": "Coin-10",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-10__4346.wav",
+   "file": "Coin-10.ogg",
+   "srcBytes": 324464,
+   "bytes": 27252
+  },
+  {
+   "name": "Coin-11",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-11__4345.wav",
+   "file": "Coin-11.ogg",
+   "srcBytes": 202956,
+   "bytes": 19868
+  },
+  {
+   "name": "Coin-12",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-12__4344.wav",
+   "file": "Coin-12.ogg",
+   "srcBytes": 62416,
+   "bytes": 8560
+  },
+  {
+   "name": "Coin-13",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-13__4343.wav",
+   "file": "Coin-13.ogg",
+   "srcBytes": 207020,
+   "bytes": 25005
+  },
+  {
+   "name": "Coin-14",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-14__4332.wav",
+   "file": "Coin-14.ogg",
+   "srcBytes": 520900,
+   "bytes": 31930
+  },
+  {
+   "name": "Coin-15",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-15__4349.wav",
+   "file": "Coin-15.ogg",
+   "srcBytes": 543180,
+   "bytes": 33876
+  },
+  {
+   "name": "Coin-16",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-16__4342.wav",
+   "file": "Coin-16.ogg",
+   "srcBytes": 270596,
+   "bytes": 19956
+  },
+  {
+   "name": "Coin-17",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-17__4339.wav",
+   "file": "Coin-17.ogg",
+   "srcBytes": 350384,
+   "bytes": 24914
+  },
+  {
+   "name": "Coin-18",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-18__4353.wav",
+   "file": "Coin-18.ogg",
+   "srcBytes": 488496,
+   "bytes": 30251
+  },
+  {
+   "name": "Coin-19",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-19__4350.wav",
+   "file": "Coin-19.ogg",
+   "srcBytes": 325680,
+   "bytes": 23814
+  },
+  {
+   "name": "Coin-20",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-20__4341.wav",
+   "file": "Coin-20.ogg",
+   "srcBytes": 130908,
+   "bytes": 20089
+  },
+  {
+   "name": "Coin-21",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-21__4355.wav",
+   "file": "Coin-21.ogg",
+   "srcBytes": 109804,
+   "bytes": 12646
+  },
+  {
+   "name": "Coin-22",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-22__4340.wav",
+   "file": "Coin-22.ogg",
+   "srcBytes": 87124,
+   "bytes": 10458
+  },
+  {
+   "name": "Coin-23",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-23__4334.wav",
+   "file": "Coin-23.ogg",
+   "srcBytes": 55532,
+   "bytes": 8253
+  },
+  {
+   "name": "Coin-24",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-24__4352.wav",
+   "file": "Coin-24.ogg",
+   "srcBytes": 71328,
+   "bytes": 9576
+  },
+  {
+   "name": "Coin-25",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-25__4329.wav",
+   "file": "Coin-25.ogg",
+   "srcBytes": 236504,
+   "bytes": 20063
+  },
+  {
+   "name": "Coin-26",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-26__4336.wav",
+   "file": "Coin-26.ogg",
+   "srcBytes": 174204,
+   "bytes": 16443
+  },
+  {
+   "name": "Coin-27",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-27__4351.wav",
+   "file": "Coin-27.ogg",
+   "srcBytes": 220780,
+   "bytes": 18780
+  },
+  {
+   "name": "Coin-28",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Coin-28__4338.wav",
+   "file": "Coin-28.ogg",
+   "srcBytes": 318404,
+   "bytes": 25772
+  },
+  {
+   "name": "Comic-Mode-Intro-Inside",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Comic-Mode-Intro-Inside__4309.wav",
+   "file": "Comic-Mode-Intro-Inside.ogg",
+   "srcBytes": 8165572,
+   "bytes": 656976
+  },
+  {
+   "name": "Comic-Mode-Intro-Outside",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Comic-Mode-Intro-Outside__4296.wav",
+   "file": "Comic-Mode-Intro-Outside.ogg",
+   "srcBytes": 8165572,
+   "bytes": 681954
+  },
+  {
+   "name": "ComicBGM",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicBGM__10067.wav",
+   "file": "ComicBGM.ogg",
+   "srcBytes": 26187260,
+   "bytes": 2128913
+  },
+  {
+   "name": "ComicBookSalePop1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicBookSalePop1__4325.wav",
+   "file": "ComicBookSalePop1.ogg",
+   "srcBytes": 360716,
+   "bytes": 33553
+  },
+  {
+   "name": "ComicBookSalePop2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicBookSalePop2__4327.wav",
+   "file": "ComicBookSalePop2.ogg",
+   "srcBytes": 362924,
+   "bytes": 32822
+  },
+  {
+   "name": "ComicBookSalePop3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicBookSalePop3__4323.wav",
+   "file": "ComicBookSalePop3.ogg",
+   "srcBytes": 324436,
+   "bytes": 28143
+  },
+  {
+   "name": "ComicBookSalePop4",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicBookSalePop4__4326.wav",
+   "file": "ComicBookSalePop4.ogg",
+   "srcBytes": 357744,
+   "bytes": 31455
+  },
+  {
+   "name": "ComicBookSalePop5",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicBookSalePop5__4324.wav",
+   "file": "ComicBookSalePop5.ogg",
+   "srcBytes": 356972,
+   "bytes": 32212
+  },
+  {
+   "name": "ComicCharAppear",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicCharAppear__4319.wav",
+   "file": "ComicCharAppear.ogg",
+   "srcBytes": 125280,
+   "bytes": 11680
+  },
+  {
+   "name": "ComicCharDisappear",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicCharDisappear__4318.wav",
+   "file": "ComicCharDisappear.ogg",
+   "srcBytes": 144340,
+   "bytes": 13697
+  },
+  {
+   "name": "ComicChargeHypeComplete",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicChargeHypeComplete__4297.wav",
+   "file": "ComicChargeHypeComplete.ogg",
+   "srcBytes": 341496,
+   "bytes": 30209
+  },
+  {
+   "name": "ComicCrow1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicCrow1__4305.wav",
+   "file": "ComicCrow1.ogg",
+   "srcBytes": 399412,
+   "bytes": 25854
+  },
+  {
+   "name": "ComicCrow2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicCrow2__4303.wav",
+   "file": "ComicCrow2.ogg",
+   "srcBytes": 399412,
+   "bytes": 28164
+  },
+  {
+   "name": "ComicHypeCharge",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicHypeCharge__4306.wav",
+   "file": "ComicHypeCharge.ogg",
+   "srcBytes": 194000,
+   "bytes": 19800
+  },
+  {
+   "name": "ComicMarimbaWakeUp",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicMarimbaWakeUp__4304.wav",
+   "file": "ComicMarimbaWakeUp.ogg",
+   "srcBytes": 478088,
+   "bytes": 38880
+  },
+  {
+   "name": "ComicNoteSparkle",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicNoteSparkle__4298.wav",
+   "file": "ComicNoteSparkle.ogg",
+   "srcBytes": 147620,
+   "bytes": 21909
+  },
+  {
+   "name": "ComicPaperSlideIn",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPaperSlideIn__10090.wav",
+   "file": "ComicPaperSlideIn.ogg",
+   "srcBytes": 176444,
+   "bytes": 16222
+  },
+  {
+   "name": "ComicPencilStroke-01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-01__4317.wav",
+   "file": "ComicPencilStroke-01.ogg",
+   "srcBytes": 176684,
+   "bytes": 16077
+  },
+  {
+   "name": "ComicPencilStroke-02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-02__4322.wav",
+   "file": "ComicPencilStroke-02.ogg",
+   "srcBytes": 111104,
+   "bytes": 11747
+  },
+  {
+   "name": "ComicPencilStroke-03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-03__4321.wav",
+   "file": "ComicPencilStroke-03.ogg",
+   "srcBytes": 129084,
+   "bytes": 12897
+  },
+  {
+   "name": "ComicPencilStroke-04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-04__4315.wav",
+   "file": "ComicPencilStroke-04.ogg",
+   "srcBytes": 111104,
+   "bytes": 11796
+  },
+  {
+   "name": "ComicPencilStroke-05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-05__4314.wav",
+   "file": "ComicPencilStroke-05.ogg",
+   "srcBytes": 149184,
+   "bytes": 14412
+  },
+  {
+   "name": "ComicPencilStroke-06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-06__4320.wav",
+   "file": "ComicPencilStroke-06.ogg",
+   "srcBytes": 74084,
+   "bytes": 9449
+  },
+  {
+   "name": "ComicPencilStroke-07",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-07__4316.wav",
+   "file": "ComicPencilStroke-07.ogg",
+   "srcBytes": 106872,
+   "bytes": 11321
+  },
+  {
+   "name": "ComicPencilStroke-08",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicPencilStroke-08__4313.wav",
+   "file": "ComicPencilStroke-08.ogg",
+   "srcBytes": 149184,
+   "bytes": 14421
+  },
+  {
+   "name": "ComicTada",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicTada__4311.wav",
+   "file": "ComicTada.ogg",
+   "srcBytes": 528608,
+   "bytes": 44250
+  },
+  {
+   "name": "ComicTypeWriter1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicTypeWriter1__130.wav",
+   "file": "ComicTypeWriter1.ogg",
+   "srcBytes": 33028,
+   "bytes": 7806
+  },
+  {
+   "name": "ComicTypeWriter2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicTypeWriter2__131.wav",
+   "file": "ComicTypeWriter2.ogg",
+   "srcBytes": 22460,
+   "bytes": 7156
+  },
+  {
+   "name": "ComicTypeWriter3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ComicTypeWriter3__129.wav",
+   "file": "ComicTypeWriter3.ogg",
+   "srcBytes": 26480,
+   "bytes": 7510
+  },
+  {
+   "name": "ConventionHallKickOff",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ConventionHallKickOff__4310.wav",
+   "file": "ConventionHallKickOff.ogg",
+   "srcBytes": 1592928,
+   "bytes": 134989
+  },
+  {
+   "name": "ConventionHall",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ConventionHall__4300.wav",
+   "file": "ConventionHall.ogg",
+   "srcBytes": 12303828,
+   "bytes": 963606
+  },
+  {
+   "name": "CountDownBeep",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/CountDownBeep__33.wav",
+   "file": "CountDownBeep.ogg",
+   "srcBytes": 176384,
+   "bytes": 17124
+  },
+  {
+   "name": "CurtainClose",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/CurtainClose__1366.wav",
+   "file": "CurtainClose.ogg",
+   "srcBytes": 124324,
+   "bytes": 12344
+  },
+  {
+   "name": "CurtainOpen",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/CurtainOpen__1364.wav",
+   "file": "CurtainOpen.ogg",
+   "srcBytes": 220816,
+   "bytes": 18378
+  },
+  {
+   "name": "DataTransfer",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/DataTransfer__37.wav",
+   "file": "DataTransfer.ogg",
+   "srcBytes": 442116,
+   "bytes": 45420
+  },
+  {
+   "name": "DrumRoll700ms",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/DrumRoll700ms__2616.wav",
+   "file": "DrumRoll700ms.ogg",
+   "srcBytes": 441724,
+   "bytes": 39401
+  },
+  {
+   "name": "Drumroll1200ms",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Drumroll1200ms__2621.wav",
+   "file": "Drumroll1200ms.ogg",
+   "srcBytes": 532776,
+   "bytes": 45343
+  },
+  {
+   "name": "EcstaticClap",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/EcstaticClap__2375.wav",
+   "file": "EcstaticClap.ogg",
+   "srcBytes": 1656876,
+   "bytes": 146543
+  },
+  {
+   "name": "FavouriteDrawingReward",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/FavouriteDrawingReward__132.wav",
+   "file": "FavouriteDrawingReward.ogg",
+   "srcBytes": 459288,
+   "bytes": 35433
+  },
+  {
+   "name": "FireplaceAmbience",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/FireplaceAmbience__4302.wav",
+   "file": "FireplaceAmbience.ogg",
+   "srcBytes": 5902632,
+   "bytes": 573490
+  },
+  {
+   "name": "Flicker1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Flicker1__41.wav",
+   "file": "Flicker1.ogg",
+   "srcBytes": 211048,
+   "bytes": 33708
+  },
+  {
+   "name": "Flicker2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Flicker2__34.wav",
+   "file": "Flicker2.ogg",
+   "srcBytes": 180820,
+   "bytes": 30484
+  },
+  {
+   "name": "Flicker3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Flicker3__47.wav",
+   "file": "Flicker3.ogg",
+   "srcBytes": 177400,
+   "bytes": 29859
+  },
+  {
+   "name": "Flicker4",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Flicker4__32.wav",
+   "file": "Flicker4.ogg",
+   "srcBytes": 180820,
+   "bytes": 30370
+  },
+  {
+   "name": "Flicker5",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Flicker5__29.wav",
+   "file": "Flicker5.ogg",
+   "srcBytes": 177972,
+   "bytes": 30216
+  },
+  {
+   "name": "ForceUnreadyAll",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ForceUnreadyAll__2454.wav",
+   "file": "ForceUnreadyAll.ogg",
+   "srcBytes": 76404,
+   "bytes": 10176
+  },
+  {
+   "name": "Gift",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Gift__10096.wav",
+   "file": "Gift.ogg",
+   "srcBytes": 418028,
+   "bytes": 40940
+  },
+  {
+   "name": "GigaTransformSequence",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GigaTransformSequence__31.wav",
+   "file": "GigaTransformSequence.ogg",
+   "srcBytes": 1718828,
+   "bytes": 126680
+  },
+  {
+   "name": "GuCall",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuCall__40.wav",
+   "file": "GuCall.ogg",
+   "srcBytes": 314840,
+   "bytes": 22009
+  },
+  {
+   "name": "GuCorrect",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuCorrect__2387.wav",
+   "file": "GuCorrect.ogg",
+   "srcBytes": 125888,
+   "bytes": 10608
+  },
+  {
+   "name": "GuFailDataTransfer",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuFailDataTransfer__30.wav",
+   "file": "GuFailDataTransfer.ogg",
+   "srcBytes": 676436,
+   "bytes": 67626
+  },
+  {
+   "name": "GuFail",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuFail__2386.wav",
+   "file": "GuFail.ogg",
+   "srcBytes": 248108,
+   "bytes": 9215
+  },
+  {
+   "name": "GuPresentationEnd",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuPresentationEnd__2382.wav",
+   "file": "GuPresentationEnd.ogg",
+   "srcBytes": 248108,
+   "bytes": 9110
+  },
+  {
+   "name": "GuProcessing",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuProcessing__2379.wav",
+   "file": "GuProcessing.ogg",
+   "srcBytes": 164344,
+   "bytes": 11644
+  },
+  {
+   "name": "GuReceiving",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuReceiving__2377.wav",
+   "file": "GuReceiving.ogg",
+   "srcBytes": 248108,
+   "bytes": 6420
+  },
+  {
+   "name": "GuStart",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/GuStart__38.wav",
+   "file": "GuStart.ogg",
+   "srcBytes": 797228,
+   "bytes": 60775
+  },
+  {
+   "name": "InfectionWarning",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/InfectionWarning__27.wav",
+   "file": "InfectionWarning.ogg",
+   "srcBytes": 191424,
+   "bytes": 11180
+  },
+  {
+   "name": "Kids Zoo Party END",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Kids Zoo Party END__9981.wav",
+   "file": "Kids Zoo Party END.ogg",
+   "srcBytes": 3123192,
+   "bytes": 311996
+  },
+  {
+   "name": "Kids Zoo Party Loop 1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Kids Zoo Party Loop 1__10095.wav",
+   "file": "Kids Zoo Party Loop 1.ogg",
+   "srcBytes": 2776176,
+   "bytes": 265973
+  },
+  {
+   "name": "Kids Zoo Party Loop 2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Kids Zoo Party Loop 2__10030.wav",
+   "file": "Kids Zoo Party Loop 2.ogg",
+   "srcBytes": 2758676,
+   "bytes": 232747
+  },
+  {
+   "name": "Kids Zoo Party Loop 3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Kids Zoo Party Loop 3__10009.wav",
+   "file": "Kids Zoo Party Loop 3.ogg",
+   "srcBytes": 1374476,
+   "bytes": 133548
+  },
+  {
+   "name": "LaserShoot",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/LaserShoot__35.wav",
+   "file": "LaserShoot.ogg",
+   "srcBytes": 529964,
+   "bytes": 33813
+  },
+  {
+   "name": "Left",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Left__10001.wav",
+   "file": "Left.ogg",
+   "srcBytes": 2088,
+   "bytes": 4831
+  },
+  {
+   "name": "Legacy-Menu-NoTimeForNaps",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Legacy-Menu-NoTimeForNaps__10047.wav",
+   "file": "Legacy-Menu-NoTimeForNaps.ogg",
+   "srcBytes": 14351228,
+   "bytes": 1182652
+  },
+  {
+   "name": "LevelUp",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/LevelUp__10103.wav",
+   "file": "LevelUp.ogg",
+   "srcBytes": 688044,
+   "bytes": 54331
+  },
+  {
+   "name": "LossFanfare",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/LossFanfare__2619.wav",
+   "file": "LossFanfare.ogg",
+   "srcBytes": 111004,
+   "bytes": 13472
+  },
+  {
+   "name": "MediumClap",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/MediumClap__2374.wav",
+   "file": "MediumClap.ogg",
+   "srcBytes": 1509420,
+   "bytes": 181889
+  },
+  {
+   "name": "Menu-First",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Menu-First__10069.wav",
+   "file": "Menu-First.ogg",
+   "srcBytes": 23122012,
+   "bytes": 1970162
+  },
+  {
+   "name": "Menu-Loop",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Menu-Loop__10081.wav",
+   "file": "Menu-Loop.ogg",
+   "srcBytes": 20842384,
+   "bytes": 1786904
+  },
+  {
+   "name": "Mouseover-general",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Mouseover-general__10020.wav",
+   "file": "Mouseover-general.ogg",
+   "srcBytes": 27692,
+   "bytes": 6463
+  },
+  {
+   "name": "MoveMug",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/MoveMug__4312.wav",
+   "file": "MoveMug.ogg",
+   "srcBytes": 85520,
+   "bytes": 11140
+  },
+  {
+   "name": "NegativeAppear",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/NegativeAppear__2615.wav",
+   "file": "NegativeAppear.ogg",
+   "srcBytes": 483972,
+   "bytes": 44391
+  },
+  {
+   "name": "NightCicadaAmbience",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/NightCicadaAmbience__4299.wav",
+   "file": "NightCicadaAmbience.ogg",
+   "srcBytes": 3018132,
+   "bytes": 284832
+  },
+  {
+   "name": "PaperAway1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PaperAway1__2614.wav",
+   "file": "PaperAway1.ogg",
+   "srcBytes": 69940,
+   "bytes": 11036
+  },
+  {
+   "name": "PaperAway2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PaperAway2__2611.wav",
+   "file": "PaperAway2.ogg",
+   "srcBytes": 69940,
+   "bytes": 10882
+  },
+  {
+   "name": "PaperAway3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PaperAway3__2612.wav",
+   "file": "PaperAway3.ogg",
+   "srcBytes": 69940,
+   "bytes": 10530
+  },
+  {
+   "name": "PaperSlap",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PaperSlap__2622.wav",
+   "file": "PaperSlap.ogg",
+   "srcBytes": 59532,
+   "bytes": 8830
+  },
+  {
+   "name": "PaperWooshTakeaway",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PaperWooshTakeaway__2613.wav",
+   "file": "PaperWooshTakeaway.ogg",
+   "srcBytes": 187956,
+   "bytes": 19595
+  },
+  {
+   "name": "PaperWoosh",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PaperWoosh__1368.wav",
+   "file": "PaperWoosh.ogg",
+   "srcBytes": 176444,
+   "bytes": 17320
+  },
+  {
+   "name": "Pen1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen1__10063.wav",
+   "file": "Pen1.ogg",
+   "srcBytes": 52128,
+   "bytes": 8674
+  },
+  {
+   "name": "Pen2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen2__10023.wav",
+   "file": "Pen2.ogg",
+   "srcBytes": 47044,
+   "bytes": 8410
+  },
+  {
+   "name": "Pen3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen3__10006.wav",
+   "file": "Pen3.ogg",
+   "srcBytes": 61876,
+   "bytes": 9486
+  },
+  {
+   "name": "Pen4",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen4__10044.wav",
+   "file": "Pen4.ogg",
+   "srcBytes": 78212,
+   "bytes": 10585
+  },
+  {
+   "name": "Pen5",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen5__10082.wav",
+   "file": "Pen5.ogg",
+   "srcBytes": 32408,
+   "bytes": 7464
+  },
+  {
+   "name": "Pen6",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen6__10025.wav",
+   "file": "Pen6.ogg",
+   "srcBytes": 43328,
+   "bytes": 7930
+  },
+  {
+   "name": "Pen",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Pen__2617.wav",
+   "file": "Pen.ogg",
+   "srcBytes": 86524,
+   "bytes": 10933
+  },
+  {
+   "name": "PodFall",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PodFall__39.wav",
+   "file": "PodFall.ogg",
+   "srcBytes": 502316,
+   "bytes": 31347
+  },
+  {
+   "name": "PodRise",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PodRise__42.wav",
+   "file": "PodRise.ogg",
+   "srcBytes": 1528680,
+   "bytes": 80176
+  },
+  {
+   "name": "PoliteClap",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PoliteClap__2376.wav",
+   "file": "PoliteClap.ogg",
+   "srcBytes": 815148,
+   "bytes": 92979
+  },
+  {
+   "name": "PositiveAppear",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PositiveAppear__2618.wav",
+   "file": "PositiveAppear.ogg",
+   "srcBytes": 483972,
+   "bytes": 43551
+  },
+  {
+   "name": "ProgressBarBing",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ProgressBarBing__2623.wav",
+   "file": "ProgressBarBing.ogg",
+   "srcBytes": 85476,
+   "bytes": 10921
+  },
+  {
+   "name": "ProgressbarUpdateClick",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ProgressbarUpdateClick__1369.wav",
+   "file": "ProgressbarUpdateClick.ogg",
+   "srcBytes": 7600,
+   "bytes": 5248
+  },
+  {
+   "name": "PurificationSequence",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/PurificationSequence__46.wav",
+   "file": "PurificationSequence.ogg",
+   "srcBytes": 3833900,
+   "bytes": 290962
+  },
+  {
+   "name": "QuestUnlock",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/QuestUnlock__10100.wav",
+   "file": "QuestUnlock.ogg",
+   "srcBytes": 569952,
+   "bytes": 47437
+  },
+  {
+   "name": "RandomRoll",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/RandomRoll__10012.wav",
+   "file": "RandomRoll.ogg",
+   "srcBytes": 74092,
+   "bytes": 11658
+  },
+  {
+   "name": "ReceiveWord",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ReceiveWord__10102.wav",
+   "file": "ReceiveWord.ogg",
+   "srcBytes": 38576,
+   "bytes": 8404
+  },
+  {
+   "name": "Right",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Right__10066.wav",
+   "file": "Right.ogg",
+   "srcBytes": 2088,
+   "bytes": 4803
+  },
+  {
+   "name": "RoboAssembly",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/RoboAssembly__2380.wav",
+   "file": "RoboAssembly.ogg",
+   "srcBytes": 1521512,
+   "bytes": 127300
+  },
+  {
+   "name": "SlideClose",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SlideClose__10062.wav",
+   "file": "SlideClose.ogg",
+   "srcBytes": 42848,
+   "bytes": 8651
+  },
+  {
+   "name": "SlideOpen",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SlideOpen__10010.wav",
+   "file": "SlideOpen.ogg",
+   "srcBytes": 40480,
+   "bytes": 8030
+  },
+  {
+   "name": "SpeechBubb_01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SpeechBubb_01__10018.wav",
+   "file": "SpeechBubb_01.ogg",
+   "srcBytes": 34520,
+   "bytes": 6182
+  },
+  {
+   "name": "SpeechBubb_02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SpeechBubb_02__10050.wav",
+   "file": "SpeechBubb_02.ogg",
+   "srcBytes": 34864,
+   "bytes": 6873
+  },
+  {
+   "name": "SpeechBubb_03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SpeechBubb_03__10042.wav",
+   "file": "SpeechBubb_03.ogg",
+   "srcBytes": 75348,
+   "bytes": 9883
+  },
+  {
+   "name": "Steam",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Steam__36.wav",
+   "file": "Steam.ogg",
+   "srcBytes": 340724,
+   "bytes": 33442
+  },
+  {
+   "name": "StickyNoteUp",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/StickyNoteUp__38.wav",
+   "file": "StickyNoteUp.ogg",
+   "srcBytes": 97988,
+   "bytes": 13718
+  },
+  {
+   "name": "SweepPanel1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SweepPanel1__4307.wav",
+   "file": "SweepPanel1.ogg",
+   "srcBytes": 66336,
+   "bytes": 10078
+  },
+  {
+   "name": "SweepPanel2",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SweepPanel2__4295.wav",
+   "file": "SweepPanel2.ogg",
+   "srcBytes": 66336,
+   "bytes": 9754
+  },
+  {
+   "name": "SweepPanel3",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SweepPanel3__4301.wav",
+   "file": "SweepPanel3.ogg",
+   "srcBytes": 198576,
+   "bytes": 21142
+  },
+  {
+   "name": "SyncCorrect",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SyncCorrect__1365.wav",
+   "file": "SyncCorrect.ogg",
+   "srcBytes": 661544,
+   "bytes": 47068
+  },
+  {
+   "name": "SyncIncorrect",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SyncIncorrect__1363.wav",
+   "file": "SyncIncorrect.ogg",
+   "srcBytes": 529244,
+   "bytes": 38270
+  },
+  {
+   "name": "SyncPartialCorrect",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/SyncPartialCorrect__10101.wav",
+   "file": "SyncPartialCorrect.ogg",
+   "srcBytes": 661544,
+   "bytes": 43759
+  },
+  {
+   "name": "TickHigh",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/TickHigh__2384.wav",
+   "file": "TickHigh.ogg",
+   "srcBytes": 141944,
+   "bytes": 8555
+  },
+  {
+   "name": "TickLow",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/TickLow__2385.wav",
+   "file": "TickLow.ogg",
+   "srcBytes": 146988,
+   "bytes": 8565
+  },
+  {
+   "name": "TripleKnock",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/TripleKnock__10099.wav",
+   "file": "TripleKnock.ogg",
+   "srcBytes": 98372,
+   "bytes": 14095
+  },
+  {
+   "name": "Victory",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Victory__2620.wav",
+   "file": "Victory.ogg",
+   "srcBytes": 317772,
+   "bytes": 29254
+  },
+  {
+   "name": "Woosh",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/Woosh__16.wav",
+   "file": "Woosh.ogg",
+   "srcBytes": 56204,
+   "bytes": 8816
+  },
+  {
+   "name": "WordEditorBGM",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/WordEditorBGM__17.wav",
+   "file": "WordEditorBGM.ogg",
+   "srcBytes": 23447676,
+   "bytes": 1891487
+  },
+  {
+   "name": "ZoomIn",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ZoomIn__10045.wav",
+   "file": "ZoomIn.ogg",
+   "srcBytes": 148220,
+   "bytes": 14630
+  },
+  {
+   "name": "ZoomOut",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/ZoomOut__9972.wav",
+   "file": "ZoomOut.ogg",
+   "srcBytes": 148220,
+   "bytes": 15928
+  },
+  {
+   "name": "blip",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/blip__10097.wav",
+   "file": "blip.ogg",
+   "srcBytes": 13868,
+   "bytes": 5551
+  },
+  {
+   "name": "btn hide 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn hide 01__9969.wav",
+   "file": "btn hide 01.ogg",
+   "srcBytes": 43456,
+   "bytes": 6858
+  },
+  {
+   "name": "btn hide 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn hide 02__9996.wav",
+   "file": "btn hide 02.ogg",
+   "srcBytes": 43456,
+   "bytes": 6871
+  },
+  {
+   "name": "btn hide 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn hide 03__10087.wav",
+   "file": "btn hide 03.ogg",
+   "srcBytes": 43456,
+   "bytes": 6891
+  },
+  {
+   "name": "btn hide 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn hide 04__10071.wav",
+   "file": "btn hide 04.ogg",
+   "srcBytes": 43456,
+   "bytes": 6840
+  },
+  {
+   "name": "btn hide 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn hide 05__9979.wav",
+   "file": "btn hide 05.ogg",
+   "srcBytes": 43456,
+   "bytes": 6883
+  },
+  {
+   "name": "btn hide 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn hide 06__10056.wav",
+   "file": "btn hide 06.ogg",
+   "srcBytes": 43456,
+   "bytes": 6750
+  },
+  {
+   "name": "btn press 02 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn press 02 01__9973.wav",
+   "file": "btn press 02 01.ogg",
+   "srcBytes": 40832,
+   "bytes": 6882
+  },
+  {
+   "name": "btn press 02 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn press 02 02__10078.wav",
+   "file": "btn press 02 02.ogg",
+   "srcBytes": 40832,
+   "bytes": 7427
+  },
+  {
+   "name": "btn press 02 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn press 02 03__9998.wav",
+   "file": "btn press 02 03.ogg",
+   "srcBytes": 40832,
+   "bytes": 7264
+  },
+  {
+   "name": "btn press 02 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn press 02 04__9994.wav",
+   "file": "btn press 02 04.ogg",
+   "srcBytes": 40832,
+   "bytes": 6958
+  },
+  {
+   "name": "btn press 02 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn press 02 05__10049.wav",
+   "file": "btn press 02 05.ogg",
+   "srcBytes": 40832,
+   "bytes": 6818
+  },
+  {
+   "name": "btn press 02 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/btn press 02 06__10037.wav",
+   "file": "btn press 02 06.ogg",
+   "srcBytes": 40832,
+   "bytes": 7213
+  },
+  {
+   "name": "colourSelect 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/colourSelect 01__10057.wav",
+   "file": "colourSelect 01.ogg",
+   "srcBytes": 59544,
+   "bytes": 7301
+  },
+  {
+   "name": "colourSelect 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/colourSelect 02__10084.wav",
+   "file": "colourSelect 02.ogg",
+   "srcBytes": 53892,
+   "bytes": 7649
+  },
+  {
+   "name": "colourSelect 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/colourSelect 03__10017.wav",
+   "file": "colourSelect 03.ogg",
+   "srcBytes": 45584,
+   "bytes": 7431
+  },
+  {
+   "name": "colourSelect 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/colourSelect 04__10053.wav",
+   "file": "colourSelect 04.ogg",
+   "srcBytes": 33492,
+   "bytes": 6512
+  },
+  {
+   "name": "colourSelect 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/colourSelect 05__10070.wav",
+   "file": "colourSelect 05.ogg",
+   "srcBytes": 50944,
+   "bytes": 7599
+  },
+  {
+   "name": "colourSelect 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/colourSelect 06__9983.wav",
+   "file": "colourSelect 06.ogg",
+   "srcBytes": 50596,
+   "bytes": 7660
+  },
+  {
+   "name": "confetti_1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/confetti_1__2383.wav",
+   "file": "confetti_1.ogg",
+   "srcBytes": 66192,
+   "bytes": 9144
+  },
+  {
+   "name": "eraser 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eraser 01__9988.wav",
+   "file": "eraser 01.ogg",
+   "srcBytes": 67608,
+   "bytes": 7221
+  },
+  {
+   "name": "eraser 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eraser 02__9987.wav",
+   "file": "eraser 02.ogg",
+   "srcBytes": 67608,
+   "bytes": 7621
+  },
+  {
+   "name": "eraser 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eraser 03__9995.wav",
+   "file": "eraser 03.ogg",
+   "srcBytes": 67608,
+   "bytes": 6885
+  },
+  {
+   "name": "eraser 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eraser 04__10086.wav",
+   "file": "eraser 04.ogg",
+   "srcBytes": 67608,
+   "bytes": 7282
+  },
+  {
+   "name": "eraser 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eraser 05__10008.wav",
+   "file": "eraser 05.ogg",
+   "srcBytes": 67608,
+   "bytes": 8285
+  },
+  {
+   "name": "eraser 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eraser 06__10038.wav",
+   "file": "eraser 06.ogg",
+   "srcBytes": 67608,
+   "bytes": 7960
+  },
+  {
+   "name": "eyedropper 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eyedropper 01__9967.wav",
+   "file": "eyedropper 01.ogg",
+   "srcBytes": 32668,
+   "bytes": 6269
+  },
+  {
+   "name": "eyedropper 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eyedropper 02__10064.wav",
+   "file": "eyedropper 02.ogg",
+   "srcBytes": 32668,
+   "bytes": 6179
+  },
+  {
+   "name": "eyedropper 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eyedropper 03__10046.wav",
+   "file": "eyedropper 03.ogg",
+   "srcBytes": 32668,
+   "bytes": 6225
+  },
+  {
+   "name": "eyedropper 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eyedropper 04__9975.wav",
+   "file": "eyedropper 04.ogg",
+   "srcBytes": 32668,
+   "bytes": 5932
+  },
+  {
+   "name": "eyedropper 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eyedropper 05__10076.wav",
+   "file": "eyedropper 05.ogg",
+   "srcBytes": 32668,
+   "bytes": 6180
+  },
+  {
+   "name": "eyedropper 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/eyedropper 06__9997.wav",
+   "file": "eyedropper 06.ogg",
+   "srcBytes": 32668,
+   "bytes": 6087
+  },
+  {
+   "name": "fill 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/fill 01__10024.wav",
+   "file": "fill 01.ogg",
+   "srcBytes": 121640,
+   "bytes": 11719
+  },
+  {
+   "name": "fill 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/fill 02__10029.wav",
+   "file": "fill 02.ogg",
+   "srcBytes": 121640,
+   "bytes": 11900
+  },
+  {
+   "name": "fill 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/fill 03__10052.wav",
+   "file": "fill 03.ogg",
+   "srcBytes": 121640,
+   "bytes": 11555
+  },
+  {
+   "name": "fill 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/fill 04__10027.wav",
+   "file": "fill 04.ogg",
+   "srcBytes": 121640,
+   "bytes": 11327
+  },
+  {
+   "name": "fill 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/fill 05__9968.wav",
+   "file": "fill 05.ogg",
+   "srcBytes": 121640,
+   "bytes": 11496
+  },
+  {
+   "name": "fill 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/fill 06__10039.wav",
+   "file": "fill 06.ogg",
+   "srcBytes": 96044,
+   "bytes": 10121
+  },
+  {
+   "name": "lobbyCode copy 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/lobbyCode copy 01__10068.wav",
+   "file": "lobbyCode copy 01.ogg",
+   "srcBytes": 74992,
+   "bytes": 10307
+  },
+  {
+   "name": "lobbyCode copy 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/lobbyCode copy 02__10021.wav",
+   "file": "lobbyCode copy 02.ogg",
+   "srcBytes": 74992,
+   "bytes": 10317
+  },
+  {
+   "name": "lobbyCode copy 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/lobbyCode copy 03__9966.wav",
+   "file": "lobbyCode copy 03.ogg",
+   "srcBytes": 74992,
+   "bytes": 10493
+  },
+  {
+   "name": "lobbyCode copy 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/lobbyCode copy 04__10004.wav",
+   "file": "lobbyCode copy 04.ogg",
+   "srcBytes": 74992,
+   "bytes": 10217
+  },
+  {
+   "name": "lobbyCode copy 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/lobbyCode copy 05__10032.wav",
+   "file": "lobbyCode copy 05.ogg",
+   "srcBytes": 55088,
+   "bytes": 8504
+  },
+  {
+   "name": "lobbyCode copy 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/lobbyCode copy 06__10003.wav",
+   "file": "lobbyCode copy 06.ogg",
+   "srcBytes": 74992,
+   "bytes": 10261
+  },
+  {
+   "name": "mouseover-charskin",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/mouseover-charskin__10088.wav",
+   "file": "mouseover-charskin.ogg",
+   "srcBytes": 8332,
+   "bytes": 5377
+  },
+  {
+   "name": "msg received 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg received 01__10073.wav",
+   "file": "msg received 01.ogg",
+   "srcBytes": 80084,
+   "bytes": 8531
+  },
+  {
+   "name": "msg received 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg received 02__10002.wav",
+   "file": "msg received 02.ogg",
+   "srcBytes": 80084,
+   "bytes": 8849
+  },
+  {
+   "name": "msg received 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg received 03__10015.wav",
+   "file": "msg received 03.ogg",
+   "srcBytes": 80084,
+   "bytes": 8695
+  },
+  {
+   "name": "msg received 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg received 04__10075.wav",
+   "file": "msg received 04.ogg",
+   "srcBytes": 80084,
+   "bytes": 8837
+  },
+  {
+   "name": "msg received 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg received 05__10060.wav",
+   "file": "msg received 05.ogg",
+   "srcBytes": 80084,
+   "bytes": 8712
+  },
+  {
+   "name": "msg received 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg received 06__10080.wav",
+   "file": "msg received 06.ogg",
+   "srcBytes": 80084,
+   "bytes": 8742
+  },
+  {
+   "name": "msg submit 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 01__10072.wav",
+   "file": "msg submit 01.ogg",
+   "srcBytes": 51412,
+   "bytes": 5657
+  },
+  {
+   "name": "msg submit 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 02__10013.wav",
+   "file": "msg submit 02.ogg",
+   "srcBytes": 51412,
+   "bytes": 5523
+  },
+  {
+   "name": "msg submit 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 03__10007.wav",
+   "file": "msg submit 03.ogg",
+   "srcBytes": 51412,
+   "bytes": 5500
+  },
+  {
+   "name": "msg submit 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 04__9992.wav",
+   "file": "msg submit 04.ogg",
+   "srcBytes": 51412,
+   "bytes": 5386
+  },
+  {
+   "name": "msg submit 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 05__10033.wav",
+   "file": "msg submit 05.ogg",
+   "srcBytes": 51412,
+   "bytes": 5847
+  },
+  {
+   "name": "msg submit 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 06__10051.wav",
+   "file": "msg submit 06.ogg",
+   "srcBytes": 51412,
+   "bytes": 5801
+  },
+  {
+   "name": "msg submit 07",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 07__9976.wav",
+   "file": "msg submit 07.ogg",
+   "srcBytes": 51412,
+   "bytes": 5662
+  },
+  {
+   "name": "msg submit 08",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/msg submit 08__9963.wav",
+   "file": "msg submit 08.ogg",
+   "srcBytes": 51412,
+   "bytes": 5867
+  },
+  {
+   "name": "mus_sync_layer_1_1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/mus_sync_layer_1_1__9989.wav",
+   "file": "mus_sync_layer_1_1.ogg",
+   "srcBytes": 31597760,
+   "bytes": 2145869
+  },
+  {
+   "name": "mus_sync_layer_2_1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/mus_sync_layer_2_1__10085.wav",
+   "file": "mus_sync_layer_2_1.ogg",
+   "srcBytes": 31597760,
+   "bytes": 2454581
+  },
+  {
+   "name": "save 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/save 01__10092.wav",
+   "file": "save 01.ogg",
+   "srcBytes": 384044,
+   "bytes": 22951
+  },
+  {
+   "name": "save 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/save 02__9986.wav",
+   "file": "save 02.ogg",
+   "srcBytes": 384044,
+   "bytes": 21725
+  },
+  {
+   "name": "save 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/save 03__10026.wav",
+   "file": "save 03.ogg",
+   "srcBytes": 384044,
+   "bytes": 23851
+  },
+  {
+   "name": "save 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/save 04__9977.wav",
+   "file": "save 04.ogg",
+   "srcBytes": 384044,
+   "bytes": 22223
+  },
+  {
+   "name": "save 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/save 05__10083.wav",
+   "file": "save 05.ogg",
+   "srcBytes": 384044,
+   "bytes": 21915
+  },
+  {
+   "name": "save 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/save 06__9993.wav",
+   "file": "save 06.ogg",
+   "srcBytes": 384044,
+   "bytes": 21528
+  },
+  {
+   "name": "shapeTool finalPoint 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool finalPoint 01__10079.wav",
+   "file": "shapeTool finalPoint 01.ogg",
+   "srcBytes": 36980,
+   "bytes": 6264
+  },
+  {
+   "name": "shapeTool finalPoint 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool finalPoint 02__10055.wav",
+   "file": "shapeTool finalPoint 02.ogg",
+   "srcBytes": 36980,
+   "bytes": 6290
+  },
+  {
+   "name": "shapeTool finalPoint 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool finalPoint 03__10019.wav",
+   "file": "shapeTool finalPoint 03.ogg",
+   "srcBytes": 36980,
+   "bytes": 6169
+  },
+  {
+   "name": "shapeTool finalPoint 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool finalPoint 04__10054.wav",
+   "file": "shapeTool finalPoint 04.ogg",
+   "srcBytes": 36980,
+   "bytes": 6332
+  },
+  {
+   "name": "shapeTool finalPoint 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool finalPoint 05__10000.wav",
+   "file": "shapeTool finalPoint 05.ogg",
+   "srcBytes": 36980,
+   "bytes": 6243
+  },
+  {
+   "name": "shapeTool finalPoint 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool finalPoint 06__9984.wav",
+   "file": "shapeTool finalPoint 06.ogg",
+   "srcBytes": 36980,
+   "bytes": 6389
+  },
+  {
+   "name": "shapeTool point 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool point 01__10091.wav",
+   "file": "shapeTool point 01.ogg",
+   "srcBytes": 52896,
+   "bytes": 7674
+  },
+  {
+   "name": "shapeTool point 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool point 02__9980.wav",
+   "file": "shapeTool point 02.ogg",
+   "srcBytes": 52896,
+   "bytes": 7398
+  },
+  {
+   "name": "shapeTool point 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool point 03__9991.wav",
+   "file": "shapeTool point 03.ogg",
+   "srcBytes": 52896,
+   "bytes": 7215
+  },
+  {
+   "name": "shapeTool point 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool point 04__10048.wav",
+   "file": "shapeTool point 04.ogg",
+   "srcBytes": 52896,
+   "bytes": 7187
+  },
+  {
+   "name": "shapeTool point 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool point 05__9982.wav",
+   "file": "shapeTool point 05.ogg",
+   "srcBytes": 52896,
+   "bytes": 7218
+  },
+  {
+   "name": "shapeTool point 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/shapeTool point 06__10058.wav",
+   "file": "shapeTool point 06.ogg",
+   "srcBytes": 52896,
+   "bytes": 7135
+  },
+  {
+   "name": "slider linear 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/slider linear 01__9990.wav",
+   "file": "slider linear 01.ogg",
+   "srcBytes": 61800,
+   "bytes": 7666
+  },
+  {
+   "name": "slider linear 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/slider linear 02__10094.wav",
+   "file": "slider linear 02.ogg",
+   "srcBytes": 61800,
+   "bytes": 7676
+  },
+  {
+   "name": "slider linear 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/slider linear 03__10035.wav",
+   "file": "slider linear 03.ogg",
+   "srcBytes": 61800,
+   "bytes": 7965
+  },
+  {
+   "name": "slider linear 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/slider linear 04__10022.wav",
+   "file": "slider linear 04.ogg",
+   "srcBytes": 61800,
+   "bytes": 8364
+  },
+  {
+   "name": "slider linear 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/slider linear 05__10093.wav",
+   "file": "slider linear 05.ogg",
+   "srcBytes": 61800,
+   "bytes": 7672
+  },
+  {
+   "name": "slider linear 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/slider linear 06__9985.wav",
+   "file": "slider linear 06.ogg",
+   "srcBytes": 61800,
+   "bytes": 8167
+  },
+  {
+   "name": "star_1",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/star_1__1367.wav",
+   "file": "star_1.ogg",
+   "srcBytes": 166916,
+   "bytes": 20184
+  },
+  {
+   "name": "tabMenuSwitching 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/tabMenuSwitching 01__10036.wav",
+   "file": "tabMenuSwitching 01.ogg",
+   "srcBytes": 103160,
+   "bytes": 10402
+  },
+  {
+   "name": "tabMenuSwitching 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/tabMenuSwitching 02__9978.wav",
+   "file": "tabMenuSwitching 02.ogg",
+   "srcBytes": 103160,
+   "bytes": 10288
+  },
+  {
+   "name": "tabMenuSwitching 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/tabMenuSwitching 03__10034.wav",
+   "file": "tabMenuSwitching 03.ogg",
+   "srcBytes": 103160,
+   "bytes": 10681
+  },
+  {
+   "name": "tabMenuSwitching 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/tabMenuSwitching 04__10028.wav",
+   "file": "tabMenuSwitching 04.ogg",
+   "srcBytes": 103160,
+   "bytes": 10553
+  },
+  {
+   "name": "tabMenuSwitching 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/tabMenuSwitching 05__10074.wav",
+   "file": "tabMenuSwitching 05.ogg",
+   "srcBytes": 103160,
+   "bytes": 11127
+  },
+  {
+   "name": "tabMenuSwitching 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/tabMenuSwitching 06__10043.wav",
+   "file": "tabMenuSwitching 06.ogg",
+   "srcBytes": 103160,
+   "bytes": 10622
+  },
+  {
+   "name": "toggle 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/toggle 01__9965.wav",
+   "file": "toggle 01.ogg",
+   "srcBytes": 45652,
+   "bytes": 7034
+  },
+  {
+   "name": "toggle 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/toggle 02__9964.wav",
+   "file": "toggle 02.ogg",
+   "srcBytes": 45652,
+   "bytes": 7001
+  },
+  {
+   "name": "toggle 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/toggle 03__10040.wav",
+   "file": "toggle 03.ogg",
+   "srcBytes": 45652,
+   "bytes": 7091
+  },
+  {
+   "name": "toggle 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/toggle 04__10089.wav",
+   "file": "toggle 04.ogg",
+   "srcBytes": 45652,
+   "bytes": 6997
+  },
+  {
+   "name": "toggle 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/toggle 05__10065.wav",
+   "file": "toggle 05.ogg",
+   "srcBytes": 45652,
+   "bytes": 7117
+  },
+  {
+   "name": "toggle 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/toggle 06__9999.wav",
+   "file": "toggle 06.ogg",
+   "srcBytes": 45652,
+   "bytes": 7091
+  },
+  {
+   "name": "trashCan end 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan end 01__10041.wav",
+   "file": "trashCan end 01.ogg",
+   "srcBytes": 148788,
+   "bytes": 12561
+  },
+  {
+   "name": "trashCan end 02",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan end 02__10061.wav",
+   "file": "trashCan end 02.ogg",
+   "srcBytes": 182988,
+   "bytes": 14588
+  },
+  {
+   "name": "trashCan end 03",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan end 03__9970.wav",
+   "file": "trashCan end 03.ogg",
+   "srcBytes": 156648,
+   "bytes": 13351
+  },
+  {
+   "name": "trashCan end 04",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan end 04__10011.wav",
+   "file": "trashCan end 04.ogg",
+   "srcBytes": 171776,
+   "bytes": 14147
+  },
+  {
+   "name": "trashCan end 05",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan end 05__9971.wav",
+   "file": "trashCan end 05.ogg",
+   "srcBytes": 148812,
+   "bytes": 12342
+  },
+  {
+   "name": "trashCan end 06",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan end 06__10031.wav",
+   "file": "trashCan end 06.ogg",
+   "srcBytes": 171776,
+   "bytes": 13863
+  },
+  {
+   "name": "trashCan progressive lp 01",
+   "src": "desktopscenes_StandaloneWindows64_scenes_all/trashCan progressive lp 01__10016.wav",
+   "file": "trashCan progressive lp 01.ogg",
+   "srcBytes": 1152044,
+   "bytes": 81409
+  }
+ ]
+}

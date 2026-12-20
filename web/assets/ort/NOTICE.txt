@@ -1,0 +1,7 @@
+﻿onnxruntime-web 1.31.1 (MIT)
+Source: https://github.com/microsoft/onnxruntime
+Files copied from npm package onnxruntime-web@1.31.1/dist:
+- ort.wasm.min.js
+- ort-wasm-simd-threaded.mjs
+- ort-wasm-simd-threaded.wasm
+See LICENSE.txt for the upstream MIT license.

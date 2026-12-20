@@ -3067,17 +3067,32 @@ html, body { overflow: hidden; }
   place-items: center;
 }
 
-/* 茶绘里的聊天面板 */
-#app.is-lounge .hud-chat {
+/* 茶绘里的聊天抽屉（原版 DragChatIn / SlideLobbyDrawingChat，0.2s 滑入） */
+#app.is-lounge #chatPanel {
   position: absolute;
   right: 84px;
   top: 110px;
   bottom: 110px;
   width: 380px;
-  display: none;
+  margin-top: 0;
+  display: flex;
   z-index: 7;
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(calc(100% + 130px));
+  transition: transform .2s cubic-bezier(.68, -.35, .32, 1.35), opacity .16s ease, visibility 0s linear .2s;
 }
-#app.is-lounge .hud-chat.is-open { display: flex; }
+#app.is-lounge #chatPanel.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateX(0);
+  transition: transform .2s cubic-bezier(.68, -.35, .32, 1.35), opacity .16s ease, visibility 0s;
+}
+#app.is-lounge #chatPanel .hud-chat-head,
+#app.is-lounge #chatPanel .guess,
+#app.is-lounge #chatPanel .emote-panel { display: none; }
 
 
 /* 房间写字板：词库蓝条 */
@@ -5097,7 +5112,7 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 .screen-lobby .player-tile.is-me { background: #ffd447; box-shadow: 0 10px 18px rgba(0,0,0,.22), inset 0 0 0 4px rgba(255,255,255,.5); }
 
 /* 游戏内聊天 */
-.hud-chat { display: flex; gap: 8px; margin-top: 10px; }
+.hud-chat-send { display: flex; gap: 8px; margin-top: 10px; }
 .hud-chat input {
   flex: 1; height: 40px; border: 3px solid #cfc7b6; border-radius: 8px;
   background: #fff; font: inherit; padding: 0 10px;
@@ -5170,3 +5185,37 @@ img.pah-mag, img.pah-slide { background: none !important; -webkit-mask: none !im
 .lt-dialog-box h3 { margin: 0 0 10px; }
 .lt-player-row { padding: 5px 0; border-bottom: 1px dashed rgba(0,0,0,.15); }
 .lt-dialog-close { margin-top: 12px; margin-left: auto; display: block; padding: 6px 18px; border: none; border-radius: 4px; background: #3f63b0; color: #fff; font-weight: 800; cursor: pointer; }
+
+/* 茶绘聊天抽屉：原版 DragChatIn 内的 ReadyButton / PlayerCount */
+.lounge-ready-row { display: none; align-items: center; gap: 10px; }
+#app.is-lounge .lounge-ready-row { display: flex; }
+.lounge-ready-btn {
+  flex: 1; height: 44px; border: none; border-radius: 8px; background: #3fa9f5;
+  color: #fff; font: inherit; font-size: 18px; font-weight: 900; cursor: pointer;
+  box-shadow: 0 3px 0 #2d7eb8;
+}
+.lounge-ready-btn.is-ready { background: #4caf6a; box-shadow: 0 3px 0 #37864f; }
+.lounge-ready-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.lounge-ready-count {
+  min-width: 60px; text-align: right; color: #f0616b; font-size: 20px; font-weight: 900;
+}
+
+/* 茶绘保存对话框：原版 SaveDrawingDialogue（NameInput / SaveSketchbook / PNG / SVG） */
+.lt-save-dialog { width: min(540px, 86vw); }
+.lt-save-name { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; font-size: 17px; }
+.lt-save-name span { flex: none; }
+.lt-save-name input {
+  flex: 1; min-width: 0; height: 42px; border: 3px solid #cfc7b6; border-radius: 8px;
+  background: #fff; color: #4a3220; font: inherit; padding: 0 10px; outline: none;
+}
+.lt-save-name input:focus { border-color: #3fa9f5; }
+.lt-save-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.lt-save-main, .lt-save-export button {
+  border: none; border-radius: 6px; font: inherit; font-weight: 800; cursor: pointer;
+}
+.lt-save-main { padding: 9px 16px; background: #3fa9f5; color: #fff; }
+.lt-save-export { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.lt-save-export button { padding: 8px 12px; background: #3f63b0; color: #fff; }
+.lt-save-main:hover, .lt-save-export button:hover { filter: brightness(1.08); }
+.lt-save-msg { min-height: 1.5em; margin: 8px 0 0; color: #3a7a52; font-size: 15px; }
+.lt-save-msg:empty { display: none; }

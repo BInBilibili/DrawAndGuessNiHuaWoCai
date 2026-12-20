@@ -1,9 +1,17 @@
-﻿**在线试玩：** https://binbilibili.github.io/DrawAndGuessNiHuaWoCai/
+**在线试玩：** https://binbilibili.github.io/DrawAndGuessNiHuaWoCai/
 
 ﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿﻿# 你画我猜 · 网页版
 
 把 Steam 版《Draw & Guess》的**主菜单、房间设置、六种游戏模式、佳作簿、音效、词库**搬进浏览器。
-纯静态：**双击 `index.html` 就能玩**，不需要 node、不需要构建、不需要联网。
+前端无需构建；完整流程（含局域网联机）运行 `node ../server/lan-server.js` 后访问 `http://localhost:8787/`。本文件是早期追加式开发日志，部分小节已过期；当前验收口径见 [差异核验报告](../docs/version-difference-audit.md)。
+
+## 20261302 当前状态（覆盖下方历史日志）
+
+- 机器眼：主客机同词表，房主在浏览器 WASM 中加载原版 FragonardV2 ONNX（26.6 MB 权重、863 标签），按原版置信度阈值计分；模型加载失败时才回退启发式。绘制阶段重连会恢复本机草稿，结算阶段重连会恢复结果表。
+- 角色详情：16 个基础皮肤实际播放原版 Spine 动画（4.3.17–4.3.26 骨架，spine-canvas 4.3.14，运行时与 41.7 MB 资源随仓库发布）；其他皮肤仍为静态图。
+- 漫画：展示后由漫画发起人选择合作者画格（多次出现画的画格不能选自己；单一画师漫画允许），作品首次购买时才颁发 +25；`comicPickTime × 漫画本数` 的展览会倒计时会显示并自动结算。`comicShowTitle` 仍是模糊近似，`skipTransitions` 是原版过场开关、网页版本就没有过场动画，`comicShowAll` / `anonVote` 还没有行为。
+- 素材：`assets/audio/original/` 保存 267 条原版音频的 Ogg 全量副本，`assets/original/sprites/` 保存 2620 张原版 Sprite 的 WebP 全量副本；两者是归档，不改变当前 27 条 wav 的音效映射。基础 Spine 16 角色包是实际运行资源。
+- 缓存版本升级为 `20261302`。以下历史段落中“机器眼不是真 AI / Spine 未随仓库发布 / 仅 166 个中文条目 / 漫画高级项全无行为 / 机器眼重连未验证”等说法已失效。
 
 | 主菜单 | 创建房间 · 接龙（模式在左、设置随模式变） |
 | --- | --- |
@@ -224,7 +232,7 @@ python _build/selftest.py                 # 竞猜：16 项 PASS
 - **创建房间图标**用 `ico_host`（皇冠）代替原图的猫猫举笔。
 - **音效只用了 27/267**，其余模式 BGM、环境音、3D 音效没接。
 - **重力效果**未实装；漫画的「阅览方向 / 高级四项」、语言、帧率只存配置不改行为；字体用系统字体。
-- **无联机**：原版 Hazel + PlayFab，网页版同屏轮流。
+- 联机：原版 Hazel + PlayFab + 云端账号；当前网页版是 Node WebSocket 局域网房间（无账号/公网/PlayFab，不等价于原版在线服务）。
 
 素材与音频版权属于 Draw & Guess / Acureus，仅供个人学习研究，别商用或再分发。
 
@@ -491,5 +499,5 @@ python _build/selftest.py                 # 竞猜：16 项 PASS
 - 漫画 / 接龙：房主离开且人数仍够 → 新房主广播 `hostRestartRound`，全员按剩余玩家**重开当前大轮**（保留分数）；3 端漫画实测可从起标题走到 convention；接龙 5 端实测到重新选词
 - 机器眼 / 大逃杀：房主离开仍安全回大厅
 - 人数低于模式下限：回大厅
-- 断线重连（ReconnectionSequence）**尚未实现**
+- 断线重连：已实现局域网快照式重连，机制不是原版 `ReconnectionSequence`；机器眼等模式的重连仍未逐一验证。
 - 原版「逐格无缝续局」未实现，当前为「重开本轮」近似

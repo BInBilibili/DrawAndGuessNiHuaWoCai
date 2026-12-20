@@ -280,6 +280,24 @@
     if (window.DG_Sound) { window.DG_Sound.play('click'); }
   }
 
+  // 茶绘的“保存到佳作簿”直接调用；与手动创建使用同一份本地数据。
+  function addDrawing(title, dataUrl) {
+    if (!dataUrl) { return null; }
+    load();
+    var id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    state.items.unshift({
+      id: id,
+      title: String(title || '茶绘').trim() || '茶绘',
+      t: Date.now(),
+      img: dataUrl
+    });
+    state.page = 0;
+    state.selected = id;
+    save();
+    render();
+    return id;
+  }
+
   function bind() {
     $('#abBack').addEventListener('click', close);
     $('#abCreate').addEventListener('click', create);
@@ -306,6 +324,6 @@
     window.addEventListener('resize', fit);
   }
 
-  window.DG_Artbook = { open: open, close: close };
+  window.DG_Artbook = { open: open, close: close, addDrawing: addDrawing };
   bind();
 })();

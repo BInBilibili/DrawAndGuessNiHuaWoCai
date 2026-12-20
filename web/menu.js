@@ -236,7 +236,8 @@
   }
 
   var MODIFIERS = { none: '无', invisible: '隐形', gravity: '重力', pixel: '像素艺术' };
-  var DIRECTION_OPTIONS = [['lr', '左 > 右'], ['rl', '右 > 左'], ['tb', '上 > 下'], ['bt', '下 > 上']];
+  // 原版 ComicDirection 只有 LeftToRight / RightToLeft 两个枚举值。
+  var DIRECTION_OPTIONS = [['lr', '左 > 右'], ['rl', '右 > 左']];
   var BRUSH_OPTIONS = [['adjustable', '可调节'], ['fixed', '固定']];
   var COLOR_OPTIONS = [['single', '单色'], ['rgb', 'RGB']];
 
@@ -924,7 +925,10 @@
       wordlist: CONFIG.wordlist, modifier: CONFIG.modifier, pixelGrain: CONFIG.pixelGrain,
       comicPanels: CONFIG.comicPanels, comicPickTime: CONFIG.comicPickTime,
       comicDirection: CONFIG.comicDirection, fastShow: CONFIG.fastShow,
-      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color, loungeTopic: CONFIG.loungeTopic || '', locked: !!CONFIG.locked
+      anonVote: CONFIG.anonVote, brush: CONFIG.brush, color: CONFIG.color, loungeTopic: CONFIG.loungeTopic || '', locked: !!CONFIG.locked,
+      provideOwnWords: !!CONFIG.provideOwnWords, customWords: (CONFIG.customWords || []).slice(),
+      disableTTS: !!CONFIG.disableTTS, comicShowTitle: !!CONFIG.comicShowTitle,
+      comicShowAll: !!CONFIG.comicShowAll, skipTransitions: !!CONFIG.skipTransitions
     };
   }
 
@@ -1031,10 +1035,16 @@
       comicPanels: CONFIG.comicPanels,
       comicPickTime: CONFIG.comicPickTime,
       comicDirection: CONFIG.comicDirection,
+      disableTTS: !!CONFIG.disableTTS,
+      comicShowTitle: !!CONFIG.comicShowTitle,
+      comicShowAll: !!CONFIG.comicShowAll,
+      skipTransitions: !!CONFIG.skipTransitions,
       fastShow: CONFIG.fastShow,
       anonVote: CONFIG.anonVote,
       brush: CONFIG.brush,
-      color: CONFIG.color
+      color: CONFIG.color,
+      loungeTopic: CONFIG.loungeTopic || '',
+      locked: !!CONFIG.locked
     };
     renderLobby();
     show('screenSetup');
@@ -1396,6 +1406,59 @@
     var setup = document.getElementById('screenSetup');
     return !!(window.DG_App && DG_App.state && DG_App.state.mode === 'lounge' && app && app.getAttribute('aria-hidden') === 'false' && setup && setup.hidden);
   }
+  function resetLoungeOverlays() {
+    var chat = $('#chatPanel');
+    if (chat) { chat.classList.remove('is-open'); }
+    var btn = $('#loungeChatBtn');
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); }
+    ['ltPlayersDialog', 'ltSaveDialog'].forEach(function (id) {
+      var d = document.getElementById(id);
+      if (d) { d.hidden = true; }
+    });
+  }
+  function defaultLoungeSaveName() {
+    var d = new Date();
+    function two(n) { return String(n).padStart(2, '0'); }
+    return '茶绘_' + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) +
+      '_' + two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds());
+  }
+  function openLoungeSaveDialog() {
+    var dlg = $('#ltSaveDialog');
+    var input = $('#ltSaveName');
+    var msg = $('#ltSaveMsg');
+    if (!dlg || !input) { toast('导出失败'); return; }
+    input.value = defaultLoungeSaveName();
+    if (msg) { msg.textContent = ''; }
+    dlg.hidden = false;
+    sfx('tab', { volume: 0.5 });
+    setTimeout(function () { input.focus(); input.select(); }, 0);
+  }
+  function closeLoungeSaveDialog() {
+    var dlg = $('#ltSaveDialog');
+    if (dlg) { dlg.hidden = true; }
+  }
+  function loungeSaveName() {
+    var input = $('#ltSaveName');
+    return ((input && input.value) || '').trim() || defaultLoungeSaveName();
+  }
+  function saveLoungeToArtbook() {
+    var msg = $('#ltSaveMsg');
+    var name = loungeSaveName();
+    var data = window.DG_App && DG_App.getLoungePngData ? DG_App.getLoungePngData() : '';
+    if (!data || !window.DG_Artbook || !DG_Artbook.addDrawing) {
+      if (msg) { msg.textContent = '保存失败'; }
+      return;
+    }
+    var id = DG_Artbook.addDrawing(name, data);
+    if (!id) {
+      if (msg) { msg.textContent = '保存失败'; }
+      return;
+    }
+    if (msg) { msg.textContent = '已保存到佳作簿'; }
+    closeLoungeSaveDialog();
+    toast('已保存到佳作簿');
+    if (window.DG_Sound) { window.DG_Sound.play('right'); }
+  }
   function requestEnterLounge() {
     if (loungeActive()) { return; }
     var net = window.DG_Net && DG_Net.state;
@@ -1409,12 +1472,14 @@
     window.DG_CONFIG.mode = 'lounge';
     window.DG_CONFIG.rounds = 1;
     if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
+    resetLoungeOverlays();
     $('#startBtn').click();
     setTimeout(function () { var lc = document.querySelector('.lounge-bar .lb-chip'); if (lc && lc.childNodes.length) { lc.childNodes[0].nodeValue = '1 - 16 '; } }, 50);
   }
   function applyLobbyAfterLounge(cfg) {
     if (cfg) { Object.keys(cfg).forEach(function (k) { CONFIG[k] = cfg[k]; }); }
     if (window.DG_App && DG_App.quit) { DG_App.quit(); }
+    resetLoungeOverlays();
     var app = document.getElementById('app');
     if (app) { app.classList.remove('is-lounge'); }
     show('screenSetup');
@@ -1464,10 +1529,40 @@
     if ($('#ltPlayersClose')) { $('#ltPlayersClose').addEventListener('click', function () { var d = $('#ltPlayersDialog'); if (d) { d.hidden = true; } }); }
     if ($('#ltExport')) {
       $('#ltExport').addEventListener('click', function () {
-        if (window.DG_App && DG_App.exportLoungePng) { DG_App.exportLoungePng(); }
-        else { toast('导出失败'); }
+        openLoungeSaveDialog();
       });
     }
+    if ($('#ltSaveClose')) { $('#ltSaveClose').addEventListener('click', closeLoungeSaveDialog); }
+    if ($('#ltSaveDialog')) {
+      $('#ltSaveDialog').addEventListener('click', function (ev) {
+        if (ev.target === this) { closeLoungeSaveDialog(); }
+      });
+    }
+    if ($('#ltSaveSketchbook')) { $('#ltSaveSketchbook').addEventListener('click', saveLoungeToArtbook); }
+    if ($('#ltSavePng')) {
+      $('#ltSavePng').addEventListener('click', function () {
+        var ok = window.DG_App && DG_App.exportLoungePng && DG_App.exportLoungePng(loungeSaveName());
+        var msg = $('#ltSaveMsg');
+        if (msg) { msg.textContent = ok ? '已导出 PNG' : '导出失败'; }
+      });
+    }
+    if ($('#ltSaveSvg')) {
+      $('#ltSaveSvg').addEventListener('click', function () {
+        var ok = window.DG_App && DG_App.exportLoungeSvg && DG_App.exportLoungeSvg(loungeSaveName());
+        var msg = $('#ltSaveMsg');
+        if (msg) { msg.textContent = ok ? '已导出 SVG' : '导出失败'; }
+      });
+    }
+    if ($('#ltSaveName')) {
+      $('#ltSaveName').addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); saveLoungeToArtbook(); }
+      });
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') { return; }
+      if ($('#ltSaveDialog') && !$('#ltSaveDialog').hidden) { closeLoungeSaveDialog(); }
+      if ($('#ltPlayersDialog') && !$('#ltPlayersDialog').hidden) { $('#ltPlayersDialog').hidden = true; }
+    });
     if ($('#ltRoom')) {
       $('#ltRoom').addEventListener('click', function () {
         sfx('click');
@@ -1505,8 +1600,12 @@
     }
     if ($('#loungeChatBtn')) {
       $('#loungeChatBtn').addEventListener('click', function () {
-        var chat = $('.hud-chat');
-        if (chat) { chat.classList.toggle('is-open'); }
+        var chat = $('#chatPanel');
+        var open = !!(chat && chat.classList.toggle('is-open'));
+        this.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          setTimeout(function () { var inp = $('#hudChatInput'); if (inp) { inp.focus(); } }, 200);
+        }
         sfx('tab', { volume: 0.5 });
       });
     }

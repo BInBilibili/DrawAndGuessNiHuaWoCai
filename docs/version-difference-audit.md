@@ -1,0 +1,70 @@
+# 项目版本 × 原版 · 差异核验与修复（20261302）
+
+核验日期：2026-12-20。范围：`master` 的 `e2d2ced` 之后的累计修改，页面缓存版本 `20261302`，对照 Steam《Draw & Guess》`beta` 的反编译源码与原版解包资源。
+
+## 结论
+
+这是 Steam《Draw & Guess》（AppID 1483870）的**网页同人复刻**，不是官方源码分支。原版是 Unity 6 + C# + Hazel/PlayFab；当前是 HTML/CSS/JS 前端 + 零依赖 Node 局域网中继。
+
+本轮把三个此前属于“没做”的核心差异落到了实际可运行：
+
+1. **机器眼真实 ONNX**：原版 FragonardV2 权重 + onnxruntime-web WASM，863 标签，原版置信度计分；包括绘制中/结算后重连。
+2. **Spine 动画**：16 个基础皮肤的原版骨架、图集、贴图与运行库，角色详情实际播放 `idle` 动画。
+3. **部分漫画高级项与规则修正**：评选人改为漫画作者本人、多次出现画的画格不能选自己（单画师漫画允许）、`comicPickTime × 漫画本数` 展览会倒计时自动结算。
+4. **全量素材归档**：267 条原版音频 Ogg、2620 张原版 Sprite WebP 以有损压缩副本入库，供继续补齐 UI/玩法。
+
+仍不能称为 1:1：云端服务、完整语音 TTS、原版矢量/刚体/过场表现、全皮肤 Spine、完整本地化等仍在下面的“仍未等价”表内。**真实 ONNX ≠ 原始 Unity 端逐位等价**：浏览器推理是真的，但输入是栅格化近似。
+
+## 20261302 已落地并验证
+
+| # | 原版依据 | 当前修改 | 验证 |
+| --- | --- | --- | --- |
+| 1 | `MLProcessor` 用 `InferenceSession` 加载 Fragonard 分类模型；`MLRoundManager.GetScoreChange` 按置信度 >0.9 / >0.6 计分 | `web/ml.js` 按需加载 onnxruntime-web 1.31.1（单线程 WASM），读取原版 26.6 MB `FragonardV2_863RGB.onnx`（`input` [N,256,256,3] → `predictions` [N,863]），`web/assets/ml-labels.js` 含 863 个标签、难度与 12 语种名称；`finishMLRound` 改为异步真实推理，失败才回退启发式并写明 | 无头 Edge 直接推理合成太阳图：id 730「阳光」/0.926；机器眼整局画同一太阳（JPEG 快照后）得到「阳光」/0.889，按阈值 +2；2 端各画 25 笔均返回 `engine:'onnx'`。详见 `web/assets/ml/README.md` |
+| 2 | 原版 `ReconnectionSequence` 用同步状态恢复对局 | 快照恢复新增机器眼分支：`ml-draw` 重建词表/选词/计时；`ml-choose` 重选词；等待阶段恢复；`ml-result` 用 `S.mlResultRows` 恢复结果表。只属于本人的画稿用 sessionStorage 草稿恢复（宿主快照拿不到客机独立画布） | 双端真实刷新：客机在 `ml-draw` 刷新后 phase/词/选词/剩余时间恢复，本机像素 4916→4916，宿主收到其提交并 ONNX 结算出 2 行；结果页再刷新仍恢复 2 行；无未捕获异常 |
+| 3 | 原版角色为 Spine 2D；解包基础皮肤骨架 4.3.17–4.3.26 | 原包用 `surrogateescape` 重取二进制骨架，16 个基础皮肤（含 Hachi/Mei 的 JSON 骨架）连图集/贴图共 41.7 MB；`web/spine-view.js` 使用官方 `spine-canvas` 4.3.14 的 triangle rendering，角色详情替换静态立绘，失败回退静态图。修了 `setupPose()` API 与 `triangleRendering` | 16/16 骨架在浏览器解析成功（103–192 根骨骼、13–15 个动画）；AL4N 详情 canvas 504×536 实际绘制 83,435 个像素，0.9 秒前后 49,854 个像素变化确认 `idle` 在播放；截图人工核对为正面完整角色；无错误 |
+| 4 | `ComicRoundManager.ReceiveCuratedPanelNumber` 只接受当前漫画 starter 的评选；`AllowOwnImages` 为所有画格同一画师时 true；`StartConventionPhase` 计时为 `ComicConventionTimeSec × 漫画数 + 过场` | `S.comicCurators = 各漫画 starter`（之前随机指派非作者是错的）；作者不能选自己的格子，但全部画格来自同一画师时允许；入选格作者仍记为 collaborator，首次购买才 +25；`comicPickTime` 开始 `秒数 × 漫画数` 展览会倒计时，到点房主发终局 | 3 端、2 格漫画：三位作者各自选中其他玩家的画格；1 秒设置时计时显示约 0:03、3 秒后自动出最终页，客机同步结束；无异常 |
+| 5 | 解包有 267 条音频、2620 张 Sprite；当前运行只用 27 条 WAV | `web/assets/audio/original/`：267 条 Ogg Vorbis 全量（30.1 MB，原 WAV 363 MB）；`web/assets/original/sprites/`：2620 张 WebP q90 全量（48.4 MB，原 PNG 208 MB），各有 manifest。它们是**归档副本**，当前运行时仍用 27 条 WAV，未全部接线 | 清单与文件数核对 267/267、2620/2620；见 `web/assets/original/README.md` |
+| 6 | 运行相关 | `server/lan-server.js` 补 `.wasm` / `.mjs` / `.onnx` MIME；修复 `#loungeDrawerBtn` 在非茶绘页面首次渲染时悬浮可见的问题；缓存版本 `20261302` | 静态头返回 wasm `application/wasm`；Spine 详情截图无「暂停作画」残留；整页无未捕获异常 |
+
+### 20261301 第一批（上一轮，也已包含在本次提交）
+
+- 茶绘：保存画作对话框（命名、佳作簿、PNG/SVG；SVG 仍内嵌位图）、滑入聊天抽屉、准备按钮与 `已准备/总人数`；修复内层聊天表单 `.hud-chat` 同名被隐藏。
+- 竞猜：超时后画手仍按 `3+已猜中人数` 计分；迟到 `guessRequest` 不加分；错误猜测同步到所有客端。
+- 接龙：`SGuessSeconds` 生效，超时自动提交空答案。
+- 配置：`provideOwnWords/customWords/disableTTS/comicShowTitle/comicShowAll/skipTransitions/loungeTopic/locked` 已同步；漫画方向仅左右两值并按 `rl` 反向展示；`disableTTS` 生效。
+- 机器眼网络：重写为同组 3 词→全员选词→各自独立画布→上传→宿主统一结算→广播；终局去假机器人。
+- 联机聊天：发送者按本机 player index，接收端按名字找头像；修复 `loungeTopic`。
+- 重力：茶绘/机器眼之外的最近一笔位图近似（1200 px/s² 下落、按列底边碰撞、2.5 秒冻结）；不是多刚体。
+
+上一轮 7 组 66 条断言已在本轮按真实 ONNX 预期重新校准并全部复跑通过。历史细节截图：[茶绘聊天抽屉](screenshots/ui-verify-lounge-chat-20261301.png)、[茶绘保存对话框](screenshots/ui-verify-lounge-save-dialog-20261301.png)。
+
+## 仍未等价 / 仍需谨慎表述
+
+| 领域 | 原版 | 当前状态（20261302） |
+| --- | --- | --- |
+| 在线服务 | Hazel + PlayFab + 中继；账号、云端数据、好友、排行榜、任务等 | 仍是 LAN `ws://` 房号房间 + `localStorage`；无账号鉴权/TLS/公网匹配。好友、画廊、任务、段位仍本地简化 |
+| ONNX 保真度 | Unity 内 `InferenceSession`，`BitmapCreator.CreateNormalised(lines,…)` 用矢量笔画包围盒归一化 | 模型与输出标签真实；输入是从画布快照按背景差取 bbox 缩到 256×256 的位图近似，压缩/线宽会改变置信度（同图直接 0.926 → 游戏快照 0.889，结果同词但分数 3→2）。未加载/使用 Showstopper 判定模型。首次需下载 26.6 MB 权重 + 14.2 MB WASM；加载失败回退启发式（界面会标） |
+| Spine 覆盖 | 全角色、多皮肤及对局内 draw/correct/win/lose 等动画 | 仅 16 个基础皮肤；仅角色详情页播放 `idle`；其余皮肤静态图；未接入对局中的动作切换。Spine 资产为原始皮肤，运行库为官方 4.3.14（骨架最高 4.3.26，实测可解析渲染） |
+| 素材归档/本地化 | 全量音频、Sprite、Texture2D；UI/词条 2308 键×12 语种 | 267 音频与 2620 Sprite 已压缩归档，但运行只接 27 条 WAV；归档为有损重编码（q4/q90），原件不在 Git。词库 12 语种 18,247 词、503 漫画标题、机器眼 MLLabels 863×12 已对齐；一般 UI 文案本地化仍不全 |
+| 漫画/TTS | 过场动画、逐格展示配音、远程 TTS 服务、`ComicAllPrevDrawingsVisibleToAll`、`ComicSkipTransitions`、`anonVote` | `comicPickTime` 与作者评选已生效；`comicShowTitle` 只做第一格后模糊词条近似；`comicShowAll`、`anonVote` 无行为；`skipTransitions` 无独立过场可跳过（网页版原本无该过场）；TTS 仍是浏览器 `speechSynthesis`（zh-CN），不是原版远程音频 |
+| 大逃杀/重力/UI 审计 | 服务器下发淘汰人数；逐笔独立刚体可碰撞反弹；完整原版场景 | 大逃杀仍最低分淘汰的本地近似；重力仍单笔位图近似（无多刚体/反弹/旁观动画）；房间页真实 Header、对局 HUD 像素级对照仍未完成 |
+
+## 本轮验证（真实 Node 中继 + 无头 Edge）
+
+- `node --check`：`web/` 11 个 JS + `server/lan-server.js` 共 12 个文件全部通过。
+- 11 组浏览器回归：上一轮 7 组（茶绘 22、竞猜 11、接龙 6、机器眼 2 端 12、机器眼单人 5、隔离 4、重力 6）+ 本轮 4 组（ONNX 端到端 7、机器眼重连 8、Spine 6、漫画 7）= **94 PASS / 0 FAIL**。
+- 整套串跑时重连脚本曾因 `drawTime=10` 秒窗口太紧出现 2 条超时失败；仅把测试窗口放宽到 30 秒后单独复跑 8/8 通过（业务代码未改）。
+- 真实 ONNX：合成太阳图与整局计分用模型输出；模型文件 SHA-256、输入输出契约与来源见 `web/assets/ml/README.md`。
+- 真实 Spine：16 个骨骼解析、渲染像素、截图检查；`DG_Spine.load` 逐个成功。
+- 机器眼重连：双端在 `ml-draw`、`ml-result` 分别刷新，状态、私有画稿、结果表恢复。
+- 漫画：3 端 2 格，作者评选、他人格子约束与倒计时自动结束通过。
+- 回归脚本是 `%TEMP%` 下的临时脚本，不随仓库发布；截图和物料已入仓库。
+- 实测截图：[Spine 角色详情](screenshots/ui-verify-spine-20261302.png)。
+
+## 文档同步
+
+- `README.md`：更新运行能力、模型/Spine/素材归档说明与版权提示。
+- `web/README.md`：顶部 20261302 当前状态覆盖历史日志中“机器眼不是真 AI / Spine 未发布 / 漫画高级项只存配置 / 机器眼重连未验证”等过期说法。
+- `docs/ui-parity-audit.md`：追加 20261302 Spine/素材记录。
+- `web/assets/ml/README.md`：模型来源、SHA-256、输入输出和预处理边界。
+- `web/assets/original/README.md`：全量 Ogg/WebP 归档来源、体积和“有损压缩、未全部接线”的边界。
