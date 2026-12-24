@@ -112,3 +112,10 @@
 - 此前网页版错误：`comicBeginPanel()` 的 `c = (me - step) mod n` 让第 1 格每个人画自己的书（图上左边显示“鸡”、右边显示“鸭”并各自作画），与首格禁自画冲突。
 - 修复：增加 `comicOwnerForStep()`，按 `c = (me - step - 1) mod n` 的固定错位轮转；第 1 格一定画别人的漫画，相邻格不重复、每 n 格遍历所有漫画。`comicBeginPanel()` 与 `applySnapshot()` 重连恢复都使用同一排班函数。与原版的区别：网页版用确定性轮转，不照搬原版按历史配对随机平衡的随机排班。
 - 验证：双端（8788）漫画，房主填“鸡”、客机填“猫”：两词收齐前都不作画；开始后两端同时 `panel/running=true`，房主（me=0）`comicMine=1`、`word='猫'`，客机（me=1）`comicMine=0`、`word='鸡'`；既有三端 2 格漫画全流程（换书、提交、评选、展览会倒计时）复跑 7 条全过。缓存版本升到 `20261308`。
+
+## 20261309 漫画提前完成 / 退出确认（复核原版）
+
+- **原版确认有提前提交**：此前 8e86fba 以“原版没有手动完成按钮”为由隐藏了自造按钮，这个判断不成立。`IngameDrawModule` 有 `protected ProgressButton SubmitButton`；`ComicDrawModule.StartDrawTimer()` 在启动计时时 `SubmitButtonController.SetInteractable(true)`，`SubmitDrawing()` 调用 `timer.RemoveAction()` 后立刻提交当前画作；`ChainDrawModule`、`MLDrawModule` 同样以 `timer.Activate(timerState, SubmitDrawing)` 绑定超时，并有可交互的 `SubmitButton`。现在网页版漫画作画时显示「画完这一格」（接龙「画完了」、机器眼「完成作画」），点击只为本人立即提交并停本人计时，不替其他玩家提交；全员提交后进入下一格/结算。
+- **退出按钮重复**：原 HUD 同时有 `hudBackLobby` 和 `toMenuBtn` 两个都用 `back-white.png` 的图标。前者直接本地回大厅且完全不通知服务器；后者直接回主菜单且没有 `DG_Net.leave()`，造成幽灵房间/不同步。原版 `RoundManager.GetLeavePrompt_Host/Client` 只有一个退出入口，弹出 `BoxManager.ShowLeaveReturnLobbyBox`（房主，含返回大厅）/ `ShowLeaveBox`（客机）；选退出还要 `ConfirmLeavingGame` 确认。
+- 修复：删除重复的 `hudBackLobby` 按钮及处理器，HUD 只保留一个 `toMenuBtn`（title=退出游戏）。点击先弹「退出游戏」确认框并保留 `取消`；房主额外显示「返回等候房间」→ 广播 `abortLobby` 并本地 `dg-abort-lobby`，两端回到等待厅且连接保留；「退出到主菜单」先 `DG_Net.leave()` 再 `DG_App.quit()` 并回主菜单。客机只有「退出到主菜单 / 取消」；底线不足时房主会自动回房间。
+- 验证：双端（8788）漫画，双方提前提交后约数百毫秒从第 1 格进入第 2 格（未等 60 秒）；HUD 只有 1 个退出入口。房主点退出弹窗三选项、取消后计时继续、选返回等候房间后两端都回到大厅且保持连接；客机弹窗只有两选项，确认退出后客机回主菜单并断线、房主因人数不足回大厅。新增 10 条断言全过；整套 16 组浏览器回归 140 PASS / 0 FAIL。缓存版本升到 `20261309`。

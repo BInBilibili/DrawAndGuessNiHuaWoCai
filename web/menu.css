@@ -1679,6 +1679,8 @@ html, body { overflow: hidden; }
 .hud-word-main b.is-hidden { filter: blur(9px); user-select: none; }
 .hud-word-btns { display: flex; gap: 8px; }
 .hud-word-btns .ghost { padding: 8px 12px; font-size: 12.5px; }
+.leave-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.leave-actions button { flex: 1 1 130px; min-height: 42px; justify-content: center; }
 
 /* 玩家卡列 */
 .hud-players {

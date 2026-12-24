@@ -706,6 +706,25 @@ var TITLES = [];
     var mr = S.mode === 'guess' ? Math.max(1, S.players.length) : 1;
     $('#roundNow').textContent = Math.ceil(Math.max(1, S.round) / mr);
     $('#roundTotal').textContent = S.mode === 'guess' ? (S.majorRounds || S.rounds) : S.rounds;
+    syncFinishDrawBtn();
+  }
+
+  // 原版 IngameDrawModule.SubmitButton / ComicDrawModule.SubmitButtonController：
+  // 计时中可提前提交，提交后 timer.RemoveAction()，本轮立即进入等待/推进。
+  function syncFinishDrawBtn() {
+    var b = document.getElementById('finishDrawBtn');
+    if (!b) { return; }
+    var on = !!(S.running && (
+      (S.mode === 'comic' && S.phase === 'panel') ||
+      (S.mode === 'chain' && S.phase === 'chain-draw') ||
+      (S.mode === 'robot' && S.phase === 'ml-draw')
+    ));
+    b.hidden = !on;
+    b.style.display = on ? '' : 'none';
+    b.disabled = !on;
+    if (on) {
+      b.textContent = S.mode === 'comic' ? '画完这一格' : (S.mode === 'chain' ? '画完了' : '完成作画');
+    }
   }
 
   function renderGuesserSelect() {
@@ -2045,6 +2064,7 @@ var TITLES = [];
     }
     $('#screenHandover').hidden = true;
     S.running = true;
+    syncFinishDrawBtn();
     renderWordCard();
     if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].draws += 1; }
     sfx('receive-word');
@@ -2509,6 +2529,7 @@ var TITLES = [];
   function finishMLDraw() {
     if (!S.running || S.mode !== 'robot' || S.phase !== 'ml-draw') { return; }
     S.running = false;
+    syncFinishDrawBtn();
     stopTimer();
     stopFade();
     lockBoard(true);
@@ -2789,6 +2810,7 @@ var TITLES = [];
   function finishPanel() {
     if (!S.running) { return; }
     S.running = false;
+    syncFinishDrawBtn();
     stopTimer();
     lockBoard(true);
     var shot = snapshotCanvas();
@@ -2956,6 +2978,7 @@ var TITLES = [];
   function finishChainDraw() {
     if (!S.running) { return; }
     S.running = false;
+    syncFinishDrawBtn();
     stopTimer();
     lockBoard(true);
     var shot = snapshotCanvas();
@@ -3872,12 +3895,6 @@ var TITLES = [];
         sfx('toggle');
       });
     }
-    if ($('#hudBackLobby')) {
-      $('#hudBackLobby').addEventListener('click', function () {
-        if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
-        if (window.DG_Menu && window.DG_Menu.openLobby) { window.DG_Menu.openLobby(); }
-      });
-    }
     $('#undoBtn').addEventListener('click', function () {
       sfx('blip');
       if (S.stats && S.stats[S.drawer]) { S.stats[S.drawer].undos += 1; }
@@ -3912,6 +3929,15 @@ var TITLES = [];
     if ($('#peekBtn')) { $('#peekBtn').hidden = true; $('#peekBtn').style.display = 'none'; }
     if ($('#hintBtn')) { $('#hintBtn').hidden = true; $('#hintBtn').style.display = 'none'; }
     $('#skipBtn').addEventListener('click', function () { if (S.mode === 'lounge') { sfx('click'); loungeToggleReady(); return; } skipWord(); });
+    if ($('#finishDrawBtn')) {
+      $('#finishDrawBtn').addEventListener('click', function () {
+        if (!S.running) { return; }
+        if (S.mode === 'comic' && S.phase === 'panel') { finishPanel(); }
+        else if (S.mode === 'chain' && S.phase === 'chain-draw') { finishChainDraw(); }
+        else if (S.mode === 'robot' && S.phase === 'ml-draw') { finishMLDraw(); }
+        syncFinishDrawBtn();
+      });
+    }
     if ($('#loungeReadyBtn')) {
       $('#loungeReadyBtn').addEventListener('click', function () { sfx('click'); loungeToggleReady(); });
     }

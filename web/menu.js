@@ -1916,9 +1916,46 @@
     });
     $('#toMenuBtn').addEventListener('click', function () {
       sfx('click');
-      if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
-      show('screenMenu');
-      inGame(false);
+      var ns = window.DG_Net && DG_Net.state;
+      var online = !!(ns && ns.connected);
+      var isHost = online && ns.isHost;
+      var note = online
+        ? (isHost
+          ? '“返回等候房间”会结束本局并通知所有玩家；“退出到主菜单”会离开房间。'
+          : '退出后将离开房间，且无法重新连接本局。')
+        : '当前对局进度会丢失。';
+      modal('退出游戏',
+        '<p class="empty-note">确定要退出当前对局吗？</p>' +
+        '<p class="empty-note">' + note + '</p>' +
+        '<div class="leave-actions" id="leaveActions"></div>', function (body) {
+        var box = $('#leaveActions', body);
+        function addAction(label, cls, fn) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = cls; b.textContent = label;
+          b.addEventListener('click', fn);
+          box.appendChild(b);
+        }
+        if (isHost) {
+          addAction('返回等候房间', 'ghost', function () {
+            closeModal();
+            if (window.DG_Net && DG_Net.state.connected) {
+              DG_Net.broadcast({ type: 'abortLobby', reason: '房主结束了本局，返回房间' });
+            }
+            if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+            try {
+              window.dispatchEvent(new CustomEvent('dg-abort-lobby', { detail: { msg: '房主结束了本局，返回房间' } }));
+            } catch (e) {}
+          });
+        }
+        addAction('退出到主菜单', 'primary', function () {
+          closeModal();
+          if (window.DG_Net && DG_Net.state.connected) { DG_Net.leave(); }
+          if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+          show('screenMenu');
+          inGame(false);
+        });
+        addAction('取消', 'ghost', function () { sfx('click'); closeModal(); });
+      });
     });
     $('#soundBtn').addEventListener('click', function () {
       if (!window.DG_Sound) { return; }

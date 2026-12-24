@@ -490,7 +490,7 @@ python _build/selftest.py                 # 竞猜：16 项 PASS
 - ~~接龙展示阶段的逐人「是否匹配」投票界面~~（已实现：每大轮结束逐链全员投票，多数通过起始人 +2；4 端实测通过）
 - 漫画展示阶段的投票 / TTS 配音 / 过场动画 / 跳过过场设置
 - 技能徽章（Trophy/Badge）类非计分奖励
-- 原版手动完成作画按钮不存在，已隐藏自造的「跳过/换词」（茶绘保留「结束茶绘」）
+- ~~原版手动完成作画按钮不存在，已隐藏自造的「跳过/换词」~~ → 20261309 复核：原版 `IngameDrawModule.SubmitButton` / `ComicDrawModule.SubmitButtonController` 确实存在，点提交会调用 `timer.RemoveAction()` 并提前提交；现已新增「完成作画」按钮（漫画 / 接龙 / 机器眼）
 
 ## 房主迁移 / 断线（第8轮更新）
 
