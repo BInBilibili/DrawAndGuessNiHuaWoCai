@@ -98,3 +98,10 @@
 - 原版语义：`ComicRoundManager.StartChooseWordsPhase()` 给每位玩家建立 `GameChainStartPickedWord`，并等 `AllSubmitted()` 后才进入 `PrepareDrawingPhase()`。所以**每位玩家各为自己的一本漫画选择起始词本身是正确行为**；错误在于我们此前没有把选词当房主同步阶段，各客户端本地提交后立刻各自 `comicBeginPanel()`。
 - 修复：`prepareComic()` 只调用 `comicAskWord()`；客机提交 `comicWord` 给房主，房主在 `comicHostReceiveWord()` 收集所有玩家的词；只有 `count === players.length` 才广播 `comicWordsReady` 并调用 `comicBeginPanel()` 开始第 1 格；客机收到 `comicWordsReady` 写入同一词组后一起作画。房主尚未提交自己的词时，即使先收到客机的词也保留房主输入页不被等待层盖掉。顺带修复 `showOwnWordInput()` 手动提交未 `stopPickTimer()` 的问题，避免 45 秒后超时回调再次提交随机词覆盖玩家输入。
 - 验证：双端（8788）无头 Edge：进入漫画后两端同在 `comic-word`；房主提交“房主词”后仅房主进入 `comic-word-wait`（`running=false`、等待层可见、`pickTimer` 已清），客机仍可输入；客机提交“房客词”后两端同时 `phase='panel'`/`running=true`，且两端 `S.comics[].word` 都为 `['房主词','房客词']`、输入/交接层均隐藏。新增 8 条断言全过；整套 15 组浏览器回归 129 PASS / 0 FAIL。缓存版本升到 `20261306`。
+
+## 20261307 自定义出题单字中文修复
+
+- 现象：画面出现“用这个词”按钮，输入框已显示“鸡”，点击却无法提交，倒计时继续走。
+- 根因：`showOwnWordInput()` 沿用了错误的 `v.length < 2` 最小长度校验。原版 `TypeWordPrompt.ValidateInput()` 为 `input.Length > 0 && !string.IsNullOrWhiteSpace(input)`，单字中文词合法；原版提交到主机后才 `Trim().Truncate(47)`。
+- 修复：自定义出题仅拒绝空/全空白，允许单字；提示文案改成 `1–12 字`（输入框保持 12 字符上限），同步更新 `web/README.md` 旧说明；保留 20261306 的漫画全员提交同步。缓存版本升到 `20261307`。
+- 验证：双端（8788）漫画：房主填“鸡”、客机填“猫”，均可提交；房主提交后仍先等待，客机提交后两端同时 `panel/running`，且 `S.comics[].word` 均为 `['鸡','猫']`；原 8 条断言全部通过（改为单字输入）且无异常。

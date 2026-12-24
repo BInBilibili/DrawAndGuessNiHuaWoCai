@@ -1066,7 +1066,7 @@ var TITLES = [];
 
   function showOwnWordInput(onDone) {
     $('#wordPickRound').textContent = '第 ' + Math.ceil(S.round / (S.mode === 'guess' ? Math.max(1, S.players.length) : 1)) + ' / ' + (S.mode === 'guess' ? (S.majorRounds || S.rounds) : S.rounds) + ' 回合 · ' + modeName();
-    $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（2–12 字），其他人看不到。';
+    $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（1–12 字），其他人看不到。';
     var box = $('#wordPickChoices');
     box.innerHTML = '<div class="own-word">' +
       '<input id="ownWordInput" maxlength="12" placeholder="输入一个词…" autocomplete="off">' +
@@ -1076,7 +1076,8 @@ var TITLES = [];
     sfx('paper', { volume: 0.6 });
     var go = function () {
       var v = ($('#ownWordInput').value || '').trim();
-      if (v.length < 2) { sfx('wrong', { volume: 0.5 }); return; }
+      // 原版 TypeWordPrompt.ValidateInput 只要求非空非纯空白；单字中文词（如“鸡”）合法。
+      if (v.length < 1) { sfx('wrong', { volume: 0.5 }); return; }
       stopPickTimer();
       $('#screenWordPick').hidden = true;
       onDone(v);
@@ -1092,7 +1093,7 @@ var TITLES = [];
       $('#screenWordPick').hidden = true;
       onDone(w);
     };
-    $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（2–12 字），45 秒内输入。';
+    $('#wordPickSub').textContent = S.players[S.drawer].name + '，自己出一个词（1–12 字），45 秒内输入。';
     startPickTimer(45, ownPick);
   }
 
