@@ -24,6 +24,10 @@
   function inGame(on) {
     var app = document.getElementById('app');
     if (app) { app.setAttribute('aria-hidden', on ? 'false' : 'true'); }
+    if (!on) {
+      var loungeBtn = document.getElementById('loungeDrawerBtn');
+      if (loungeBtn) { loungeBtn.style.display = 'none'; }
+    }
   }
 
   function fit() {
@@ -196,8 +200,14 @@
         b.addEventListener('click', function (ev) {
           if (ev.target.dataset && ev.target.dataset.fav) { return; }
           CONFIG.wordlist = b.dataset.code;
-          renderSettings();
-          syncLobbySummary();
+          var setupVisible = document.getElementById('screenSetup') && !document.getElementById('screenSetup').hidden;
+          if (setupVisible) {
+            // 大厅眼睛按钮选词库后要同步房主配置与客机显示，不只改隐藏的设置表单。
+            applyConfig();
+          } else {
+            renderSettings();
+            syncLobbySummary();
+          }
           closeModal();
         });
       });
@@ -795,12 +805,13 @@
     var lock = $('#lockIcon');
     if (lock) { lock.src = CONFIG.locked ? 'assets/ui/lock-on.png' : 'assets/ui/lock-off.png'; }
 
+    var ownWords = !!(CONFIG.provideOwnWords || CONFIG.wordlist === 'custom');
     var rows = [
       ['特殊效果', MODIFIERS[CONFIG.modifier] || '无'],
       ['绘画时间', CONFIG.drawTime + ' 秒'],
       [CONFIG.mode === 'comic' ? '漫画格数' : '回合', String(CONFIG.mode === 'comic' ? CONFIG.comicPanels : CONFIG.rounds)],
       ['预估时长', estimateMinutes()],
-      ['词库列表', CONFIG.wordlist === 'custom' ? '玩家自己出题' : wordlistLabel(CONFIG.wordlist)]
+      ['词库列表', ownWords ? '玩家自己出题' : wordlistLabel(CONFIG.wordlist)]
     ];
     var dl = $('#lbRows');
     if (dl) {
@@ -811,7 +822,7 @@
         var key = document.createElement('span');
         key.textContent = row[0] + '：';
         line.appendChild(key);
-        if (row[0] === '词库列表') {
+        if (row[0] === '词库列表' && !ownWords) {
           var chip = document.createElement('span');
           chip.className = 'lb-wordlist';
           chip.innerHTML = '<img src="assets/ui/wordlists-white.png" alt="">' + row[1];
@@ -821,13 +832,23 @@
           val.textContent = row[1];
           line.appendChild(val);
         }
-        if (row[0] === '词库列表') {
-          var eye = document.createElement('button');
-          eye.type = 'button';
-          eye.className = 'lb-eye';
-          eye.title = '查看词库';
-          eye.addEventListener('click', function () { sfx('tab'); openWordlistPicker(); });
-          line.appendChild(eye);
+        if (row[0] === '词库列表' && !ownWords) {
+          var lobbyNet = window.DG_Net && DG_Net.state;
+          var canEdit = !(lobbyNet && lobbyNet.connected) || lobbyNet.isHost;
+          if (canEdit) {
+            var eye = document.createElement('button');
+            eye.type = 'button';
+            eye.className = 'lb-eye';
+            eye.title = '查看词库';
+            eye.addEventListener('click', function (ev) {
+              // 不让点击冒泡到 #lbRows（那个处理器属于“房主修改房间设置”）。
+              ev.preventDefault();
+              ev.stopPropagation();
+              sfx('tab');
+              openWordlistPicker();
+            });
+            line.appendChild(eye);
+          }
         }
         dl.appendChild(line);
       });
@@ -991,14 +1012,15 @@
 
   function syncLobbySummary() {
     var mode = MODES.filter(function (m) { return m.id === CONFIG.mode; })[0] || MODES[0];
-    var wl = CONFIG.wordlist === 'custom'
-      ? '自定义 ' + CONFIG.customWords.length + ' 词'
+    var ownWords = !!(CONFIG.provideOwnWords || CONFIG.wordlist === 'custom');
+    var wl = ownWords
+      ? '玩家自己出题'
       : (WORDLISTS[CONFIG.wordlist] ? WORDLISTS[CONFIG.wordlist].label : CONFIG.wordlist);
     $('#lobbySummary').textContent = CONFIG.mode === 'comic'
       ? mode.name + ' · ' + CONFIG.comicPanels + ' 格 · 绘画 ' + CONFIG.drawTime + ' 秒 · ' + wl
       : mode.name + ' · ' + CONFIG.rounds + ' 回合 · 绘画 ' + CONFIG.drawTime + ' 秒 · 猜 ' + CONFIG.guessTime + ' 秒 · ' + wl;
     $('#modePill').textContent = mode.name;
-    $('#wordlistInfo').textContent = wl + ' · ' + wordPoolSize() + ' 个词';
+    $('#wordlistInfo').textContent = ownWords ? wl : (wl + ' · ' + wordPoolSize() + ' 个词');
     var hidden = $('#lobbySummary');
     if (hidden) { hidden.textContent = mode.name + ' · ' + wl; }
   }
@@ -1709,7 +1731,8 @@
     if ($('#lbRows')) {
       $('#lbRows').style.cursor = 'pointer';
       $('#lbRows').title = '房主点击修改房间设置';
-      $('#lbRows').addEventListener('click', function () {
+      $('#lbRows').addEventListener('click', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('button')) { return; }
         var nn = window.DG_Net && DG_Net.state;
         if (nn && nn.connected && !nn.isHost) { toast('只有房主可以修改房间设置'); return; }
         buildModeStrip(); renderSettings(); show('screenCreate'); inGame(false);

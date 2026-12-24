@@ -75,3 +75,10 @@
 - 修复：本地回声改用 `DG_Net.state` 中 `id === DG_Net.state.id` 的玩家昵称（后备取 `isSelf` / `myNickname()`）；`web/net.js` 把 relay 信封作为第二参数传给监听器，菜单/对局 `chat` 与 `emote` 优先采用服务器附带的 `name`，覆盖客户端伪造的 `name`。缓存版本升到 `20261303`（`net.js` 也加版本）。
 - 验证：两个无头 Edge 连同一台服务器；房主发 `H1 房主测试`、客机发 `G1/G2 客机测试`，两端日志均为 `玩家1：H1…`、`GuestB：G1…`、`GuestB：G2…`，无重复；客机伪造 `name:'伪造名字'` 时，房主端仍显示服务器署名的 `GuestB`。新增 6 条断言全过，原茶绘双端 22 条回归复跑全过。静态资源由正在监听的 8787/8788 实例即时读取，无需重启服务器；浏览器刷新页面即可加载 `20261303`。
 - `web/assets/original/README.md`：全量 Ogg/WebP 归档来源、体积和“有损压缩、未全部接线”的边界。
+
+## 20261304 大厅自定义出题 / 词库按钮修复
+
+- 症状：选择“允许玩家自己出题”后返回大厅，仍显示 `default - 简体中文` 蓝色词库胶囊和眼睛按钮；房主点眼睛还会打开整页房间设置，客机也能点眼睛。
+- 根因：`renderLobby()` 只判断 `CONFIG.wordlist === 'custom'`，漏掉 `CONFIG.provideOwnWords`；眼睛按钮与整行 `#lbRows` 的“房主修改房间设置”点击处理器共用事件冒泡，点击眼睛会先开词库弹层再触发房间设置；眼睛按钮还给所有角色创建；`openWordlistPicker()` 在大厅只改本地 `CONFIG`，没有写回 `DG_CONFIG`/广播。
+- 修复：`provideOwnWords || wordlist === 'custom'` 时大厅只显示纯文本“玩家自己出题”，不渲染词库蓝色胶囊与眼睛；仅主机/离线单机渲染眼睛；眼睛点击 `preventDefault + stopPropagation`，而 `#lbRows` 也忽略内部 button；大厅眼睛选词库后调用 `applyConfig()`，更新 `DG_CONFIG`、广播 `roomConfig` 并刷新两端大厅；`syncLobbySummary()` 同步“玩家自己出题”；`inGame(false)` 时隐藏遗留的茶绘悬浮“暂停作画”按钮。缓存版本升到 `20261304`。
+- 验证：双端（8788）实际会话：选择“允许玩家自己出题”后两端大厅均显示“词库列表：玩家自己出题”且 `lb-wordlist`/眼睛数量均为 0；切回普通词库后房主 1 个眼睛、客机 0 个；房主点眼睛只打开“选择词库”弹层（`screenCreate` 仍隐藏），选择 English 后两端大厅同步为 `default - English` 且无设置页误跳；共 12 条断言全过、无异常。
