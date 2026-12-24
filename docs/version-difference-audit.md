@@ -105,3 +105,10 @@
 - 根因：`showOwnWordInput()` 沿用了错误的 `v.length < 2` 最小长度校验。原版 `TypeWordPrompt.ValidateInput()` 为 `input.Length > 0 && !string.IsNullOrWhiteSpace(input)`，单字中文词合法；原版提交到主机后才 `Trim().Truncate(47)`。
 - 修复：自定义出题仅拒绝空/全空白，允许单字；提示文案改成 `1–12 字`（输入框保持 12 字符上限），同步更新 `web/README.md` 旧说明；保留 20261306 的漫画全员提交同步。缓存版本升到 `20261307`。
 - 验证：双端（8788）漫画：房主填“鸡”、客机填“猫”，均可提交；房主提交后仍先等待，客机提交后两端同时 `panel/running`，且 `S.comics[].word` 均为 `['鸡','猫']`；原 8 条断言全部通过（改为单字输入）且无异常。
+
+## 20261308 漫画排班：首格不画自己的漫画
+
+- 原版规则：`ComicRoundManager` 在每次 `PrepareDrawingPhase()` 同时给**所有仍在场的玩家**各分配一个格子（每个玩家同一时间只画一格，不是合画同一张）；`ComicDrawScheduleBuilder.GetCandidates()` 首格明确 `currentPanelNum != 1 || comicOwnerIdx != drawerIdx`，即第 1 格不能画自己的漫画，相邻格也不能重复同一本。`ComicDrawScheduleBuilder.Build` 还会按历史配对计数 + 随机选择平衡排班。画完后每本漫画在展示环节由发起人选一格合作者画格，首次购买才结算 +75/+25。
+- 此前网页版错误：`comicBeginPanel()` 的 `c = (me - step) mod n` 让第 1 格每个人画自己的书（图上左边显示“鸡”、右边显示“鸭”并各自作画），与首格禁自画冲突。
+- 修复：增加 `comicOwnerForStep()`，按 `c = (me - step - 1) mod n` 的固定错位轮转；第 1 格一定画别人的漫画，相邻格不重复、每 n 格遍历所有漫画。`comicBeginPanel()` 与 `applySnapshot()` 重连恢复都使用同一排班函数。与原版的区别：网页版用确定性轮转，不照搬原版按历史配对随机平衡的随机排班。
+- 验证：双端（8788）漫画，房主填“鸡”、客机填“猫”：两词收齐前都不作画；开始后两端同时 `panel/running=true`，房主（me=0）`comicMine=1`、`word='猫'`，客机（me=1）`comicMine=0`、`word='鸡'`；既有三端 2 格漫画全流程（换书、提交、评选、展览会倒计时）复跑 7 条全过。缓存版本升到 `20261308`。

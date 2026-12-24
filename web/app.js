@@ -1303,11 +1303,19 @@ var TITLES = [];
     comicAskWord();
   }
 
+  // 原版 ComicDrawScheduleBuilder：第 1 格（currentPanelNum == 1）明确禁止画自己的漫画，
+  // 且同一画手相邻两格不重复。这里用固定错位轮转（每 n 格遍历所有漫画）实现这些约束；
+  // 原版还会按历史配对随机平衡，网页版保持确定性以便同步/重连更简单。
+  function comicOwnerForStep(step, me) {
+    var n = Math.max(1, S.players.length);
+    return ((me - step - 1) % n + n) % n;
+  }
+
   function comicBeginPanel() {
     var n = S.players.length;
     var me = comicMyIdx();
     var step = S.comicStep || 0;
-    var c = ((me - step) % n + n) % n;
+    var c = comicOwnerForStep(step, me);
     S.comicMine = c;
     S.drawer = me;
     S.round = step + 1;
@@ -1748,7 +1756,7 @@ var TITLES = [];
       var mci = myPlayerIndex(); if (mci < 0) { mci = 0; }
       S.drawer = mci;
       var mcn = S.players.length || 1;
-      S.comicMine = ((mci - (S.comicStep || 0)) % mcn + mcn) % mcn;
+      S.comicMine = comicOwnerForStep(S.comicStep || 0, mci);
       if (S.comics && S.comics[S.comicMine]) { S.word = S.comics[S.comicMine].word || S.word; }
     }
     if (S.mode === 'robot') {
