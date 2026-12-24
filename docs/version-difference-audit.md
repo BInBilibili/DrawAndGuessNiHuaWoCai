@@ -119,3 +119,18 @@
 - **退出按钮重复**：原 HUD 同时有 `hudBackLobby` 和 `toMenuBtn` 两个都用 `back-white.png` 的图标。前者直接本地回大厅且完全不通知服务器；后者直接回主菜单且没有 `DG_Net.leave()`，造成幽灵房间/不同步。原版 `RoundManager.GetLeavePrompt_Host/Client` 只有一个退出入口，弹出 `BoxManager.ShowLeaveReturnLobbyBox`（房主，含返回大厅）/ `ShowLeaveBox`（客机）；选退出还要 `ConfirmLeavingGame` 确认。
 - 修复：删除重复的 `hudBackLobby` 按钮及处理器，HUD 只保留一个 `toMenuBtn`（title=退出游戏）。点击先弹「退出游戏」确认框并保留 `取消`；房主额外显示「返回等候房间」→ 广播 `abortLobby` 并本地 `dg-abort-lobby`，两端回到等待厅且连接保留；「退出到主菜单」先 `DG_Net.leave()` 再 `DG_App.quit()` 并回主菜单。客机只有「退出到主菜单 / 取消」；底线不足时房主会自动回房间。
 - 验证：双端（8788）漫画，双方提前提交后约数百毫秒从第 1 格进入第 2 格（未等 60 秒）；HUD 只有 1 个退出入口。房主点退出弹窗三选项、取消后计时继续、选返回等候房间后两端都回到大厅且保持连接；客机弹窗只有两选项，确认退出后客机回主菜单并断线、房主因人数不足回大厅。新增 10 条断言全过；整套 16 组浏览器回归 140 PASS / 0 FAIL。缓存版本升到 `20261309`。
+
+## 20261310 全量差异复核：撤销/重做、画册翻页、终局联网、接龙投票与漫画评选超时
+
+这轮重新读了 `DrawingToolHub` / `UndoSystem` / `DrawModule` / `ArtbookViewer*` / `EndingManager` / `ChainRoundCutoffController` / `ChainModeVoteMatches` / `ComicRoundManager` / `ComicRoundCutoffController` 等原版代码，并检查了网页对局、大厅、画册、设置。补齐的 6 组：
+
+1. **撤销后的重做**：原版 `DrawingToolHub.Redo()`、`DrawModule.Redo()`（`DrawingToolHub.cs:219`、`DrawModule.cs:548`）与默认 Ctrl+Z/Ctrl+Y。网页旧版只有 `undoStack`，没有 redo；快捷键还是无修饰的 Z/C。现在加「重做」按钮、redo 栈（新笔迹清空 redo 分支，上限沿用 8）、Ctrl+Z/Ctrl+Y/Ctrl+Shift+Z。共享画布模式改为发送完整 `canvasSnapshot` 并清空接收端旧历史；原版的跨端撤销/重做因此不再只作用于本地。
+2. **佳作簿翻页**：原版 `ArtbookViewerPageModule.ShowNextPage/ShowPreviousPage`，每页 9 格。网页旧 `render()` 固定只画前 18 格，`pages()` 还按 9 算导致页码/页内容不一致；第 19 张起永远看不到。现在每跨页 18 格，上一页/下一页按钮、正确 1/N、边界禁用、删除后夹紧页码；创建/克隆会回到第一页让新画可见。
+3. **终局联网**：`#againBtn` 旧版只本地 `startGame()`，客机留在终局；`#backSetupBtn` 只在本地切 DOM，还同时绑了两次。现在房主点「再来一局」会广播 `start`，客机由已有 `start` 监听重开，全部先进入正常起画提示；客机点击会提示等待房主。终局「回大厅」广播 `abortLobby` 并离开终局，两端回到房间且保留连接。说明：原版 `EndingManager.OnBackToLobbyClick` 只发 ReturnToLobbyAnnounce（别人只收聊天提示）并发起者本地回厅，不会强制把所有人拉回；网页版为了不让 LAN 端卡死在终局，等价实现为全体回大厅。
+4. **竞猜猜中后砍计时到 10 秒是直播观众分支规则**：原版 `SyncRoundManager.ReduceGuessTimerInState` 只在 `StreamingBridge.AnyConnected` 时调用；网页旧版每次有人猜中（未全员）就 `cutGuessTimer()`。现在删除该调用，普通 LAN 竞猜不再因猜中缩短倒计时。
+5. **接龙投票通过门槛与超时**：原版 `ChainModeVoteMatches.EvaluateVotesAndTryShowCurateDrawing` 通过线为 `yes >= ceil(人数 × 0.64)`，不是简单多数；`ChainRoundCutoffController` 的 PresentAndVote 为 16 秒，超时把缺票玩家自动按「同意」补票。网页旧版只用 `yes > no` 且不投票会永久卡。现在补 16 秒定时器、超时自动补同意票、通过门槛 64%，清理/换链后自动重排下一次计时。
+6. **漫画评选超时**：原版 `ComicRoundManager.GoFromPresentationToCuratorPick` 给评选阶段 `10 + 格数` 秒，`ComicRoundCutoffController` 的 Picking 9 秒兜底并有 `PickRandomValidCuratorForActiveComic`。网页旧版只等作者点击，作者离线或不动就无限停。现在评选显示倒计时（10+格数秒），房主到点随机选有效画格（仍遵守「多人画过时不能选自己」），并广播 `comicCurated` 推进；同时修了新一轮展示 `comicShownCi` 未重置的问题。
+
+**本轮明确仍未补齐（已确认，留给下一批）**：房主全桌暂停/继续；接龙完整逐段回放、链首选画 +1、投票超时后接续；接龙 `provideOwnWords` 的邻座提案/接受拒绝（网页仍本人直接输入）；断线等待重连期间的全桌暂停和永久离开按阶段转移画手；竞猜结算后 5 秒自动推进；`DrawingToolHub` 的形状/吸管/多线擦除/整线删除及漫画气泡；`comicShowAll`（设置可见但无行为）；`anonVote`；`fastShow` 只接了漫画没接接龙/机器眼；非基础皮肤装备；设置里的键位录制；本地词库编辑器；画廊筛选/翻页/取消点赞；自动保存图片设置；大厅非房主查看资料/举报；终局聊天与称赞；大逃杀、重力、TTS、全 Skin Spine、本地化仍是结构性近似。
+
+**验证**：新增 2 端/3 端/4 端脚本——`parity-extra-controls-test.js` 12 条（跨端撤销/重做、Ctrl+Z/Y、redo 清空、25 张画册翻页）；`parity-rematch-lobby-test.js` 6 条（客机不能私自再来、房主 again 全员重开、终局回大厅联网）；`parity-comic-timeout-test.js` 7 条（完全不点评选，3 本漫画靠超时随机选格进 convention）；`parity-chain-vote-timeout-test.js` 10 条（16.05s 首个投票自动推进，之后全部缺票自动同意直到终局）。加上原 16 组 140 条，整套 20 组 **175 PASS / 0 FAIL**。缓存版本升到 `20261310`。

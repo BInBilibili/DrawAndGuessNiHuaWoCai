@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>你画我猜 · 网页版</title>
-<link rel="stylesheet" href="style.css?v=20261309">
-<link rel="stylesheet" href="menu.css?v=20261309">
+<link rel="stylesheet" href="style.css?v=20261310">
+<link rel="stylesheet" href="menu.css?v=20261310">
 </head>
 <body>
 
@@ -199,6 +199,7 @@
         <button class="tool" data-tool="eraser" title="橡皮 (E)"><img src="assets/icons/eraser.png" alt=""><span>橡皮</span></button>
         <button class="tool" data-tool="fill" title="油漆桶 (F)"><img src="assets/icons/fill.png" alt=""><span>填充</span></button>
         <button class="tool" id="undoBtn" title="撤销 (Z)"><img src="assets/icons/undo.png" alt=""><span>撤销</span></button>
+        <button class="tool" id="redoBtn" title="重做 (Ctrl+Y)"><img src="assets/icons/undo.png" alt="" style="transform:scaleX(-1)"><span>重做</span></button>
         <button class="tool" id="clearBtn" title="清空 (C)"><img src="assets/icons/clear.png" alt=""><span>清空</span></button>
         <label class="weight" title="笔粗">
           <img src="assets/icons/weight.png" alt="">
@@ -376,7 +377,9 @@
         <button class="ab-tab" data-tab="comps" type="button">比赛</button>
       </div>
       <div class="ab-topright">
+        <button class="ab-pagenav" id="abPrev" type="button" title="上一页" aria-label="上一页">‹</button>
         <span class="ab-counter" id="abCounter">1/1</span>
+        <button class="ab-pagenav" id="abNext" type="button" title="下一页" aria-label="下一页">›</button>
         <button class="icon-btn" data-menu="friends" type="button" title="好友"><img src="assets/ui/friends-white.png" alt=""></button>
         <button class="icon-btn" data-menu="settings" type="button" title="设置"><img src="assets/ui/settings-white.png" alt=""></button>
       </div>
@@ -555,24 +558,24 @@
   </div>
 </section>
 
-<script src="sound.js?v=20261309"></script>
-<script src="assets/i18n.js?v=20261309"></script>
-<script src="lang.js?v=20261309"></script>
-<script src="net.js?v=20261309"></script>
-<script src="assets/words.js?v=20261309"></script>
-<script src="assets/wordlists.js?v=20261309"></script>
-<script src="assets/titles.js?v=20261309"></script>
-<script src="assets/mode-text.js?v=20261309"></script>
-  <script src="assets/accolades.js?v=20261309"></script>
-  <script src="assets/ml-labels.js?v=20261309"></script>
-  <script src="ml.js?v=20261309"></script>
-  <script src="app.js?v=20261309"></script>
-<script src="menu.js?v=20261309"></script>
-<script src="artbook.js?v=20261309"></script>
-<script src="assets/skins.js?v=20261309"></script>
-<script src="spine-view.js?v=20261309"></script>
-<script src="collection.js?v=20261309"></script>
-<script src="gallery.js?v=20261309"></script>
-<script src="pages.js?v=20261309"></script>
+<script src="sound.js?v=20261310"></script>
+<script src="assets/i18n.js?v=20261310"></script>
+<script src="lang.js?v=20261310"></script>
+<script src="net.js?v=20261310"></script>
+<script src="assets/words.js?v=20261310"></script>
+<script src="assets/wordlists.js?v=20261310"></script>
+<script src="assets/titles.js?v=20261310"></script>
+<script src="assets/mode-text.js?v=20261310"></script>
+  <script src="assets/accolades.js?v=20261310"></script>
+  <script src="assets/ml-labels.js?v=20261310"></script>
+  <script src="ml.js?v=20261310"></script>
+  <script src="app.js?v=20261310"></script>
+<script src="menu.js?v=20261310"></script>
+<script src="artbook.js?v=20261310"></script>
+<script src="assets/skins.js?v=20261310"></script>
+<script src="spine-view.js?v=20261310"></script>
+<script src="collection.js?v=20261310"></script>
+<script src="gallery.js?v=20261310"></script>
+<script src="pages.js?v=20261310"></script>
 </body>
 </html>

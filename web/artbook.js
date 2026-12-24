@@ -40,7 +40,7 @@
   }
 
   function pages() {
-    return Math.max(1, Math.ceil(state.items.length / PER_PAGE));
+    return Math.max(1, Math.ceil(state.items.length / (PER_PAGE * PAGE_COUNT)));
   }
 
   function fit() {
@@ -49,9 +49,10 @@
   }
 
   function render() {
+    if (state.page >= pages()) { state.page = pages() - 1; }
     var wrap = $('#abPages');
     wrap.innerHTML = '';
-    var start = state.page * PER_PAGE;
+    var start = state.page * PER_PAGE * PAGE_COUNT;
     for (var p = 0; p < PAGE_COUNT; p++) {
       var page = document.createElement('div');
       page.className = 'ab-page';
@@ -76,6 +77,8 @@
       wrap.appendChild(page);
     }
     $('#abCounter').textContent = (state.page + 1) + '/' + pages();
+    if ($('#abPrev')) { $('#abPrev').disabled = state.page <= 0; }
+    if ($('#abNext')) { $('#abNext').disabled = state.page >= pages() - 1; }
     var has = !!state.selected;
     ['abClone', 'abEdit', 'abSvg', 'abPng', 'abDelete'].forEach(function (id) {
       $('#' + id).disabled = !has;
@@ -213,6 +216,7 @@
   function create() {
     openEditor(null, function (dataUrl) {
       state.items.unshift({ id: 'a' + Date.now(), title: '新画作', t: Date.now(), img: dataUrl });
+      state.page = 0;
       state.selected = state.items[0].id;
       save();
     });
@@ -222,6 +226,7 @@
     var it = current();
     if (!it) { return; }
     state.items.unshift({ id: 'a' + Date.now(), title: it.title + ' 副本', t: Date.now(), img: it.img });
+    state.page = 0;
     state.selected = state.items[0].id;
     save();
     render();
@@ -315,11 +320,24 @@
           $('#abPages').innerHTML = '<div class="ab-page" style="grid-template-columns:1fr;grid-template-rows:1fr;grid-column:span 2">' +
             '<p class="empty-note" style="align-self:center;justify-self:center;font-size:18px">本周比赛还没开始，先画几张佳作吧。</p></div>';
           $('#abCounter').textContent = '0/0';
+          if ($('#abPrev')) { $('#abPrev').disabled = true; }
+          if ($('#abNext')) { $('#abNext').disabled = true; }
         } else {
           render();
         }
       });
     });
+
+    if ($('#abPrev')) {
+      $('#abPrev').addEventListener('click', function () {
+        if (state.tab !== 'works' || state.page <= 0) { return; }
+        state.page -= 1; state.selected = null; render();
+      });
+      $('#abNext').addEventListener('click', function () {
+        if (state.tab !== 'works' || state.page >= pages() - 1) { return; }
+        state.page += 1; state.selected = null; render();
+      });
+    }
 
     window.addEventListener('resize', fit);
   }

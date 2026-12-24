@@ -1964,8 +1964,14 @@
       $('#soundBtn').title = on ? '音效：开' : '音效：关';
     });
     $('#backSetupBtn').addEventListener('click', function () {
-      show('screenSetup');
-      inGame(false);
+      sfx('click');
+      if (window.DG_Net && DG_Net.state.connected) {
+        DG_Net.broadcast({ type: 'abortLobby', reason: '本局结束，返回等候房间' });
+      }
+      if (window.DG_App && window.DG_App.quit) { window.DG_App.quit(); }
+      try {
+        window.dispatchEvent(new CustomEvent('dg-abort-lobby', { detail: { msg: '本局结束，返回等候房间' } }));
+      } catch (e) {}
     });
     if ($('#endingMenuBtn')) {
       $('#endingMenuBtn').addEventListener('click', function () {
@@ -2029,6 +2035,8 @@
   window.DG_openSettings = openGameSettings;
 
   window.addEventListener('dg-abort-lobby', function (ev) {
+    var fin = document.getElementById('screenFinal');
+    if (fin) { fin.hidden = true; }
     show('screenSetup');
     if (window.DG_App && DG_App.setLobbyPlayers && DG_Net.state.players && DG_Net.state.players.length) {
       var hn = (DG_Net.state.players.filter(function (p) { return p.id === DG_Net.state.hostId; })[0] || {}).name || '';
@@ -2070,7 +2078,8 @@
   })();
 
   window.DG_Menu = {
-    openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); }
+    openLobby: function () { renderLobby(); show('screenSetup'); inGame(false); },
+    toast: toast
   };
 
   fit();
