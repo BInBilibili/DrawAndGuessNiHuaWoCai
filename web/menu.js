@@ -1410,6 +1410,20 @@
     }).join('');
   }
 
+  // 权威名册来自服务器。只要当前不在正式对局中（大厅、创建设置页、茶绘等待画布），
+  // 玩家离开/重进都应重建 S.players；否则茶绘中离队后重进的人不会出现在房主房间页。
+  function syncLobbyAppPlayers(list) {
+    if (!window.DG_App || typeof window.DG_App.setLobbyPlayers !== 'function') { return; }
+    var all = Array.isArray(list) ? list : ((window.DG_Net && DG_Net.state.players) || []);
+    var active = all.filter(function (p) { return !p.offline; });
+    if (!active.length) { return; }
+    var ns = window.DG_Net && DG_Net.state;
+    var selfP = active.filter(function (p) { return ns && p.id === ns.id; })[0];
+    var hostP = active.filter(function (p) { return p.host; })[0];
+    window.DG_App.setLobbyPlayers(active.map(function (p) { return p.name; }), (selfP && selfP.name) || myNickname(), (hostP && hostP.name) || '');
+    if (window.DG_App.setLobbyReady) { window.DG_App.setLobbyReady(all); }
+  }
+
   function openExit() {
     modal('退出游戏', '<p>确定要退出到桌面吗？</p>', null);
     var btn = document.createElement('button');
@@ -1515,6 +1529,7 @@
     if (app) { app.classList.remove('is-lounge'); }
     show('screenSetup');
     inGame(false);
+    if (window.DG_Net && DG_Net.state.connected) { syncLobbyAppPlayers(DG_Net.state.players); }
     renderLobby();
     updateLobbyButtons();
     if ($('#tabRoom')) { $('#tabRoom').classList.add('is-on'); }
@@ -1802,10 +1817,12 @@
       DG_Net.on('players', function (list) {
         renderNetRoster(list);
         updateLobbyButtons();
-        if (window.DG_App && DG_App.setLobbyPlayers && document.getElementById('screenSetup') && !document.getElementById('screenSetup').hidden) {
-          var hn = (list.filter(function (p) { return p.host; })[0] || {}).name || '';
-          DG_App.setLobbyPlayers(list.filter(function (p) { return !p.offline; }).map(function (p) { return p.name; }), myNickname(), hn);
-          if (DG_App.setLobbyReady) { DG_App.setLobbyReady(list); }
+        var setupForRoster = document.getElementById('screenSetup');
+        var appForRoster = document.getElementById('app');
+        var inLoungeRoster = window.DG_App && DG_App.state && DG_App.state.mode === 'lounge';
+        var appHiddenForRoster = appForRoster && appForRoster.getAttribute('aria-hidden') !== 'false';
+        if (window.DG_App && DG_App.setLobbyPlayers && ((setupForRoster && !setupForRoster.hidden) || inLoungeRoster || appHiddenForRoster)) {
+          syncLobbyAppPlayers(list);
           if (DG_App.broadcastMyAvatar) { setTimeout(DG_App.broadcastMyAvatar, 120); }
         } else if (window.DG_App && DG_App.handleOfflinePlayers) {
           DG_App.handleOfflinePlayers(list);
@@ -1862,6 +1879,7 @@
     $('#startBtn').addEventListener('click', function () {
       sfx('right');
       var online = window.DG_Net && DG_Net.state.connected;
+      var startPlayers = null;
       if (online) {
         var mm = MODES.filter(function (x) { return x.id === CONFIG.mode; })[0] || {};
         var need = mm.min || 1;
@@ -1874,13 +1892,20 @@
       if (online) {
         if (!DG_Net.state.isHost) { return; }
         syncLobbySummary();
+        startPlayers = DG_Net.state.players.filter(function (p) { return !p.offline; }).map(function (p) { return { name: p.name }; });
         DG_Net.broadcast({
           type: 'start',
           config: window.DG_CONFIG || {},
-          players: DG_Net.state.players.filter(function (p) { return !p.offline; }).map(function (p) { return { name: p.name }; })
+          players: startPlayers
         });
       }
       if (window.DG_Sound) { window.DG_Sound.stopMusic(); }
+      // 旧代码由 app.js 先于本处理器直接监听 #startBtn，导致模式人数校验还没跑，
+      // 房主就已经本地 startGame()（客机收不到 start）。现在统一在 menu 校验通过后启动：
+      // 房主本地调用 startNet，客机由 DG_Net.on('start') 调用 startNet。
+      if (window.DG_App && DG_App.startNet) {
+        DG_App.startNet(window.DG_CONFIG || {}, startPlayers);
+      }
       inGame(true);
       $('#screenSetup').hidden = true;
     });

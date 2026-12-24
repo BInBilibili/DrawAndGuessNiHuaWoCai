@@ -82,3 +82,12 @@
 - 根因：`renderLobby()` 只判断 `CONFIG.wordlist === 'custom'`，漏掉 `CONFIG.provideOwnWords`；眼睛按钮与整行 `#lbRows` 的“房主修改房间设置”点击处理器共用事件冒泡，点击眼睛会先开词库弹层再触发房间设置；眼睛按钮还给所有角色创建；`openWordlistPicker()` 在大厅只改本地 `CONFIG`，没有写回 `DG_CONFIG`/广播。
 - 修复：`provideOwnWords || wordlist === 'custom'` 时大厅只显示纯文本“玩家自己出题”，不渲染词库蓝色胶囊与眼睛；仅主机/离线单机渲染眼睛；眼睛点击 `preventDefault + stopPropagation`，而 `#lbRows` 也忽略内部 button；大厅眼睛选词库后调用 `applyConfig()`，更新 `DG_CONFIG`、广播 `roomConfig` 并刷新两端大厅；`syncLobbySummary()` 同步“玩家自己出题”；`inGame(false)` 时隐藏遗留的茶绘悬浮“暂停作画”按钮。缓存版本升到 `20261304`。
 - 验证：双端（8788）实际会话：选择“允许玩家自己出题”后两端大厅均显示“词库列表：玩家自己出题”且 `lb-wordlist`/眼睛数量均为 0；切回普通词库后房主 1 个眼睛、客机 0 个；房主点眼睛只打开“选择词库”弹层（`screenCreate` 仍隐藏），选择 English 后两端大厅同步为 `default - English` 且无设置页误跳；共 12 条断言全过、无异常。
+
+## 20261305 茶绘离队重进 / 房主开局修复
+
+- 症状一：全员在茶绘时，客机按右上角退出房间再重新加入，房主点“房间”回到大厅后玩家卡只剩房主（服务端实际有 2 人）；随后客机准备、房主点开始，在 2 人接龙时房主弹“至少需要 4 人”却已经独自进入游戏画面（图3）。
+- 根因一：客机退出时 `app.js` 的 `handleNetLeft()` 从 `S.players` 移除了客机；客机重进时 `menu.js` 的 `players` 处理器只在 `screenSetup` 可见时 `setLobbyPlayers`，而房主此时在茶绘（`screenSetup` 隐藏）只走了 `handleOfflinePlayers()`，不会补回新 id 的玩家，也不更新 `S.players`；离开茶绘回大厅 `applyLobbyAfterLounge()` 又没从权威名册重建。
+- 根因二：`app.js` 先注册了 `#startBtn → startGame`，`menu.js` 的 `#startBtn` 校验处理器后执行。2 人接龙点击开始时房主先本地 `startGame()`，随后 menu 校验才发现 `activeCount < 4` 并 `return`，于是只广播失败、客机完全没收到 `start`。这是“房主独自进入 + 人数不足 toast”同时出现的原因。
+- 修复一：新增 `syncLobbyAppPlayers(list)`：从服务器 `players`（只取非 offline）重建 `S.players`，按 id 找本机、按 host 标记房主，并同步 ready；当大厅可见、设置/加入等非对局界面（`#app aria-hidden`）或当前 `mode === 'lounge'` 时收到权威名册就调用它。`applyLobbyAfterLounge()` 回大厅前也从 `DG_Net.state.players` 重建。正式竞猜/接龙/机器眼/漫画对局中仍走原 `handleOfflinePlayers` 标记 offline，不破坏快照/分数状态。
+- 修复二：删除 `app.js` 对 `#startBtn` 的直接 `startGame` 监听；`menu.js` 的 `#startBtn` 先做主机/人数校验，通过后房主广播 `start`，再调用 `DG_App.startNet(window.DG_CONFIG, startPlayers)` 启动房主本地对局；客机由原有 `DG_Net.on('start') → DG_App.startNet` 启动。离线单机通过同一入口 `startNet(cfg, null)`。不满足条件的点击会留在房间页并只显示 toast。
+- 验证：双端无头 Edge（8788）复现：两玩家进同一房间→房主点茶绘→两边“进入画布”→客机 `#ltLeave` 退出（服务端名册 1 人、房主 S.players 1 人）→客机从加入弹层重进（服务器与房主 S.players 都恢复 2 人，且当时仍在 lounge）→房主点房间回大厅，两端玩家卡均为两人。切到接龙（2 人在线）→客机准备→房主点开始：房主/客机都仍在大厅，toast 为“此模式至少需要 4 人（当前在线 2 人）”，无人进游戏。切到竞猜（2 人可开）→点击开始：两端同时进入 guess、S.players 均为 2 人。新增 9 条断言全过，无异常；整套 14 组浏览器回归 121 PASS / 0 FAIL；缓存版本升到 `20261305`。

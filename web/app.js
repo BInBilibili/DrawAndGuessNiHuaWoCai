@@ -2346,8 +2346,8 @@ var TITLES = [];
     S.drawer = mlMyIdx();
     if (window.DG_ML && DG_ML.init) { DG_ML.init().catch(function (e) { console.warn('ONNX 预加载失败', e); }); }
     if (net && net.connected) {
-      // 开局时 app.js 的 #startBtn 监听器先于 menu.js 执行：延后一拍，
-      // 保证客机先收到公共 start（进入 robot 模式），再收到本回合词表。
+      // menu.js 先广播 start 再启动房主本地对局：延后一拍，
+      // 保证客机先进入 robot 模式，再收到本回合词表。
       var roundChoices = S.mlChoices.slice();
       var roundChoiceIds = S.mlChoiceIds ? S.mlChoiceIds.slice() : null;
       setTimeout(function () {
@@ -3953,8 +3953,8 @@ var TITLES = [];
       }
     });
 
-    /* screen flow */
-    $('#startBtn').addEventListener('click', startGame);
+    /* screen flow：开始按钮由 menu.js 校验人数/准备状态后调用 DG_App.startNet()，
+       不能再在这里直接 startGame，否则房主会绕过联机检查单机开局。 */
     $('#beginBtn').addEventListener('click', beginDrawing);
     $('#nextRoundBtn').addEventListener('click', nextRound);
     $('#againBtn').addEventListener('click', function () {
