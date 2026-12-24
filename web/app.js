@@ -1077,6 +1077,7 @@ var TITLES = [];
     var go = function () {
       var v = ($('#ownWordInput').value || '').trim();
       if (v.length < 2) { sfx('wrong', { volume: 0.5 }); return; }
+      stopPickTimer();
       $('#screenWordPick').hidden = true;
       onDone(v);
     };
@@ -1235,6 +1236,55 @@ var TITLES = [];
 
   function comicMyIdx() { var m = myPlayerIndex(); return m >= 0 ? m : 0; }
 
+  // 漫画的“自己出题”是每位玩家各写自己那本漫画的起始词（原版 ChoosingWord 阶段），
+  // 不是各写各的就立刻开画。全员提交到房主后，由房主统一下发词组再一起进入第 1 格。
+  function comicAskWord() {
+    showOwnWordInput(function (w) {
+      var txt = String(w || '').trim().slice(0, 47) || pickTitle();
+      S.phase = 'comic-word-wait';
+      var net = window.DG_Net && DG_Net.state;
+      if (net && net.connected && !net.isHost) {
+        netSend({ type: 'comicWord', starter: comicMyIdx(), word: txt });
+        mlShowWaiting('漫画 · 等待其他玩家出词', '已提交「' + txt + '」，等待其他人出词…');
+      } else {
+        comicHostReceiveWord(comicMyIdx(), txt);
+      }
+    });
+  }
+  function comicHostReceiveWord(starter, word) {
+    if (S.mode !== 'comic' || !S.comics) { return; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    if (S.phase !== 'comic-word' && S.phase !== 'comic-word-wait') { return; }
+    starter = Number(starter);
+    if (!(starter >= 0) || starter >= S.players.length || !S.comics[starter]) { return; }
+    if (S.comics[starter].word) { return; }
+    S.comics[starter].word = String(word || '').trim().slice(0, 47) || pickTitle();
+    var count = 0;
+    for (var i = 0; i < S.players.length; i++) { if (S.comics[i] && S.comics[i].word) { count += 1; } }
+    if (count < S.players.length) {
+      // 房主自己还没选时不能把输入页收掉（可能别人先提交）；房主选完后才显示等待。
+      var ownIdx = comicMyIdx();
+      if (!S.comics[ownIdx] || !S.comics[ownIdx].word) { return; }
+      mlShowWaiting('漫画 · 等待其他玩家出词', '已收到 ' + count + ' / ' + S.players.length + ' 位玩家的词，等待剩余玩家…');
+      return;
+    }
+    S.phase = 'comic-starting';
+    var words = S.comics.map(function (c) { return (c && c.word) || ''; });
+    netSend({ type: 'comicWordsReady', words: words });
+    comicBeginPanel();
+  }
+  function comicApplyWordsAndStart(words) {
+    if (S.mode !== 'comic' || !S.comics || !Array.isArray(words)) { return; }
+    if (S.phase !== 'comic-word' && S.phase !== 'comic-word-wait') { return; }
+    for (var i = 0; i < S.comics.length; i++) {
+      if (S.comics[i]) { S.comics[i].word = String(words[i] || '').trim(); }
+    }
+    stopPickTimer();
+    $('#screenWordPick').hidden = true;
+    comicBeginPanel();
+  }
+
   function prepareComic() {
     S.comicPanelCount = S.rounds || 3;
     S.comics = S.players.map(function (p, i) {
@@ -1249,12 +1299,7 @@ var TITLES = [];
     renderWordCard();
     $('#screenHandover').hidden = true;
     $('#guessForm').hidden = true;
-    showOwnWordInput(function (w) {
-      var txt = String(w || '').trim() || pickTitle();
-      S.comics[comicMyIdx()].word = txt;
-      S.word = txt;
-      comicBeginPanel();
-    });
+    comicAskWord();
   }
 
   function comicBeginPanel() {
@@ -3533,6 +3578,14 @@ var TITLES = [];
         S.comics[d.c].panels[d.step] = d.panel;
         if (!S.comics[d.c].word && d.panel && d.panel.topic) { S.comics[d.c].word = d.panel.topic; }
         if (S.mode === 'comic' && DG_Net.state.isHost) { comicMaybeAdvance(); }
+      });
+      DG_Net.on('comicWord', function (d) {
+        if (!d || S.mode !== 'comic' || !window.DG_Net || !DG_Net.state.isHost) { return; }
+        comicHostReceiveWord(d.starter, d.word);
+      });
+      DG_Net.on('comicWordsReady', function (d) {
+        if (!d || S.mode !== 'comic' || !isGuestNet()) { return; }
+        comicApplyWordsAndStart(d.words);
       });
       DG_Net.on('comicGo', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'comic') { return; }

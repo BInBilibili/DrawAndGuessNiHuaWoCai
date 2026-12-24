@@ -91,3 +91,10 @@
 - 修复一：新增 `syncLobbyAppPlayers(list)`：从服务器 `players`（只取非 offline）重建 `S.players`，按 id 找本机、按 host 标记房主，并同步 ready；当大厅可见、设置/加入等非对局界面（`#app aria-hidden`）或当前 `mode === 'lounge'` 时收到权威名册就调用它。`applyLobbyAfterLounge()` 回大厅前也从 `DG_Net.state.players` 重建。正式竞猜/接龙/机器眼/漫画对局中仍走原 `handleOfflinePlayers` 标记 offline，不破坏快照/分数状态。
 - 修复二：删除 `app.js` 对 `#startBtn` 的直接 `startGame` 监听；`menu.js` 的 `#startBtn` 先做主机/人数校验，通过后房主广播 `start`，再调用 `DG_App.startNet(window.DG_CONFIG, startPlayers)` 启动房主本地对局；客机由原有 `DG_Net.on('start') → DG_App.startNet` 启动。离线单机通过同一入口 `startNet(cfg, null)`。不满足条件的点击会留在房间页并只显示 toast。
 - 验证：双端无头 Edge（8788）复现：两玩家进同一房间→房主点茶绘→两边“进入画布”→客机 `#ltLeave` 退出（服务端名册 1 人、房主 S.players 1 人）→客机从加入弹层重进（服务器与房主 S.players 都恢复 2 人，且当时仍在 lounge）→房主点房间回大厅，两端玩家卡均为两人。切到接龙（2 人在线）→客机准备→房主点开始：房主/客机都仍在大厅，toast 为“此模式至少需要 4 人（当前在线 2 人）”，无人进游戏。切到竞猜（2 人可开）→点击开始：两端同时进入 guess、S.players 均为 2 人。新增 9 条断言全过，无异常；整套 14 组浏览器回归 121 PASS / 0 FAIL；缓存版本升到 `20261305`。
+
+## 20261306 漫画出题阶段同步
+
+- 现象：2 人漫画开局时房主和房客都出现“自己出一个词”；房主一提交就进入作画（词 321321、59 秒计时），房客还在输入（剩余 41 秒）。
+- 原版语义：`ComicRoundManager.StartChooseWordsPhase()` 给每位玩家建立 `GameChainStartPickedWord`，并等 `AllSubmitted()` 后才进入 `PrepareDrawingPhase()`。所以**每位玩家各为自己的一本漫画选择起始词本身是正确行为**；错误在于我们此前没有把选词当房主同步阶段，各客户端本地提交后立刻各自 `comicBeginPanel()`。
+- 修复：`prepareComic()` 只调用 `comicAskWord()`；客机提交 `comicWord` 给房主，房主在 `comicHostReceiveWord()` 收集所有玩家的词；只有 `count === players.length` 才广播 `comicWordsReady` 并调用 `comicBeginPanel()` 开始第 1 格；客机收到 `comicWordsReady` 写入同一词组后一起作画。房主尚未提交自己的词时，即使先收到客机的词也保留房主输入页不被等待层盖掉。顺带修复 `showOwnWordInput()` 手动提交未 `stopPickTimer()` 的问题，避免 45 秒后超时回调再次提交随机词覆盖玩家输入。
+- 验证：双端（8788）无头 Edge：进入漫画后两端同在 `comic-word`；房主提交“房主词”后仅房主进入 `comic-word-wait`（`running=false`、等待层可见、`pickTimer` 已清），客机仍可输入；客机提交“房客词”后两端同时 `phase='panel'`/`running=true`，且两端 `S.comics[].word` 都为 `['房主词','房客词']`、输入/交接层均隐藏。新增 8 条断言全过；整套 15 组浏览器回归 129 PASS / 0 FAIL。缓存版本升到 `20261306`。
