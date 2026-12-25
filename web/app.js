@@ -66,6 +66,8 @@ var TITLES = [];
     total: 80,
     tick: null,
     running: false,
+    paused: false,
+    pausedAt: 0,
     recent: [],
     peekTimer: null
   };
@@ -456,7 +458,76 @@ var TITLES = [];
     if (S.tick) { clearInterval(S.tick); S.tick = null; }
   }
 
+  /* GamePause：房主可暂停/继续全桌；暂停期间所有截止时间不流逝，其他玩家只显示遮罩。 */
+  function syncPauseButton() {
+    var b = document.getElementById('pauseBtn');
+    if (!b) { return; }
+    var ns = window.DG_Net && DG_Net.state;
+    var host = !ns || !ns.connected || ns.isHost;
+    var show = !!(host && S.mode && S.mode !== 'lounge' && !S.paused);
+    b.hidden = !show;
+    b.style.display = show ? '' : 'none';
+    b.textContent = '⏸';
+  }
+  function resetPauseState() {
+    S.paused = false;
+    S.pausedAt = 0;
+    var ov = document.getElementById('pauseOverlay');
+    if (ov) { ov.hidden = true; }
+  }
+  function applyPaused(paused) {
+    paused = !!paused;
+    if (!!S.paused === paused) { return; }
+    var now = performance.now();
+    if (paused) {
+      S.paused = true;
+      S.pausedAt = now;
+      if (S.chainVoteTimer) { clearTimeout(S.chainVoteTimer); S.chainVoteTimer = null; }
+      if (S.chainCurateTimer) { clearTimeout(S.chainCurateTimer); S.chainCurateTimer = null; }
+      if (S.comicCurateTimer) { clearTimeout(S.comicCurateTimer); S.comicCurateTimer = null; }
+      drawing = false; lastPt = null;
+      try { if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); } } catch (e) {}
+    } else {
+      var delta = Math.max(0, now - (S.pausedAt || now));
+      if (S.deadline) { S.deadline += delta; }
+      if (S.pickDeadline) { S.pickDeadline += delta; }
+      if (S.comicDeadline) { S.comicDeadline += delta; }
+      if (S.comicCurateDeadline) { S.comicCurateDeadline += delta; }
+      if (S.chainVoteDeadline) { S.chainVoteDeadline += delta; }
+      if (S.chainCurateDeadline) { S.chainCurateDeadline += delta; }
+      S.paused = false;
+      S.pausedAt = 0;
+      if (S.phase === 'chain-vote' && S.chainVoteDeadline) { scheduleChainVoteTimeout(); }
+      if (S.phase === 'chain-curate' && S.chainCurateDeadline) { scheduleChainCurateTimeout(); }
+      if (S.phase === 'comic-curate') {
+        if (S.comicCurateDeadline && S.comicCurateKey >= 0) { scheduleComicCurateTimeout(S.comicCurateKey); }
+        else { renderComicCuration(); }
+      }
+      if (S.tick) { paintTimer(); }
+      if (S.comicTick) { paintComicPickClock(); }
+      if (S.phase === 'comic-curate' && S.comicCurateKey === S.curateIdx) { updateComicCurateCountdown(S.curateIdx); }
+    }
+    var ns = window.DG_Net && DG_Net.state;
+    var host = !ns || !ns.connected || ns.isHost;
+    var ov = document.getElementById('pauseOverlay');
+    if (ov) { ov.hidden = !S.paused; }
+    var sub = document.getElementById('pauseSub');
+    if (sub) { sub.textContent = host ? '本局计时已冻结，所有人已暂停。' : '本局已暂停，等待房主继续游戏…'; }
+    var resume = document.getElementById('pauseResumeBtn');
+    if (resume) { resume.hidden = !host; }
+    syncPauseButton();
+  }
+  function toggleHostPause() {
+    var ns = window.DG_Net && DG_Net.state;
+    if (ns && ns.connected && !ns.isHost) { return; }
+    var nextPaused = !S.paused;
+    if (ns && ns.connected) { netSend({ type: 'pause', paused: nextPaused }); }
+    applyPaused(nextPaused);
+    sfx(nextPaused ? 'tab' : 'click');
+  }
+
   function paintTimer() {
+    if (S.paused) { return; }
     var left = Math.max(0, S.deadline - performance.now()) / 1000;
     $('#clock').textContent = Math.ceil(left);
     $('#clockBar').style.width = Math.max(0, Math.min(100, left / S.total * 100)) + '%';
@@ -688,6 +759,7 @@ var TITLES = [];
   }
 
   function renderHud() {
+    syncPauseButton();
     if ($('#skipBtn')) { $('#skipBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
     if (S.mode === 'lounge') { var lcnt = document.querySelector('.lounge-bar .lb-chip'); if (lcnt && lcnt.childNodes.length) { lcnt.childNodes[0].nodeValue = '1 - 16 '; } }
     if ($('#loungeDrawerBtn')) { $('#loungeDrawerBtn').style.display = (S.mode === 'lounge') ? '' : 'none'; }
@@ -912,6 +984,7 @@ var TITLES = [];
     if (skinA && S.players[0]) { S.players[0].avatar = skinA; }
     var cfg = window.DG_CONFIG || {};
     S.mode = MODES[cfg.mode] ? cfg.mode : 'guess';
+    resetPauseState();
     S.loungeTopic = cfg.loungeTopic || '';
     S.loungeReadyMap = {};
     S.loungeDrawers = {};
@@ -983,7 +1056,7 @@ var TITLES = [];
     S.chainStep = 0;
     S.chainChain = 0;
     S.votes = {};
-    clearChainVoteClock(); clearComicCurateClock();
+    clearChainVoteClock(); clearComicCurateClock(); clearChainCurateClock();
     S.voteOrder = [];
     S.out = [];
     S.round = 1;
@@ -1091,6 +1164,7 @@ var TITLES = [];
     var left = sec;
     S.pickDeadline = performance.now() + sec * 1000;
     var tick = function () {
+      if (S.paused) { return; }
       left = Math.max(0, Math.ceil((S.pickDeadline - performance.now()) / 1000));
       var el = document.getElementById('pickCountdown');
       if (el) { el.textContent = '剩余 ' + left + ' 秒（超时随机选词）'; }
@@ -1484,11 +1558,37 @@ var TITLES = [];
     S.comicCurateKey = -1;
   }
   function updateComicCurateCountdown(ci) {
+    if (S.paused) { return; }
     if (S.phase !== 'comic-curate' || S.curateIdx !== ci || S.comicCurateKey !== ci) { return; }
     var left = Math.max(0, Math.ceil((S.comicCurateDeadline - performance.now()) / 1000));
     $('#roundEndWord').textContent = '漫画评选 · ' + left + 's';
   }
+  function comicCurateTimeout(ci) {
+    S.comicCurateTimer = null;
+    var comic = S.comics && S.comics[ci];
+    if (S.phase !== 'comic-curate' || S.curateIdx !== ci || !comic || comic.curatedPanel >= 0) { return; }
+    var drawings = {}, count = 0;
+    comic.panels.forEach(function (p) {
+      if (p && typeof p.byIdx === 'number' && !drawings[p.byIdx]) { drawings[p.byIdx] = 1; count += 1; }
+    });
+    var allowOwn = count <= 1;
+    var valid = [];
+    comic.panels.forEach(function (p, pi) { if (p && p.img && (allowOwn || p.byIdx !== ci)) { valid.push(pi); } });
+    if (!valid.length) { comic.panels.forEach(function (p, pi) { if (p && p.img) { valid.push(pi); } }); }
+    if (!valid.length) { return; }
+    var pi = valid[Math.floor(Math.random() * valid.length)];
+    log('sys', null, '评选超时，为《' + (comic.word || '') + '》随机选择 ' + comic.panels[pi].by + ' 的一格');
+    applyCurated(ci, pi, true);
+  }
+  function scheduleComicCurateTimeout(ci) {
+    if (S.comicCurateTimer) { clearTimeout(S.comicCurateTimer); S.comicCurateTimer = null; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    if (S.phase !== 'comic-curate' || S.curateIdx !== ci || S.comicCurateKey !== ci || !S.comicCurateDeadline) { return; }
+    S.comicCurateTimer = setTimeout(function () { comicCurateTimeout(ci); }, Math.max(0, S.comicCurateDeadline - performance.now()));
+  }
   function armComicCurateClock(ci, comic) {
+    if (S.paused) { return; }
     if (S.comicCurateKey === ci && (S.comicCurateTimer || S.comicCurateTick)) { return; }
     clearComicCurateClock();
     S.comicCurateKey = ci;
@@ -1497,22 +1597,7 @@ var TITLES = [];
     updateComicCurateCountdown(ci);
     var net = window.DG_Net && DG_Net.state;
     if (net && net.connected && !net.isHost) { return; }
-    S.comicCurateTimer = setTimeout(function () {
-      S.comicCurateTimer = null;
-      if (S.phase !== 'comic-curate' || S.curateIdx !== ci || !S.comics || !S.comics[ci] || S.comics[ci].curatedPanel >= 0) { return; }
-      var drawings = {}, count = 0;
-      comic.panels.forEach(function (p) {
-        if (p && typeof p.byIdx === 'number' && !drawings[p.byIdx]) { drawings[p.byIdx] = 1; count += 1; }
-      });
-      var allowOwn = count <= 1;
-      var valid = [];
-      comic.panels.forEach(function (p, pi) { if (p && p.img && (allowOwn || p.byIdx !== ci)) { valid.push(pi); } });
-      if (!valid.length) { comic.panels.forEach(function (p, pi) { if (p && p.img) { valid.push(pi); } }); }
-      if (!valid.length) { return; }
-      var pi = valid[Math.floor(Math.random() * valid.length)];
-      log('sys', null, '评选超时，为《' + (comic.word || '') + '》随机选择 ' + comic.panels[pi].by + ' 的一格');
-      applyCurated(ci, pi, true);
-    }, (10 + comic.panels.length) * 1000);
+    scheduleComicCurateTimeout(ci);
   }
 
   function chooseCuratedPanel(ci, pi) {
@@ -1674,7 +1759,8 @@ var TITLES = [];
 
 
   function abortGameToLobby(msg) {
-    clearChainVoteClock(); clearComicCurateClock();
+    clearChainVoteClock(); clearComicCurateClock(); clearChainCurateClock();
+    resetPauseState();
     gravityFreezeAndStop();
     stopTimer(); S.running = false;
     try { window.dispatchEvent(new CustomEvent('dg-abort-lobby', { detail: { msg: msg || '人数不足，本局结束，返回房间' } })); } catch (e) {}
@@ -1921,26 +2007,99 @@ var TITLES = [];
   // ChainRoundCutoffController：PresentAndVote 16 秒；缺票自动按“同意”补票。
   function clearChainVoteClock() {
     if (S.chainVoteTimer) { clearTimeout(S.chainVoteTimer); S.chainVoteTimer = null; }
+    S.chainVoteDeadline = 0;
+  }
+  function chainVoteTimeout(ci) {
+    S.chainVoteTimer = null;
+    if (S.phase !== 'chain-vote' || S.voteChainIdx !== ci) { return; }
+    var t = chainVoteTallyFor(ci);
+    for (var i = 0; i < S.players.length; i++) {
+      if (S.phase !== 'chain-vote' || S.voteChainIdx !== ci) { return; }
+      if (!t.voters[i]) { chainAddVote(ci, i, true); }
+    }
+  }
+  function scheduleChainVoteTimeout() {
+    if (S.chainVoteTimer) { clearTimeout(S.chainVoteTimer); S.chainVoteTimer = null; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    if (S.phase !== 'chain-vote' || !S.chainVoteDeadline) { return; }
+    var ci = S.voteChainIdx;
+    S.chainVoteTimer = setTimeout(function () { chainVoteTimeout(ci); }, Math.max(0, S.chainVoteDeadline - performance.now()));
   }
   function armChainVoteClock() {
-    clearChainVoteClock();
+    if (S.chainVoteTimer) { clearTimeout(S.chainVoteTimer); S.chainVoteTimer = null; }
     var net = window.DG_Net && DG_Net.state;
     if (net && net.connected && !net.isHost) { return; }
     if (S.phase !== 'chain-vote') { return; }
-    var ci = S.voteChainIdx;
-    S.chainVoteTimer = setTimeout(function () {
-      S.chainVoteTimer = null;
-      if (S.phase !== 'chain-vote' || S.voteChainIdx !== ci) { return; }
-      var t = chainVoteTallyFor(ci);
-      for (var i = 0; i < S.players.length; i++) {
-        if (S.phase !== 'chain-vote' || S.voteChainIdx !== ci) { return; }
-        if (!t.voters[i]) { chainAddVote(ci, i, true); }
-      }
-    }, 16000);
+    S.chainVoteDeadline = performance.now() + 16000;
+    scheduleChainVoteTimeout();
   }
   function chainVoteTallyFor(ci) {
     if (!S.voteTally[ci]) { S.voteTally[ci] = { yes: 0, no: 0, voters: {} }; }
     return S.voteTally[ci];
+  }
+  function chainCurateCandidates(ci) {
+    var c = S.chains && S.chains[ci];
+    if (!c) { return []; }
+    var drawers = {}, distinct = 0;
+    (c.items || []).forEach(function (it) {
+      if (it && it.kind === 'draw' && typeof it.byIdx === 'number' && !drawers[it.byIdx]) { drawers[it.byIdx] = 1; distinct += 1; }
+    });
+    var out = [];
+    (c.items || []).forEach(function (it, idx) {
+      if (it && it.kind === 'draw' && it.img && (distinct <= 1 || it.byIdx !== c.starter)) { out.push(idx); }
+    });
+    return out;
+  }
+  function buildChainReplay(ci, curate) {
+    var c = S.chains[ci];
+    var wrap = document.createElement('div');
+    wrap.className = 'chain-replay';
+    var start = document.createElement('div');
+    start.className = 'chain-step is-word';
+    var sk = document.createElement('small');
+    sk.textContent = '起始词 · ' + S.players[c.starter].name;
+    var sb = document.createElement('b');
+    sb.textContent = c.word || '—';
+    start.appendChild(sk); start.appendChild(sb);
+    wrap.appendChild(start);
+    var candidates = chainCurateCandidates(ci), allowed = {};
+    candidates.forEach(function (idx) { allowed[idx] = true; });
+    var canPick = !!(curate && chainMyIdx() === c.starter && !S.chainCuratePending);
+    (c.items || []).forEach(function (it, idx) {
+      if (!it) { return; }
+      var d;
+      if (it.kind === 'draw') {
+        if (curate) {
+          d = document.createElement('button');
+          d.type = 'button';
+          d.disabled = !(canPick && allowed[idx]);
+          if (!d.disabled) { d.addEventListener('click', function () { chainChooseCurate(ci, idx); }); }
+        } else {
+          d = document.createElement('div');
+        }
+        d.className = 'chain-step is-draw';
+        if (it.img) {
+          var img = document.createElement('img');
+          img.src = it.img; img.alt = '';
+          d.appendChild(img);
+        }
+        var ds = document.createElement('small');
+        ds.textContent = '画 · ' + (it.by || '玩家');
+        d.appendChild(ds);
+      } else {
+        d = document.createElement('div');
+        d.className = 'chain-step is-text';
+        var ts = document.createElement('small');
+        ts.textContent = '猜词 · ' + (it.by || '玩家');
+        var tb = document.createElement('b');
+        tb.textContent = it.value || '（空白）';
+        d.appendChild(ts); d.appendChild(tb);
+      }
+      d.style.animationDelay = (idx * 90) + 'ms';
+      wrap.appendChild(d);
+    });
+    return wrap;
   }
   function renderChainVote() {
     if (S.phase !== 'chain-vote') { return; }
@@ -1950,6 +2109,7 @@ var TITLES = [];
     $('#roundEndDetail').textContent = '最后一位猜的是「' + (last.value || '') + '」——大家觉得和起始词对上了吗？';
     $('#roundEndWord').textContent = '接龙投票';
     var table = $('#roundEndScores'); table.innerHTML = '';
+    table.appendChild(buildChainReplay(S.voteChainIdx, false));
     var t = chainVoteTallyFor(S.voteChainIdx);
     if (t.voters[chainMyIdx()]) {
       var p = document.createElement('p'); p.className = 'page-note'; p.textContent = '已投票，等待其他玩家…'; table.appendChild(p);
@@ -1991,14 +2151,112 @@ var TITLES = [];
       bumpPlayStats({ chainCorrect: 1 });
       broadcastScores();
     } else { log('bad', null, '接龙投票未通过'); }
+    S.chainVoteAccepted = accepted;
+    chainAfterVote(ci);
+  }
+  function chainAfterVote(ci) {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    clearChainVoteClock();
+    if (chainCurateCandidates(ci).length) {
+      netSend({ type: 'chainCurateStart', ci: ci, accepted: !!S.chainVoteAccepted });
+      chainBeginCurate(ci);
+      return;
+    }
+    chainAdvanceAfterVote(ci, false);
+  }
+  function chainAdvanceAfterVote(ci, quiet) {
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    clearChainCurateClock();
+    S.phase = 'chain-vote';
     S.voteChainIdx = ci + 1;
-    netSend({ type: 'chainVoteNext', ci: S.voteChainIdx, accepted: accepted });
+    netSend({ type: 'chainVoteNext', ci: S.voteChainIdx, accepted: !!S.chainVoteAccepted, quiet: !!quiet });
     if (S.voteChainIdx >= S.chains.length) { chainVoteFinished(); return; }
     armChainVoteClock();
     renderChainVote();
   }
+  function clearChainCurateClock() {
+    if (S.chainCurateTimer) { clearTimeout(S.chainCurateTimer); S.chainCurateTimer = null; }
+    S.chainCurateDeadline = 0;
+    S.chainCurateCi = -1;
+    S.chainCuratePending = false;
+  }
+  function scheduleChainCurateTimeout() {
+    if (S.chainCurateTimer) { clearTimeout(S.chainCurateTimer); S.chainCurateTimer = null; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    if (S.phase !== 'chain-curate' || !S.chainCurateDeadline) { return; }
+    var ci = S.chainCurateCi;
+    S.chainCurateTimer = setTimeout(function () {
+      S.chainCurateTimer = null;
+      if (S.phase === 'chain-curate' && S.chainCurateCi === ci) { chainHostCurate(ci, -1); }
+    }, Math.max(0, S.chainCurateDeadline - performance.now()));
+  }
+  function chainBeginCurate(ci) {
+    if (!S.chains || !S.chains[ci]) { return; }
+    clearChainCurateClock();
+    S.phase = 'chain-curate';
+    S.chainCurateCi = ci;
+    S.chainCuratePending = false;
+    S.chainCurateDeadline = performance.now() + 10000;
+    renderChainCurate();
+    var net = window.DG_Net && DG_Net.state;
+    if (!net || !net.connected || net.isHost) { scheduleChainCurateTimeout(); }
+  }
+  function renderChainCurate() {
+    if (S.phase !== 'chain-curate') { return; }
+    var ci = S.chainCurateCi, c = S.chains && S.chains[ci];
+    if (!c) { return; }
+    var author = S.players[c.starter];
+    $('#roundEndTitle').textContent = '接龙评选 · 《' + (c.word || '') + '》';
+    $('#roundEndDetail').textContent = (author ? author.name : '链首') + ' 从整条回放中选一格最有趣的画（画者 +1；10 秒后随机）';
+    $('#roundEndWord').textContent = '接龙评选';
+    var table = $('#roundEndScores');
+    table.innerHTML = '';
+    table.appendChild(buildChainReplay(ci, true));
+    var note = document.createElement('p');
+    note.className = 'page-note';
+    note.textContent = S.chainCuratePending ? '已提交选择，等待房主确认…' :
+      (chainMyIdx() === c.starter ? '点击一张别人的画选择；超时未选会随机选。' : '等待 ' + (author ? author.name : '链首') + ' 选择一格画…');
+    table.appendChild(note);
+    $('#nextRoundBtn').hidden = true;
+    $('#screenRoundEnd').hidden = false;
+  }
+  function chainChooseCurate(ci, idx) {
+    if (S.phase !== 'chain-curate' || S.chainCurateCi !== ci) { return; }
+    var c = S.chains && S.chains[ci];
+    if (!c || chainMyIdx() !== c.starter) { return; }
+    if (chainCurateCandidates(ci).indexOf(idx) === -1) { return; }
+    S.chainCuratePending = true;
+    renderChainCurate();
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) {
+      netSend({ type: 'chainCuratePick', ci: ci, idx: idx });
+      return;
+    }
+    chainHostCurate(ci, idx);
+  }
+  function chainHostCurate(ci, idx) {
+    if (S.phase !== 'chain-curate' || S.chainCurateCi !== ci) { return; }
+    var net = window.DG_Net && DG_Net.state;
+    if (net && net.connected && !net.isHost) { return; }
+    var valid = chainCurateCandidates(ci);
+    if (valid.indexOf(idx) === -1) { idx = valid[Math.floor(Math.random() * valid.length)]; }
+    if (typeof idx !== 'number' || idx < 0) { return; }
+    var c = S.chains[ci], it = c.items && c.items[idx];
+    if (!it || it.kind !== 'draw' || typeof c.curatedIdx === 'number') { return; }
+    c.curatedIdx = idx;
+    var drawer = S.players[it.byIdx];
+    if (drawer) { drawer.score += 1; }
+    log('good', drawer, '《' + (c.word || '') + '》链首选中 ' + (it.by || '玩家') + ' 的画：画者 +1');
+    netSend({ type: 'chainCurateDone', ci: ci, idx: idx });
+    broadcastScores();
+    chainAdvanceAfterVote(ci, true);
+  }
   function chainVoteFinished() {
     clearChainVoteClock();
+    clearChainCurateClock();
     var net = window.DG_Net && DG_Net.state;
     if (net && net.connected && !net.isHost) { return; }
     $('#screenRoundEnd').hidden = true;
@@ -2228,7 +2486,7 @@ var TITLES = [];
     stopRobot();
     S.robotTicks = 0;
     S.robot = setInterval(function () {
-      if (!S.running) { return; }
+      if (!S.running || S.paused) { return; }
       S.robotTicks += 1;
       var pool = WORDS;
       var guess = pool[Math.floor(Math.random() * pool.length)];
@@ -2267,7 +2525,7 @@ var TITLES = [];
   function startFade() {
     stopFade();
     S.fade = setInterval(function () {
-      if (!S.running) { return; }
+      if (!S.running || S.paused) { return; }
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = 'rgba(0,0,0,0.055)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2519,7 +2777,8 @@ var TITLES = [];
     }
     mlOpenChooser();
     if (net && net.connected) {
-      S.mlChooseFallback = setTimeout(function () {
+      S.mlChooseFallback = setTimeout(function fallbackTick() {
+        if (S.paused) { S.mlChooseFallback = setTimeout(fallbackTick, 250); return; }
         if (S.mode !== 'robot' || S.phase !== 'ml-choose' || S.round !== round) { return; }
         S.mlPicks = S.mlPicks || {};
         for (var i = 0; i < S.players.length; i++) {
@@ -2645,7 +2904,8 @@ var TITLES = [];
     S.phase = 'ml-eval-wait';
     mlStoreDrawing(d);
     if (S.mlEvalTimer) { clearTimeout(S.mlEvalTimer); }
-    S.mlEvalTimer = setTimeout(function () {
+    S.mlEvalTimer = setTimeout(function evalTick() {
+      if (S.paused) { S.mlEvalTimer = setTimeout(evalTick, 250); return; }
       if (S.mode === 'robot' && S.phase === 'ml-eval-wait' && S.mlEvaluatedRound !== S.round) { finishMLRound(); }
     }, 2000);
     mlMaybeEvaluate();
@@ -2926,6 +3186,7 @@ var TITLES = [];
     S.comicDeadline = 0;
   }
   function paintComicPickClock() {
+    if (S.paused) { return; }
     if (!S.comicDeadline) { return; }
     var left = Math.max(0, S.comicDeadline - performance.now()) / 1000;
     var secs = Math.ceil(left);
@@ -3526,7 +3787,7 @@ var TITLES = [];
   function bindEvents() {
     /* drawing */
     canvas.addEventListener('pointerdown', function (ev) {
-      if (S.boardLocked) { return; }
+      if (S.boardLocked || S.paused) { return; }
       if (S.mode === 'lounge') { var ldi = myPlayerIndex(); if (ldi < 0) { ldi = 0; } var ldn = S.players[ldi] ? S.players[ldi].name : ''; if (S.loungeDrawers && S.loungeDrawers[ldn] === false) { return; } }
       if (window.DG_Net && DG_Net.state.connected && S.mode !== 'lounge' && myPlayerIndex() !== -1 && myPlayerIndex() !== S.drawer) { return; }
       canvas.setPointerCapture(ev.pointerId);
@@ -3561,7 +3822,7 @@ var TITLES = [];
     });
 
     canvas.addEventListener('pointermove', function (ev) {
-      if (!drawing || S.boardLocked) { return; }
+      if (!drawing || S.boardLocked || S.paused) { return; }
       var pt = pointOf(ev);
       applyStrokeStyle();
       ctx.beginPath();
@@ -3755,9 +4016,27 @@ var TITLES = [];
         if (!d || !window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
         chainAddVote(d.ci, d.voter, d.accept);
       });
+      DG_Net.on('chainCurateStart', function (d) {
+        if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
+        if (d.accepted) { log('good', null, '房主宣布投票通过：起始人 +2'); } else { log('bad', null, '接龙投票未通过'); }
+        chainBeginCurate(d.ci);
+      });
+      DG_Net.on('chainCuratePick', function (d) {
+        if (!d || !window.DG_Net || !DG_Net.state.isHost || S.mode !== 'chain') { return; }
+        chainHostCurate(d.ci, d.idx);
+      });
+      DG_Net.on('chainCurateDone', function (d) {
+        if (!d || !isGuestNet() || S.mode !== 'chain' || !S.chains || !S.chains[d.ci]) { return; }
+        S.chains[d.ci].curatedIdx = d.idx;
+      });
+      DG_Net.on('pause', function (d, env) {
+        if (!isGuestNet() || !env || env.from !== DG_Net.state.hostId) { return; }
+        applyPaused(!!(d && d.paused));
+      });
       DG_Net.on('left', function (d) { handleNetLeft(d); });
       DG_Net.on('host', function () {
         if (!DG_Net.state.isHost) { return; }
+        if (S.paused) { applyPaused(false); }
         if (S.pendingAbort) { S.pendingAbort = false; netSend({ type: 'abortLobby', reason: '人数不足，本局结束，返回房间' }); abortGameToLobby(); return; }
         var setupEl = document.getElementById('screenSetup');
         if (setupEl && setupEl.hidden && S.mode) {
@@ -3771,7 +4050,10 @@ var TITLES = [];
       });
       DG_Net.on('chainVoteNext', function (d) {
         if (!d || !isGuestNet() || S.mode !== 'chain') { return; }
-        S.voteChainIdx = d.ci; if (d.accepted) { log('good', null, '房主宣布投票通过：起始人 +2'); } renderChainVote();
+        S.phase = 'chain-vote';
+        S.voteChainIdx = d.ci;
+        if (d.accepted && !d.quiet) { log('good', null, '房主宣布投票通过：起始人 +2'); }
+        renderChainVote();
       });
       DG_Net.on('roundGo', function (d) {
         if (!d || !isGuestNet()) { return; }
@@ -4009,6 +4291,8 @@ var TITLES = [];
       broadcastCanvasState();
       saveMLDraft();
     });
+    if ($('#pauseBtn')) { $('#pauseBtn').addEventListener('click', function () { toggleHostPause(); }); }
+    if ($('#pauseResumeBtn')) { $('#pauseResumeBtn').addEventListener('click', function () { toggleHostPause(); }); }
     $('#weight').addEventListener('input', function (ev) {
       weight = parseInt(ev.target.value, 10) || 10;
       $('#weightOut').textContent = String(weight);
@@ -4161,6 +4445,7 @@ var TITLES = [];
 
     /* keyboard */
     document.addEventListener('keydown', function (ev) {
+      if (S.paused) { ev.preventDefault(); return; }
       var tag = (ev.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'select' || tag === 'textarea' || ev.metaKey) { return; }
       var k = ev.key.toLowerCase();
@@ -4228,7 +4513,8 @@ var TITLES = [];
     refreshSetup: function () { renderPlayerSetup(); },
     quit: function () {
       gravityFreezeAndStop();
-      clearChainVoteClock(); clearComicCurateClock();
+      clearChainVoteClock(); clearComicCurateClock(); clearChainCurateClock();
+      resetPauseState();
       S.running = false;
       stopTimer();
       stopFade();

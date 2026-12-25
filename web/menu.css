@@ -1003,6 +1003,29 @@ html, body { overflow: hidden; }
   cursor: pointer;
 }
 .ab-pagenav:disabled { opacity: .35; cursor: default; }
+.hud-icon.pause-btn { font: 800 19px/1 system-ui, sans-serif; color: #5f5141; padding-bottom: 4px; }
+.pause-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: grid;
+  place-items: center;
+  background: rgba(23, 20, 15, .66);
+  backdrop-filter: blur(2px);
+}
+.pause-overlay[hidden] { display: none; }
+.pause-card {
+  min-width: 330px;
+  padding: 30px 38px 32px;
+  border-radius: 22px;
+  border: 3px solid rgba(255, 255, 255, .85);
+  background: #fdf7ec;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
+  text-align: center;
+}
+.pause-card h2 { margin: 0 0 10px; font-size: 28px; }
+.pause-card p { margin: 0 0 18px; color: #6d675c; font-weight: 700; }
+.pause-card .primary { min-width: 180px; padding: 12px 28px; }
 
 .ab-pages {
   position: absolute;
@@ -1093,6 +1116,28 @@ html, body { overflow: hidden; }
 .comic-cell img { width: 100%; border-radius: 6px; display: block; background: #fff; }
 .comic-cell small { display: block; font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; font-weight: 700; }
 .comic-cell:hover { border-color: var(--accent); }
+
+/* 接龙整链回放 / 作者选画 */
+.chain-replay { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 9px; margin: 0 0 14px; }
+.chain-step {
+  display: block;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 6px;
+  text-align: left;
+  animation: comicIn .3s both ease-out;
+  cursor: default;
+}
+.chain-step img { width: 100%; border-radius: 6px; display: block; background: #fff; }
+.chain-step small { display: block; font-size: 11.5px; color: var(--ink-soft); margin: 0 0 4px; font-weight: 700; }
+.chain-step.is-draw small { margin: 4px 0 0; }
+.chain-step b { display: block; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.chain-step.is-word { background: #fff5cd; border-color: #e9cd6b; }
+.chain-step.is-text { background: #f2f8ff; }
+button.chain-step.is-draw { cursor: pointer; }
+button.chain-step.is-draw:hover { border-color: var(--accent); }
+button.chain-step.is-draw:disabled { opacity: .5; cursor: default; }
 
 /* 佳作编辑器 */
 .ab-editor { display: flex; flex-direction: column; gap: 12px; }

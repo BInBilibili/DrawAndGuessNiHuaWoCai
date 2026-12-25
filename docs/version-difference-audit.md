@@ -134,3 +134,10 @@
 **本轮明确仍未补齐（已确认，留给下一批）**：房主全桌暂停/继续；接龙完整逐段回放、链首选画 +1、投票超时后接续；接龙 `provideOwnWords` 的邻座提案/接受拒绝（网页仍本人直接输入）；断线等待重连期间的全桌暂停和永久离开按阶段转移画手；竞猜结算后 5 秒自动推进；`DrawingToolHub` 的形状/吸管/多线擦除/整线删除及漫画气泡；`comicShowAll`（设置可见但无行为）；`anonVote`；`fastShow` 只接了漫画没接接龙/机器眼；非基础皮肤装备；设置里的键位录制；本地词库编辑器；画廊筛选/翻页/取消点赞；自动保存图片设置；大厅非房主查看资料/举报；终局聊天与称赞；大逃杀、重力、TTS、全 Skin Spine、本地化仍是结构性近似。
 
 **验证**：新增 2 端/3 端/4 端脚本——`parity-extra-controls-test.js` 12 条（跨端撤销/重做、Ctrl+Z/Y、redo 清空、25 张画册翻页）；`parity-rematch-lobby-test.js` 6 条（客机不能私自再来、房主 again 全员重开、终局回大厅联网）；`parity-comic-timeout-test.js` 7 条（完全不点评选，3 本漫画靠超时随机选格进 convention）；`parity-chain-vote-timeout-test.js` 10 条（16.05s 首个投票自动推进，之后全部缺票自动同意直到终局）。加上原 16 组 140 条，整套 20 组 **175 PASS / 0 FAIL**。缓存版本升到 `20261310`。
+
+## 20261311 房主全桌暂停 / 接龙整链回放与链首选画
+
+- **房主全桌暂停/继续**：原版 `GamePause` 的 PauseButton/PlayButton 只给房主，`PauseForEveryone/ResumeForEveryone` 经 `MatchSyncController.SetPause` 广播，客户端 `GamePause.SetPauseLocally` 置零 `Time.timeScale`，所有模式计时冻结。现在 HUD 有房主专用 `pauseBtn`；点击广播 `pause` 并本地 `applyPaused`。暂停时双端显示「游戏已暂停」全屏遮罩，输入框失焦、画布输入和快捷键被拦截；非房主只显示等待文案，不显示「继续游戏」。主回合 deadline、选词、漫画展览会、漫画评选、接龙投票、接龙选画 deadline 都按暂停时长平移；`comicCurateTimer`、`chainVoteTimer`、`chainCurateTimer` 暂停时清除、继续时按剩余时间重建；机器人、隐形淡出、机器眼评估 fallback 暂停时延后。房主迁移/开局/回大厅/退出会清掉暂停状态。
+- **接龙整链回放**：原版 `ChainPresentationModule` 回放整链内容后投票；网页旧版只显示最后猜词。现在接龙投票/选画界面都会生成 `chain-replay` 时间线：起始词 + 链上每一格画（缩略图）与猜词，带依次入场动画。说明：这是整链内容展示式回放，未复制原版按 TTS/时间逐页推进的节奏与配音。
+- **链首选画 +1**：原版 `ChainModeVoteMatches.HandleMatchVoteResultAndTryStartCurate` / `CurateOrPresentationDone` 判断链首可挑选其他画手的格（若只有一个画手则允许自己的），被选中画者 +1；Picking 10 秒，超时随机兜底。现在投票完毕（无论通过与否）只要存在合法画格就进入 `chain-curate`：只有链首能点有效画卡，其他玩家看到禁用卡/等待；房主收到 `chainCuratePick` 后 `chainHostCurate` 校验候选、给画者 +1、广播 `chainCurateDone`/`scores` 并推进到下一链；10 秒超时由房主随机选一格。保留了上一轮的 64% 门槛和 16 秒缺票自动同意。
+- **验证**：`parity-pause-test.js` 9 条（双端遮罩、仅房主可继续、暂停 3 秒期间时钟/阶段不推进、继续后 deadline 平移并正常到时）；`parity-chain-curate-test.js` 13 条（整链 5 张卡片、16 秒无投票后进入选画、只有链首有可点击卡、点击后画者 +1 并推进，之后四链自动选画到终局）。整套回归 **21 组 187 PASS / 0 FAIL**。缓存版本升到 `20261311`。
